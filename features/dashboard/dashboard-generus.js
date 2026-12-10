@@ -3189,6 +3189,7 @@ export function renderSiswaFormModal(existingData = null) {
             <span class="btn-text">Kembali</span>
           </button>
           ${isEdit ? `
+            <span class="modal-sticky-divider" aria-hidden="true"></span>
             <button type="button" id="btnDeleteSiswa" class="btn-sticky-delete btn-delete-siswa" title="Hapus Data Generus">
               <span class="material-symbols-outlined">delete</span>
             </button>

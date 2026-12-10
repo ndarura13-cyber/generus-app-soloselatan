@@ -1501,14 +1501,39 @@ body {
 
 .modal-sticky-left-group {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  align-items: stretch;
   margin-right: auto;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.modal-sticky-left-group .btn-sticky-back,
+.modal-sticky-left-group .btn-sticky-delete {
+  border: none !important;
+  border-radius: 0 !important;
+  margin-right: 0 !important;
+  background: transparent;
 }
 
 .modal-sticky-left-group .btn-sticky-delete {
-  margin-right: 0;
-  padding: 10px 12px;
+  padding: 10px 14px;
+}
+
+.modal-sticky-left-group .btn-sticky-delete:hover {
+  background: #fef2f2;
+}
+
+.dark .modal-sticky-left-group .btn-sticky-delete:hover {
+  background: rgba(239, 68, 68, 0.16);
+}
+
+.modal-sticky-divider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--border);
+  flex-shrink: 0;
 }
 
 .btn-sticky-save {
@@ -1797,7 +1822,22 @@ body {
   }
 
   .modal-sticky-left-group {
-    display: contents !important;
+    display: inline-flex !important;
+    flex: 1 !important;
+    min-height: 44px !important;
+    border-radius: 12px !important;
+    margin-right: 0 !important;
+  }
+
+  .modal-sticky-left-group .btn-sticky-back {
+    flex: 1 !important;
+    border-radius: 0 !important;
+  }
+
+  .modal-sticky-left-group .btn-sticky-delete {
+    flex: 0 0 46px !important;
+    max-width: 48px !important;
+    border-radius: 0 !important;
   }
 
   /* Sembunyikan teks label tombol di mobile view - CUKUP ICON SAJA TANPA KATA */
