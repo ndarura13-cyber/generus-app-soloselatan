@@ -2720,3 +2720,122 @@ img {
   }
 }
 
+/* ════════════════════════════════════════════════════════════════════════════
+   KOMPAK INPUT — Berdasarkan referensi src/image/input.png
+   Label atas-kiri | Nilai tengah | Satuan kanan | Helper teks bawah
+   ════════════════════════════════════════════════════════════════════════════ */
+.compact-input {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: 6px 10px 8px 10px;
+  transition: var(--transition);
+}
+
+.compact-input.focused {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+.compact-input.dark-mode,
+.dark .compact-input {
+  background: #0f172a;
+  border-color: #334155;
+}
+
+.compact-input label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+  margin: 0;
+  padding: 0;
+}
+
+.dark .compact-input label {
+  color: #94a3b8;
+}
+
+.compact-input .input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.compact-input input,
+.compact-input select,
+.compact-input textarea {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  font-family: inherit;
+}
+
+.dark .compact-input input,
+.dark .compact-input select,
+.dark .compact-input textarea {
+  color: #f8fafc;
+}
+
+.compact-input input::placeholder,
+.compact-input select::placeholder,
+.compact-input textarea::placeholder {
+  color: #94a3b8;
+}
+
+.compact-input .unit {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dark .compact-input .unit {
+  color: #94a3b8;
+}
+
+.compact-input textarea {
+  resize: vertical;
+  min-height: 72px;
+  line-height: 1.5;
+}
+
+.compact-input .helper {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin: 0;
+  padding: 0;
+  line-height: 1.4;
+}
+
+.dark .compact-input .helper {
+  color: #64748b;
+}
+
+.compact-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.compact-grid-2 { grid-template-columns: repeat(2, 1fr); }
+.compact-grid-3 { grid-template-columns: repeat(3, 1fr); }
+.compact-grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+@media (max-width: 640px) {
+  .compact-grid-2,
+  .compact-grid-3,
+  .compact-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+

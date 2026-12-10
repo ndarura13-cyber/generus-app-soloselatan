@@ -308,6 +308,24 @@
       }
     }
 
+    /* ── KOMPAK INPUT FILTER ── */
+    .ci-box {
+      display:flex; flex-direction:column; gap:3px;
+      border:1px solid var(--border); border-radius:8px; background:var(--surface);
+      padding:5px 9px 7px 9px; transition:all .2s;
+    }
+    .ci-box.focused { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.08); }
+    .ci-box label { font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.2px; margin:0; padding:0; }
+    .ci-row { display:flex; align-items:center; gap:6px; min-height:32px; }
+    .ci-box input, .ci-box select { flex:1; border:none; background:transparent; outline:none; font-size:13px; font-weight:600; color:var(--text); font-family:inherit; }
+    .ci-box input::placeholder, .ci-box select::placeholder { color:#94a3b8; }
+    .ci-unit { font-size:13px; font-weight:600; color:var(--text-muted); white-space:nowrap; flex-shrink:0; }
+    .ci-helper { font-size:10px; color:var(--text-muted); margin:0; padding:0; line-height:1.4; }
+    .dark .ci-box { background:#0f172a; border-color:#334155; }
+    .dark .ci-box label { color:#94a3b8; }
+    .dark .ci-box input, .dark .ci-box select { color:#f8fafc; }
+    .dark .ci-box .ci-unit, .dark .ci-box .ci-helper { color:#64748b; }
+
     /* ── PRINT SHEET CONTAINER ── */
     .sheet-wrapper {
       width: 210mm;
@@ -660,87 +678,98 @@
 
   <!-- FILTER CONTROLS (NO-PRINT) -->
   <div class="filter-panel no-print">
-    <div class="filter-card">
-      <div class="filter-group">
+    <div class="filter-card compact-grid-2">
+      <div class="ci-box">
         <label>1. Format KBM</label>
-        <select id="selJenisKbm">
-          <option value="caberawit">KBM Caberawit (PAUD - SD)</option>
-          <option value="gp_reguler">KBM GP (Pra-remaja) (SMP)</option>
-          <option value="pra_nikah">KBM Pra Nikah (19 - 22 Th)</option>
-          <option value="remaja">KBM Remaja/Dewasa (SMA &amp; Usia Nikah)</option>
-        </select>
+        <div class="ci-row">
+          <select id="selJenisKbm">
+            <option value="caberawit">KBM Caberawit (PAUD - SD)</option>
+            <option value="gp_reguler">KBM GP (Pra-remaja) (SMP)</option>
+            <option value="pra_nikah">KBM Pra Nikah (19 - 22 Th)</option>
+            <option value="remaja">KBM Remaja/Dewasa (SMA &amp; Usia Nikah)</option>
+          </select>
+        </div>
       </div>
-
-      <div class="filter-group">
+      <div class="ci-box">
         <label>2. Wilayah Desa</label>
-        <select id="selDesa">
-          <!-- Populated by JS -->
-        </select>
+        <div class="ci-row">
+          <select id="selDesa">
+            <!-- Populated by JS -->
+          </select>
+        </div>
       </div>
-
-      <div class="filter-group">
+      <div class="ci-box">
         <label>3. Kelompok</label>
-        <select id="selKelompok">
-          <!-- Populated by JS -->
-        </select>
+        <div class="ci-row">
+          <select id="selKelompok">
+            <!-- Populated by JS -->
+          </select>
+        </div>
       </div>
-
-      <div class="filter-group">
+      <div class="ci-box">
         <label>4. Pemisahan Gender</label>
-        <select id="selGender">
-          <option value="pisah" selected>Pisah Lembar (Putra &amp; Putri)</option>
-          <option value="L">Khusus Putra Saja</option>
-          <option value="P">Khusus Putri Saja</option>
-          <option value="gabung">Gabung (Putra &amp; Putri)</option>
-        </select>
+        <div class="ci-row">
+          <select id="selGender">
+            <option value="pisah" selected>Pisah Lembar (Putra &amp; Putri)</option>
+            <option value="L">Khusus Putra Saja</option>
+            <option value="P">Khusus Putri Saja</option>
+            <option value="gabung">Gabung (Putra &amp; Putri)</option>
+          </select>
+        </div>
       </div>
-
-      <div class="filter-group filter-span-2" style="grid-column: span 2;">
+      <div class="ci-box" style="grid-column: span 2;">
         <label>5. Judul Event Tambahan (Opsional)</label>
-        <input type="text" id="iptCustomJudul" placeholder="Default: Sesuai Format KBM (Contoh: ASRAMA HADITS BESAR)" />
+        <div class="ci-row">
+          <input type="text" id="iptCustomJudul" placeholder="Default: Sesuai Format KBM (Contoh: ASRAMA HADITS BESAR)" />
+        </div>
       </div>
-
-      <div class="filter-group">
+      <div class="ci-box">
         <label>6. Bulan</label>
-        <select id="selBulan">
-          <option value="JANUARI">JANUARI</option>
-          <option value="FEBRUARI">FEBRUARI</option>
-          <option value="MARET">MARET</option>
-          <option value="APRIL">APRIL</option>
-          <option value="MEI">MEI</option>
-          <option value="JUNI">JUNI</option>
-          <option value="JULI">JULI</option>
-          <option value="AGUSTUS">AGUSTUS</option>
-          <option value="SEPTEMBER" selected>SEPTEMBER</option>
-          <option value="OKTOBER">OKTOBER</option>
-          <option value="NOVEMBER">NOVEMBER</option>
-          <option value="DESEMBER">DESEMBER</option>
-        </select>
+        <div class="ci-row">
+          <select id="selBulan">
+            <option value="JANUARI">JANUARI</option>
+            <option value="FEBRUARI">FEBRUARI</option>
+            <option value="MARET">MARET</option>
+            <option value="APRIL">APRIL</option>
+            <option value="MEI">MEI</option>
+            <option value="JUNI">JUNI</option>
+            <option value="JULI">JULI</option>
+            <option value="AGUSTUS">AGUSTUS</option>
+            <option value="SEPTEMBER" selected>SEPTEMBER</option>
+            <option value="OKTOBER">OKTOBER</option>
+            <option value="NOVEMBER">NOVEMBER</option>
+            <option value="DESEMBER">DESEMBER</option>
+          </select>
+        </div>
       </div>
-
-      <div class="filter-group">
+      <div class="ci-box">
         <label>7. Tahun</label>
-        <input type="text" id="iptTahun" value="2026" />
+        <div class="ci-row">
+          <input type="text" id="iptTahun" value="2026" />
+          <span class="ci-unit">AD</span>
+        </div>
       </div>
-
-      <div class="filter-group">
+      <div class="ci-box">
         <label>8. Pengurutan</label>
-        <select id="selUrutan">
-          <option value="official">Format Resmi (Remaja → SMA → SMP)</option>
-          <option value="nama_asc">Alfabetis Nama (A - Z)</option>
-          <option value="kelas_asc">Berdasarkan Kelas/Tingkat</option>
-        </select>
+        <div class="ci-row">
+          <select id="selUrutan">
+            <option value="official">Format Resmi (Remaja → SMA → SMP)</option>
+            <option value="nama_asc">Alfabetis Nama (A - Z)</option>
+            <option value="kelas_asc">Berdasarkan Kelas/Tingkat</option>
+          </select>
+        </div>
       </div>
-
-      <div class="filter-group">
+      <div class="ci-box">
         <label>9. Baris Kosong</label>
-        <select id="selBarisKosong">
-          <option value="fill30" selected>Penuhi Halaman (Maks. 30 Baris)</option>
-          <option value="0">0 Baris Kosong (Pas Data)</option>
-          <option value="3">+3 Baris Kosong</option>
-          <option value="5">+5 Baris Kosong</option>
-          <option value="10">+10 Baris Kosong</option>
-        </select>
+        <div class="ci-row">
+          <select id="selBarisKosong">
+            <option value="fill30" selected>Penuhi Halaman (Maks. 30 Baris)</option>
+            <option value="0">0 Baris Kosong (Pas Data)</option>
+            <option value="3">+3 Baris Kosong</option>
+            <option value="5">+5 Baris Kosong</option>
+            <option value="10">+10 Baris Kosong</option>
+          </select>
+        </div>
       </div>
     </div>
   </div>
@@ -1260,6 +1289,12 @@
 
     // Initial render
     renderAllSheets();
+
+    // Compact input focus styling
+    document.querySelectorAll('.ci-box input, .ci-box select').forEach(el => {
+      el.addEventListener('focus', () => el.closest('.ci-box').classList.add('focused'));
+      el.addEventListener('blur', () => el.closest('.ci-box').classList.remove('focused'));
+    });
   </script>
 </body>
 

@@ -420,20 +420,32 @@ export function renderJurnalKbmPageView() {
 
   if (isDaerah) {
     desaDropdownHtml = `
-      <select id="hubSelDesa" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 shadow-sm cursor-pointer">
-        <option value="all" ${selectedDesaId === 'all' ? 'selected' : ''}>Semua Desa</option>
-        ${MASTER_WILAYAH.desa.map(d => `<option value="${d.id}" ${selectedDesaId === d.id ? 'selected' : ''}>${d.nama}</option>`).join('')}
-      </select>
+      <div class="compact-input">
+        <label>Desa</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
+          <select id="hubSelDesa">
+            <option value="all" ${selectedDesaId === 'all' ? 'selected' : ''}>Semua Desa</option>
+            ${MASTER_WILAYAH.desa.map(d => `<option value="${d.id}" ${selectedDesaId === d.id ? 'selected' : ''}>${d.nama}</option>`).join('')}
+          </select>
+        </div>
+      </div>
     `;
 
     const activeDesaObj = MASTER_WILAYAH.desa.find(d => d.id === selectedDesaId);
     const kelompokList = activeDesaObj ? activeDesaObj.kelompok : MASTER_WILAYAH.desa.flatMap(d => d.kelompok);
 
     kelompokDropdownHtml = `
-      <select id="hubSelKelompok" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 shadow-sm cursor-pointer">
-        <option value="all" ${selectedKelompokId === 'all' ? 'selected' : ''}>Semua Kelompok</option>
-        ${kelompokList.map(k => `<option value="${k.id}" ${selectedKelompokId === k.id ? 'selected' : ''}>${k.nama}</option>`).join('')}
-      </select>
+      <div class="compact-input">
+        <label>Kelompok</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
+          <select id="hubSelKelompok">
+            <option value="all" ${selectedKelompokId === 'all' ? 'selected' : ''}>Semua Kelompok</option>
+            ${kelompokList.map(k => `<option value="${k.id}" ${selectedKelompokId === k.id ? 'selected' : ''}>${k.nama}</option>`).join('')}
+          </select>
+        </div>
+      </div>
     `;
   } else if (isDesa) {
     const desaObj = MASTER_WILAYAH.desa.find(d => d.id === currentUser.desaId) || MASTER_WILAYAH.desa[0];
@@ -445,10 +457,16 @@ export function renderJurnalKbmPageView() {
     `;
 
     kelompokDropdownHtml = `
-      <select id="hubSelKelompok" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 shadow-sm cursor-pointer">
-        <option value="all" ${selectedKelompokId === 'all' ? 'selected' : ''}>Semua Kelompok</option>
-        ${(desaObj?.kelompok || []).map(k => `<option value="${k.id}" ${selectedKelompokId === k.id ? 'selected' : ''}>${k.nama}</option>`).join('')}
-      </select>
+      <div class="compact-input">
+        <label>Kelompok</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
+          <select id="hubSelKelompok">
+            <option value="all" ${selectedKelompokId === 'all' ? 'selected' : ''}>Semua Kelompok</option>
+            ${(desaObj?.kelompok || []).map(k => `<option value="${k.id}" ${selectedKelompokId === k.id ? 'selected' : ''}>${k.nama}</option>`).join('')}
+          </select>
+        </div>
+      </div>
     `;
   } else {
     desaDropdownHtml = `

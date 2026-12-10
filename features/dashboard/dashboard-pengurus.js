@@ -28,7 +28,8 @@ import {
   modalBody,
   showDashboardView,
   showDashboardHomePage,
-  renderPaginationBar
+  renderPaginationBar,
+  initCompactInputs
 } from './dashboard-common.js';
 
 let strukturPageSize = 9;
@@ -1031,8 +1032,7 @@ export function renderEditPengurusModal(pengurusId, returnFilter = 'all', source
   const selectChevronStyle = `appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2214%22%20height%3D%2214%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:13px_13px] bg-[right_12px_center] bg-no-repeat`;
 
   openModal(modalTitleText, modalIconName, 'default');
-  modalBody.innerHTML = `
-    <form id="formEditPengurus" class="flex flex-col gap-3.5">
+  modalBody.innerHTML = `    <form id="formEditPengurus" class="flex flex-col gap-3.5">
       <!-- Info Header Banner -->
       <div class="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200/90 dark:border-amber-900/60 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5 shadow-2xs">
         <span class="material-symbols-outlined text-[20px] text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">info</span>
@@ -1044,65 +1044,104 @@ export function renderEditPengurusModal(pengurusId, returnFilter = 'all', source
 
       <div>
         <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Nama Lengkap <span class="text-rose-500">*</span></label>
-        <input type="text" id="editNama" value="${p.nama}" required placeholder="Masukkan nama lengkap pengurus..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs" />
+        <div class="compact-input">
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">person</span>
+            <input type="text" id="editNama" value="${p.nama}" required placeholder="Masukkan nama lengkap pengurus..." style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
+          </div>
+        </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="compact-grid compact-grid-2">
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Email Akun <span class="text-rose-500">*</span></label>
-          <input type="email" id="editEmail" value="${p.email}" required placeholder="email@contoh.org" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs" />
+          <div class="compact-input">
+            <div class="input-row">
+              <span class="material-symbols-outlined text-[16px] text-slate-400">mail</span>
+              <input type="email" id="editEmail" value="${p.email}" required placeholder="email@contoh.org" style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
+            </div>
+          </div>
         </div>
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Nomor WhatsApp <span class="text-rose-500">*</span></label>
-          <input type="text" id="editNoWa" value="${p.noWa || ''}" required placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs" />
+          <div class="compact-input">
+            <div class="input-row">
+              <span class="material-symbols-outlined text-[16px] text-slate-400">phone</span>
+              <input type="text" id="editNoWa" value="${p.noWa || ''}" required placeholder="08xxxxxxxxxx" style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
+              <span class="unit">08xx</span>
+            </div>
+          </div>
         </div>
       </div>
 
       ${isNew ? `
       <div>
         <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Kata Sandi Awal (Password)</label>
-        <input type="password" id="editPassword" placeholder="Default: 123456 (Minimal 6 karakter)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs" />
+        <div class="compact-input">
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">lock</span>
+            <input type="password" id="editPassword" placeholder="Default: 123456 (Minimal 6 karakter)" style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
+          </div>
+        </div>
       </div>
       ` : ''}
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="compact-grid compact-grid-2">
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Tingkatan Hak Akses <span class="text-rose-500">*</span></label>
-          <select id="editTingkatan" class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs cursor-pointer ${selectChevronStyle}">
-            <option value="kelompok" ${currentTingkat === 'kelompok' ? 'selected' : ''}>Pamong Kelompok</option>
-            <option value="desa" ${currentTingkat === 'desa' ? 'selected' : ''}>Koordinator Desa</option>
-            <option value="daerah" ${currentTingkat === 'daerah' ? 'selected' : ''}>Superadmin Daerah (Pengurus PPG)</option>
-          </select>
+          <div class="compact-input">
+            <div class="input-row">
+              <select id="editTingkatan" class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs cursor-pointer ${selectChevronStyle}">
+                <option value="kelompok" ${currentTingkat === 'kelompok' ? 'selected' : ''}>Pamong Kelompok</option>
+                <option value="desa" ${currentTingkat === 'desa' ? 'selected' : ''}>Koordinator Desa</option>
+                <option value="daerah" ${currentTingkat === 'daerah' ? 'selected' : ''}>Superadmin Daerah (Pengurus PPG)</option>
+              </select>
+            </div>
+          </div>
         </div>
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Jabatan / Peran <span class="text-rose-500">*</span></label>
-          <select id="editPeran" class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs cursor-pointer ${selectChevronStyle}">
-            ${peranOptions}
-          </select>
+          <div class="compact-input">
+            <div class="input-row">
+              <select id="editPeran" class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs cursor-pointer ${selectChevronStyle}">
+                ${peranOptions}
+              </select>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="rowWilayahSelect">
+      <div class="compact-grid compact-grid-2" id="rowWilayahSelect">
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Asal Desa <span class="text-rose-500">*</span></label>
-          <select id="editDesa" class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs cursor-pointer ${selectChevronStyle}">
-            ${desaOptions}
-          </select>
+          <div class="compact-input">
+            <div class="input-row">
+              <select id="editDesa" class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs cursor-pointer ${selectChevronStyle}">
+                ${desaOptions}
+              </select>
+            </div>
+          </div>
         </div>
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Asal Kelompok <span class="text-rose-500">*</span></label>
-          <select id="editKelompok" class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs cursor-pointer ${selectChevronStyle}">
-            ${kelOptions}
-          </select>
+          <div class="compact-input">
+            <div class="input-row">
+              <select id="editKelompok" class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs cursor-pointer ${selectChevronStyle}">
+                ${kelOptions}
+              </select>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div>
-        <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Status Akun</label>
-        <select id="editStatusActive" class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs cursor-pointer ${selectChevronStyle}">
-          <option value="true" ${p.isActive !== false ? 'selected' : ''}>Aktif (Dapat Login)</option>
-          <option value="false" ${p.isActive === false ? 'selected' : ''}>Dinonaktifkan (Tidak Dapat Login)</option>
-        </select>
+      <div class="compact-input">
+        <label>Status Akun</label>
+        <div class="input-row">
+          <select id="editStatusActive">
+            <option value="true" ${p.isActive !== false ? 'selected' : ''}>Aktif (Dapat Login)</option>
+            <option value="false" ${p.isActive === false ? 'selected' : ''}>Dinonaktifkan (Tidak Dapat Login)</option>
+          </select>
+        </div>
       </div>
 
       <!-- Info Keamanan: Kata sandi bersifat privat -->
@@ -1124,6 +1163,7 @@ export function renderEditPengurusModal(pengurusId, returnFilter = 'all', source
       </div>
     </form>
   `;
+  initCompactInputs(modalBody);
 
   const editTingkatan = document.getElementById('editTingkatan');
   const editPeran = document.getElementById('editPeran');

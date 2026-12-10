@@ -1081,6 +1081,11 @@ export function getProkerList() {
         subBidang = match || 'Umum';
         isChanged = true;
       }
+      let isArchived = item.is_archived;
+      if (isArchived === undefined) {
+        isArchived = false;
+        isChanged = true;
+      }
 
       if (isChanged) hasMigration = true;
 
@@ -1091,7 +1096,8 @@ export function getProkerList() {
         realisasiStatus,
         realisasiBiaya: Number(realisasiBiaya) || 0,
         deskripsiRealisasi,
-        tglRealisasi: item.tglRealisasi || null
+        tglRealisasi: item.tglRealisasi || null,
+        is_archived: isArchived
       };
     });
 
@@ -1143,7 +1149,8 @@ export function addProker(data) {
     deskripsiRealisasi: data.deskripsiRealisasi || "",
     realisasiBiaya: typeof data.realisasiBiaya === 'number' ? data.realisasiBiaya : parseInt(String(data.realisasiBiaya || '0').replace(/[^0-9]/g, '')) || 0,
     tglRealisasi: data.tglRealisasi || (data.realisasiStatus === 'terlaksana' ? new Date().toISOString().slice(0, 10) : null),
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
+    is_archived: false
   };
 
   list.push(newProker);
@@ -1232,6 +1239,46 @@ export function updateRealisasiProker(id, realisasiData) {
   }
 
   return { success: true, data: list[idx], message: `Laporan realisasi "${list[idx].kegiatan}" berhasil disimpan!` };
+}
+
+export function archiveProker(id) {
+  const list = getProkerList();
+  const idx = list.findIndex(p => p.id === id);
+  if (idx === -1) return { success: false, message: "Data program kerja tidak ditemukan." };
+
+  list[idx] = {
+    ...list[idx],
+    is_archived: true,
+    archived_at: new Date().toISOString()
+  };
+
+  saveProkerList(list);
+
+  if (isSupabaseConfigured()) {
+    upsertProkerToSupabase(list[idx]).catch(err => console.warn("Supabase archiveProker sync:", err));
+  }
+
+  return { success: true, data: list[idx], message: `Program kerja "${list[idx].kegiatan}" diarsipkan.` };
+}
+
+export function restoreProker(id) {
+  const list = getProkerList();
+  const idx = list.findIndex(p => p.id === id);
+  if (idx === -1) return { success: false, message: "Data program kerja tidak ditemukan." };
+
+  list[idx] = {
+    ...list[idx],
+    is_archived: false,
+    archived_at: null
+  };
+
+  saveProkerList(list);
+
+  if (isSupabaseConfigured()) {
+    upsertProkerToSupabase(list[idx]).catch(err => console.warn("Supabase restoreProker sync:", err));
+  }
+
+  return { success: true, data: list[idx], message: `Program kerja "${list[idx].kegiatan}" dikembalikan dari arsip.` };
 }
 
 export function deleteProker(id) {

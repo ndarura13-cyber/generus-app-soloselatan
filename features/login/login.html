@@ -54,6 +54,24 @@
     }
     .animate-float { animation: float 8s ease-in-out infinite; }
     .animate-float-delayed { animation: float 10s ease-in-out infinite; animation-delay: 2s; }
+    /* KOMPAK INPUT LOGIN */
+    .ci-box {
+      display:flex; flex-direction:column; gap:3px;
+      border:1px solid var(--border); border-radius:12px; background:var(--surface);
+      padding:6px 10px 8px 10px; transition:all .2s;
+    }
+    .ci-box.focused { border-color:var(--brandBlue); box-shadow:0 0 0 3px rgba(26,86,196,0.08); }
+    .ci-box label { font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.2px; margin:0; padding:0; }
+    .ci-row { display:flex; align-items:center; gap:8px; min-height:36px; }
+    .ci-box input { flex:1; border:none; background:transparent; outline:none; font-size:14px; font-weight:600; color:var(--text); font-family:inherit; }
+    .ci-box input::placeholder { color:#94a3b8; }
+    .ci-unit { font-size:14px; font-weight:600; color:var(--text-muted); white-space:nowrap; flex-shrink:0; }
+    .ci-helper { font-size:11px; color:var(--text-muted); margin:0; padding:0; line-height:1.4; }
+    .dark .ci-box { background:#0f172a; border-color:#334155; }
+    .dark .ci-box label { color:#94a3b8; }
+    .dark .ci-box input { color:#f8fafc; }
+    .dark .ci-box .ci-unit { color:#94a3b8; }
+    .dark .ci-box .ci-helper { color:#64748b; }
   </style>
 
   <script>
@@ -111,30 +129,27 @@
       </div>
 
       <!-- Email Field -->
-      <div>
-        <label for="email" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Email Pengurus</label>
-        <div class="relative">
-          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-            <span class="material-symbols-outlined text-[20px]">mail</span>
-          </div>
-          <input type="email" id="email" name="username" autocomplete="username email" placeholder="nama@ppgsolo.org" required 
-            class="w-full pl-11 pr-4 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brandBlue focus:border-transparent transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500" />
+      <div class="ci-box" id="ciEmail">
+        <label for="email">Email Pengurus</label>
+        <div class="ci-row">
+          <span class="material-symbols-outlined text-[18px] text-slate-400">mail</span>
+          <input type="email" id="email" name="username" autocomplete="username email" placeholder="nama@ppgsolo.org" required />
+          <span class="ci-unit">@ppgsolo.org</span>
         </div>
+        <div class="ci-helper">Gunakan email pengurus yang telah disetujui</div>
       </div>
 
       <!-- Password Field -->
-      <div>
-        <label for="password" class="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">Kata Sandi</label>
-        <div class="relative">
-          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-            <span class="material-symbols-outlined text-[20px]">lock</span>
-          </div>
-          <input type="password" id="password" name="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required 
-            class="w-full pl-11 pr-12 py-3 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brandBlue focus:border-transparent transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500" />
-          <button type="button" id="togglePass" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-brandBlue dark:hover:text-blue-400 transition-colors" aria-label="Tampilkan kata sandi">
+      <div class="ci-box" id="ciPassword">
+        <label for="password">Kata Sandi</label>
+        <div class="ci-row">
+          <span class="material-symbols-outlined text-[18px] text-slate-400">lock</span>
+          <input type="password" id="password" name="password" autocomplete="current-password" placeholder="••••••" required />
+          <button type="button" id="togglePass" class="text-slate-400 hover:text-brandBlue dark:hover:text-blue-400 transition-colors p-1" aria-label="Tampilkan kata sandi">
             <span id="eyeIcon" class="material-symbols-outlined text-[20px]">visibility</span>
           </button>
         </div>
+        <div class="ci-helper">Minimal 6 karakter</div>
       </div>
 
       <!-- Submit Button -->
@@ -355,6 +370,12 @@
         setTimeout(() => window.location.reload(true), 300);
       }
     })();
+
+    // Compact input focus styling
+    document.querySelectorAll('.ci-box input, .ci-box select').forEach(el => {
+      el.addEventListener('focus', () => el.closest('.ci-box').classList.add('focused'));
+      el.addEventListener('blur', () => el.closest('.ci-box').classList.remove('focused'));
+    });
   </script>
   <script type="module" src="login.js?v=4.6"></script>
 </body>

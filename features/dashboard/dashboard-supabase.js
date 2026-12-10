@@ -14,7 +14,7 @@ import {
 } from '../../src/supabase.js';
 
 import { getSiswaList, syncPembiasaanFromSupabase, clearPembiasaanLocalStorage } from '../../src/db-master.js';
-import { openModal, closeModal, showToast, modalBody } from './dashboard-common.js';
+import { openModal, closeModal, showToast, modalBody, initCompactInputs } from './dashboard-common.js';
 
 export function updateSupabaseStatusUI() {
   const dot = document.getElementById('supabaseStatusDot');
@@ -44,6 +44,7 @@ export function renderSupabaseModal(onDataSynced = null) {
   const isConfigured = isSupabaseConfigured();
 
   openModal('Integrasi Supabase Cloud Database', 'cloud_sync', 'default');
+  initCompactInputs(modalBody);
 
   modalBody.innerHTML = `
     <div class="sb-modal-body">
@@ -60,16 +61,22 @@ export function renderSupabaseModal(onDataSynced = null) {
       </div>
 
       <form id="formSupabaseConfig" style="display:flex;flex-direction:column;gap:12px;">
-        <div>
-          <label class="sb-field-label">Project URL Supabase <span style="color:red">*</span></label>
-          <input type="url" id="sbProjectUrl" class="sb-field-input" value="${cfg.url || ''}" placeholder="https://xyzcompany.supabase.co" required />
-          <div class="sb-field-hint">Ditemukan di dashboard Supabase: Project Settings &gt; API &gt; Project URL</div>
+        <div class="compact-input">
+          <label>Project URL Supabase <span style="color:red">*</span></label>
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">web</span>
+            <input type="url" id="sbProjectUrl" value="${cfg.url || ''}" placeholder="https://xyzcompany.supabase.co" required />
+          </div>
+          <div class="helper">Ditemukan di dashboard Supabase: Project Settings &gt; API &gt; Project URL</div>
         </div>
 
-        <div>
-          <label class="sb-field-label">Project API Anon Key (Public Key) <span style="color:red">*</span></label>
-          <textarea id="sbAnonKey" class="sb-field-input" rows="3" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." required style="font-family:monospace;font-size:11.5px;">${cfg.anonKey || ''}</textarea>
-          <div class="sb-field-hint">Ditemukan di dashboard Supabase: Project Settings &gt; API &gt; Project API Keys (anon public)</div>
+        <div class="compact-input">
+          <label>Project API Anon Key (Public Key) <span style="color:red">*</span></label>
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">vpn_key</span>
+            <textarea id="sbAnonKey" rows="3" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." required>${cfg.anonKey || ''}</textarea>
+          </div>
+          <div class="helper">Ditemukan di dashboard Supabase: Project Settings &gt; API &gt; Project API Keys (anon public)</div>
         </div>
 
         <div id="sbTestResult" class="sb-test-alert" style="display:none;"></div>

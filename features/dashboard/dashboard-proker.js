@@ -10,6 +10,8 @@ import {
   updateProker,
   updateRealisasiProker,
   deleteProker,
+  archiveProker,
+  restoreProker,
   getProkerStats,
   syncProkerFromSupabase,
   DAFTAR_SUB_BIDANG_KMM
@@ -26,7 +28,8 @@ import {
   hideDatabaseLoading,
   renderPaginationBar,
   showDashboardView,
-  showDashboardHomePage
+  showDashboardHomePage,
+  initCompactInputs
 } from './dashboard-common.js';
 
 let appHooks = {
@@ -774,7 +777,7 @@ function buildProkerDrawerContentHtml(prefix, filterTahun, filterStatus, filterB
   `;
 }
 
-export async function renderProkerModal(filterBidang = 'all', filterStatus = 'all', searchQuery = '', activeTab = 'timeline', currentPage = 1, shouldSync = true, activeKategori = currentActiveKategori, filterTahun = 'all') {
+export async function renderProkerModal(filterBidang = 'all', filterStatus = 'all', searchQuery = '', activeTab = 'timeline', currentPage = 1, shouldSync = true, activeKategori = currentActiveKategori, filterTahun = 'all', showArchived = false) {
   // Update state kategori aktif
   currentActiveKategori = activeKategori === 'KMM' ? 'KMM' : 'PPG';
   const isKmmActive = currentActiveKategori === 'KMM';
@@ -797,6 +800,11 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
 
   const ppgCount = prokerList.filter(p => (p.kategori || 'PPG') === 'PPG').length;
   const kmmCount = prokerList.filter(p => p.kategori === 'KMM').length;
+
+  // Filter arsip: default sembunyikan yang diarsipkan
+  if (!showArchived) {
+    prokerList = prokerList.filter(p => !p.is_archived);
+  }
 
   // Daftar tahun unik yang tersedia dari proker
   const availableYearsSet = new Set();
@@ -1252,6 +1260,10 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
               <button type="button" class="btn-table-action-lpj" data-id="${p.id}" style="display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border-radius:6px;border:none;background:transparent;color:var(--text);font-size:12px;font-weight:600;cursor:pointer;text-align:left;">
                 <span class="material-symbols-outlined" style="font-size:16px;color:#059669;">fact_check</span>
                 <span>Lapor LPJ</span>
+              </button>
+              <button type="button" class="btn-table-action-archive" data-id="${p.id}" data-archived="${p.is_archived}" style="display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border-radius:6px;border:none;background:transparent;color:${p.is_archived ? '#059669' : '#ca8a04'};font-size:12px;font-weight:600;cursor:pointer;text-align:left;">
+                <span class="material-symbols-outlined" style="font-size:16px;color:${p.is_archived ? '#059669' : '#ca8a04'};">${p.is_archived ? 'unarchive' : 'archive'}</span>
+                <span>${p.is_archived ? 'Kembalikan dari Arsip' : 'Arsipkan'}</span>
               </button>
               <div style="height:1px;background:var(--border);margin:2px 0;"></div>
               <button type="button" class="btn-table-action-delete" data-id="${p.id}" data-name="${p.kegiatan}" style="display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border-radius:6px;border:none;background:transparent;color:#dc2626;font-size:12px;font-weight:600;cursor:pointer;text-align:left;">
@@ -2003,6 +2015,42 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
           await deleteProker(pId);
           showToast(`Program kerja "${pTitle}" berhasil dihapus`, 'success');
           renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, currentPage, false, currentActiveKategori, filterTahun);
+          renderInlineProkerWidget();
+          appHooks.renderUserProfile();
+        }
+      });
+    });
+  });
+
+  // Aksi Tabel: Arsipkan / Kembalikan dari Arsip
+  prokerContainer.querySelectorAll('.btn-table-action-archive').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      prokerContainer.querySelectorAll('.proker-table-action-menu').forEach(m => m.classList.add('hidden'));
+      const pId = btn.dataset.id;
+      const isArchived = btn.dataset.archived === 'true';
+      const prokerItem = prokerList.find(p => p.id === pId);
+      const pTitle = prokerItem ? prokerItem.kegiatan : 'Program Kerja';
+
+      showConfirmModal({
+        title: isArchived ? 'Kembalikan dari Arsip' : 'Arsipkan Program Kerja',
+        message: isArchived
+          ? `Program kerja "${pTitle}" akan dikembalikan ke daftar aktif.`
+          : `Program kerja "${pTitle}" akan diarsipkan dan disembunyikan dari tampilan utama. Data masih dapat diakses melalui filter arsip.`,
+        icon: isArchived ? 'unarchive' : 'archive',
+        iconBg: isArchived ? 'var(--green-light)' : 'var(--amber-light)',
+        iconColor: isArchived ? 'var(--green)' : 'var(--amber)',
+        confirmText: isArchived ? 'Ya, Kembalikan' : 'Ya, Arsipkan',
+        confirmBtnColor: isArchived ? 'var(--green)' : 'var(--amber)',
+        onConfirm: async () => {
+          if (isArchived) {
+            await restoreProker(pId);
+            showToast(`Program kerja "${pTitle}" dikembalikan dari arsip`, 'success');
+          } else {
+            await archiveProker(pId);
+            showToast(`Program kerja "${pTitle}" diarsipkan`, 'success');
+          }
+          renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, currentPage, false, currentActiveKategori, filterTahun, showArchived);
           renderInlineProkerWidget();
           appHooks.renderUserProfile();
         }
@@ -2862,107 +2910,124 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       </button>
     </div>
     ` : ''}
-    <form id="formAddEditProker" style="display:flex;flex-direction:column;gap:14px;">
+    <form id="formAddEditProker" style="display:flex;flex-direction:column;gap:8px;">
       <input type="hidden" id="prokerInputNo" value="${autoNo}" />
 
       <!-- 0. Kategori Switcher (PPG vs KMM) -->
-      <div class="bg-slate-50 dark:bg-slate-800/70 p-3.5 border border-slate-200 dark:border-slate-700 rounded-xl">
-        <label class="text-[11.5px] font-extrabold text-slate-800 dark:text-slate-100 mb-2 flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-[17px] text-blue-600 dark:text-blue-400">category</span>
-          KATEGORI PROGRAM KERJA *
-        </label>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2.5 rounded-lg border-[1.5px] cursor-pointer font-bold text-[12.5px] transition-colors ${formKategori === 'PPG' ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
+      <div class="compact-input">
+        <label>KATEGORI PROGRAM KERJA <span style="color:red">*</span></label>
+        <div class="input-row">
+          <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2 rounded-lg border-[1.5px] cursor-pointer font-bold text-xs transition-colors ${formKategori === 'PPG' ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
             <input type="radio" name="prokerInputKategori" value="PPG" ${formKategori === 'PPG' ? 'checked' : ''} style="accent-color:#2563eb;" />
-            <span class="material-symbols-outlined text-[17px]">assignment</span>
-            Program PPG (14 Bidang)
+            <span class="material-symbols-outlined text-[16px]">assignment</span>
+            Program PPG
           </label>
-          <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2.5 rounded-lg border-[1.5px] cursor-pointer font-bold text-[12.5px] transition-colors ${formKategori === 'KMM' ? 'border-pink-600 dark:border-pink-500 bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
+          <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2 rounded-lg border-[1.5px] cursor-pointer font-bold text-xs transition-colors ${formKategori === 'KMM' ? 'border-pink-600 dark:border-pink-500 bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
             <input type="radio" name="prokerInputKategori" value="KMM" ${formKategori === 'KMM' ? 'checked' : ''} style="accent-color:#db2777;" />
-            <span class="material-symbols-outlined text-[17px]">diversity_3</span>
-            Bidang KMM (9 Divisi)
+            <span class="material-symbols-outlined text-[16px]">diversity_3</span>
+            Bidang KMM
           </label>
         </div>
+        <div class="helper">14 Bidang PPG atau 9 Divisi KMM</div>
       </div>
 
       <!-- 1. PIC Bidang Penanggung Jawab di Atas -->
-      <div style="background:var(--bg);padding:12px 14px;border:1px solid var(--border);border-radius:10px;">
-        <label id="lblProkerPicText" style="font-size:11.5px;font-weight:800;color:var(--blue-dark);margin-bottom:6px;display:flex;align-items:center;gap:4px;">
-          <span class="material-symbols-outlined" style="font-size:16px;">badge</span>
-          ${formKategori === 'KMM' ? 'SUB-BIDANG / DIVISI KMM *' : 'BIDANG PENANGGUNG JAWAB (PIC) *'}
-        </label>
-        <select id="prokerInputPic" required style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-weight:700;background:var(--surface);color:var(--text);outline:none;">
-          ${initialPicOptions}
-        </select>
+      <div class="compact-input">
+        <label id="lblProkerPicText">${formKategori === 'KMM' ? 'SUB-BIDANG / DIVISI KMM *' : 'BIDANG PENANGGUNG JAWAB (PIC) *'}</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">badge</span>
+          <select id="prokerInputPic" required>
+            ${initialPicOptions}
+          </select>
+        </div>
       </div>
 
       <!-- 2. Nama / Judul Kegiatan -->
-      <div class="form-group">
-        <label style="font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;display:block;">NAMA / JUDUL KEGIATAN *</label>
-        <input type="text" id="prokerInputKegiatan" value="${isEdit ? p.kegiatan : ''}" placeholder="Contoh: Halaqah Akbar & Pembekalan Remaja" required style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;" />
+      <div class="compact-input">
+        <label>NAMA / JUDUL KEGIATAN <span style="color:red">*</span></label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">event_note</span>
+          <input type="text" id="prokerInputKegiatan" value="${isEdit ? p.kegiatan : ''}" placeholder="Contoh: Halaqah Akbar & Pembekalan Remaja" required />
+        </div>
+        <div class="helper">Judul singkat dan jelas kegiatan</div>
       </div>
 
-      <!-- 3. Fitur Date Range Picker Booking Style -->
-      <div class="bg-sky-50/80 dark:bg-slate-800/70 p-3.5 border-[1.5px] border-sky-200 dark:border-slate-700 rounded-xl">
-        <label style="font-size:11.5px;font-weight:800;color:var(--blue-dark);margin-bottom:6px;display:flex;align-items:center;gap:4px;">
-          <span class="material-symbols-outlined" style="font-size:16px;">date_range</span>
-          WAKTU PELAKSANAAN (PILIH TANGGAL / RENTANG WAKTU) *
-        </label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px;">
-          <div>
-            <span style="font-size:11px;font-weight:700;color:var(--blue);display:block;margin-bottom:2px;">Tanggal Mulai</span>
-            <input type="date" id="prokerPickerStart" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:12.5px;background:var(--surface);" />
-          </div>
-          <div>
-            <span style="font-size:11px;font-weight:700;color:var(--blue);display:block;margin-bottom:2px;">Tanggal Selesai</span>
-            <input type="date" id="prokerPickerEnd" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:12.5px;background:var(--surface);" />
-          </div>
+      <!-- 3. Waktu Pelaksanaan -->
+      <div class="compact-input">
+        <label>WAKTU PELAKSANAAN <span style="color:red">*</span></label>
+        <div class="input-row">
+          <input type="text" id="prokerInputWaktu" value="${isEdit ? p.waktu : ''}" placeholder="Contoh: September 2026 atau 15 – 16 Oktober 2026" required />
+          <span class="unit">2026</span>
+        </div>
+        <div class="helper">Format teks bebas, otomatis terdeteksi tahun</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div>
+          <span style="font-size:10px;font-weight:700;color:var(--blue-dark);display:block;margin-bottom:2px;">Tanggal Mulai</span>
+          <input type="date" id="prokerPickerStart" style="width:100%;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);" />
         </div>
         <div>
-          <span style="font-size:11px;font-weight:700;color:var(--blue-dark);display:block;margin-bottom:2px;">Format Teks Waktu (Otomatis Terisi & Bisa Diedit):</span>
-          <input type="text" id="prokerInputWaktu" value="${isEdit ? p.waktu : ''}" placeholder="Contoh: September 2026 atau 15 – 16 Oktober 2026" required style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-weight:700;color:var(--blue-dark);background:var(--surface);" />
+          <span style="font-size:10px;font-weight:700;color:var(--blue-dark);display:block;margin-bottom:2px;">Tanggal Selesai</span>
+          <input type="date" id="prokerPickerEnd" style="width:100%;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);" />
         </div>
       </div>
 
       <!-- 4. Tempat Pelaksanaan & Sasaran -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div class="form-group">
-          <label style="font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;display:block;">TEMPAT PELAKSANAAN *</label>
-          <input type="text" id="prokerInputTempat" value="${isEdit ? p.tempat : ''}" placeholder="Contoh: Aula Gedung PPG Solo Selatan" required style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;" />
+      <div class="compact-grid compact-grid-2">
+        <div class="compact-input">
+          <label>TEMPAT PELAKSANAAN <span style="color:red">*</span></label>
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">location_on</span>
+            <input type="text" id="prokerInputTempat" value="${isEdit ? p.tempat : ''}" placeholder="Contoh: Aula Gedung PPG Solo Selatan" required />
+          </div>
         </div>
-        <div class="form-group">
-          <label style="font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;display:block;">SASARAN / PESERTA *</label>
-          <input type="text" id="prokerInputSasaran" value="${isEdit ? p.sasaran : ''}" placeholder="Contoh: Generus Remaja & Pra-Nikah" required style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;" />
+        <div class="compact-input">
+          <label>SASARAN / PESERTA <span style="color:red">*</span></label>
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">people</span>
+            <input type="text" id="prokerInputSasaran" value="${isEdit ? p.sasaran : ''}" placeholder="Contoh: Generus Remaja & Pra-Nikah" required />
+          </div>
         </div>
       </div>
 
       <!-- 5. Status & Estimasi Anggaran -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div class="form-group">
-          <label style="font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;display:block;">STATUS KEGIATAN</label>
-          <select id="prokerInputStatus" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--surface);">
-            <option value="planned" ${isEdit && p.status === 'planned' ? 'selected' : ''}>Direncanakan</option>
-            <option value="upcoming" ${isEdit && p.status === 'upcoming' ? 'selected' : ''}>Akan Datang</option>
-            <option value="ongoing" ${isEdit && p.status === 'ongoing' ? 'selected' : ''}>Sedang Berlangsung</option>
-            <option value="done" ${isEdit && p.status === 'done' ? 'selected' : ''}>Selesai</option>
-          </select>
+      <div class="compact-grid compact-grid-2">
+        <div class="compact-input">
+          <label>STATUS KEGIATAN</label>
+          <div class="input-row">
+            <select id="prokerInputStatus">
+              <option value="planned" ${isEdit && p.status === 'planned' ? 'selected' : ''}>Direncanakan</option>
+              <option value="upcoming" ${isEdit && p.status === 'upcoming' ? 'selected' : ''}>Akan Datang</option>
+              <option value="ongoing" ${isEdit && p.status === 'ongoing' ? 'selected' : ''}>Sedang Berlangsung</option>
+              <option value="done" ${isEdit && p.status === 'done' ? 'selected' : ''}>Selesai</option>
+            </select>
+          </div>
         </div>
-        <div class="form-group">
-          <label style="font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;display:block;">EST. TOTAL BIAYA (RP) *</label>
-          <input type="number" id="prokerInputEstBiaya" value="${isEdit ? (p.estBiaya || 0) : ''}" placeholder="0" min="0" step="any" required style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:800;color:var(--green-dark);" />
+        <div class="compact-input">
+          <label>EST. TOTAL BIAYA (RP) <span style="color:red">*</span></label>
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">payments</span>
+            <input type="number" id="prokerInputEstBiaya" value="${isEdit ? (p.estBiaya || 0) : ''}" placeholder="0" min="0" step="any" required />
+            <span class="unit">Rp</span>
+          </div>
         </div>
       </div>
 
-      <!-- 6. Kotak Isian Lebih Besar: Tujuan Kegiatan -->
-      <div class="form-group">
-        <label style="font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;display:block;">TUJUAN KEGIATAN *</label>
-        <textarea id="prokerInputTujuan" rows="3" placeholder="Uraikan maksud, tujuan, dan target ketercapaian kegiatan secara jelas..." required style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;line-height:1.5;resize:vertical;">${isEdit ? p.tujuan : ''}</textarea>
+      <!-- 6. Tujuan Kegiatan -->
+      <div class="compact-input">
+        <label>TUJUAN KEGIATAN <span style="color:red">*</span></label>
+        <div class="input-row">
+          <textarea id="prokerInputTujuan" placeholder="Uraikan maksud, tujuan, dan target ketercapaian kegiatan secara jelas..." required>${isEdit ? p.tujuan : ''}</textarea>
+        </div>
       </div>
 
-      <!-- 7. Kotak Isian Lebih Besar: Rincian Biaya -->
-      <div class="form-group">
-        <label style="font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;display:block;">RINCIAN KOMPONEN BIAYA</label>
-        <textarea id="prokerInputRincianBiaya" rows="3" placeholder="Contoh: Konsumsi (100 org x Rp 25.000): Rp 2.500.000, Sewa Aula & Sound System: Rp 1.500.000, Modul & Hadiah: Rp 1.000.000" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;line-height:1.5;resize:vertical;">${isEdit ? (p.rincianBiaya || '') : ''}</textarea>
+      <!-- 7. Rincian Biaya -->
+      <div class="compact-input">
+        <label>RINCIAN KOMPONEN BIAYA</label>
+        <div class="input-row">
+          <textarea id="prokerInputRincianBiaya" placeholder="Contoh: Konsumsi (100 org x Rp 25.000): Rp 2.500.000, Sewa Aula & Sound System: Rp 1.500.000">${isEdit ? (p.rincianBiaya || '') : ''}</textarea>
+        </div>
+        <div class="helper">Opsional, bisa dikosongkan jika tidak ada biaya</div>
       </div>
 
       <!-- Sticky Actions Footer (Fixed docked at modal bottom) -->
@@ -2978,6 +3043,7 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       </div>
     </form>
   `);
+  initCompactInputs(modalBody);
 
   // Dinamis: Ketika user mengubah kategori PPG / KMM di form modal
   const catRadios = modalBody.querySelectorAll('input[name="prokerInputKategori"]');

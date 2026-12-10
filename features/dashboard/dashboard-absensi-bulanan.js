@@ -29,7 +29,8 @@ import {
   closeModal,
   showToast,
   showConfirmModal,
-  modalBody
+  modalBody,
+  initCompactInputs
 } from './dashboard-common.js';
 
 const BULAN_NAMES = [
@@ -149,16 +150,28 @@ export function renderAbsensiBulananTab(container, options = {}) {
       filteredKels = allKels.filter(k => k.desaId === selectedDesa);
     }
     selDesaHtml = `
-      <select id="selDesaAbsensi" class="w-full px-3 py-2 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs outline-none cursor-pointer hover:border-slate-300 transition-colors ${selectChevronStyle}" title="Pilih Desa">
-        <option value="all" ${selectedDesa === 'all' ? 'selected' : ''}>Semua Desa</option>
-        ${desaList.map(d => `<option value="${d.id}" ${selectedDesa === d.id ? 'selected' : ''}>Desa ${d.nama}</option>`).join('')}
-      </select>
+      <div class="compact-input">
+        <label>Desa</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
+          <select id="selDesaAbsensi">
+            <option value="all" ${selectedDesa === 'all' ? 'selected' : ''}>Semua Desa</option>
+            ${desaList.map(d => `<option value="${d.id}" ${selectedDesa === d.id ? 'selected' : ''}>Desa ${d.nama}</option>`).join('')}
+          </select>
+        </div>
+      </div>
     `;
     selKelompokHtml = `
-      <select id="selKelompokAbsensi" class="w-full px-3 py-2 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs outline-none cursor-pointer hover:border-slate-300 transition-colors ${selectChevronStyle}" title="Pilih Kelompok">
-        <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>${selectedDesa === 'all' ? 'Semua Kelompok' : 'Semua Kelompok di Desa Ini'}</option>
-        ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${k.nama}</option>`).join('')}
-      </select>
+      <div class="compact-input">
+        <label>Kelompok</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
+          <select id="selKelompokAbsensi">
+            <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>${selectedDesa === 'all' ? 'Semua Kelompok' : 'Semua Kelompok di Desa Ini'}</option>
+            ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${k.nama}</option>`).join('')}
+          </select>
+        </div>
+      </div>
     `;
   } else if (isDesa) {
     const desaObj = desaList.find(d => d.id === currentDesaId) || desaList[0];
@@ -170,10 +183,16 @@ export function renderAbsensiBulananTab(container, options = {}) {
       </div>
     `;
     selKelompokHtml = `
-      <select id="selKelompokAbsensi" class="w-full px-3 py-2 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs outline-none cursor-pointer hover:border-slate-300 transition-colors ${selectChevronStyle}" title="Pilih Kelompok">
-        <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>Semua Kelompok</option>
-        ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${k.nama}</option>`).join('')}
-      </select>
+      <div class="compact-input">
+        <label>Kelompok</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
+          <select id="selKelompokAbsensi">
+            <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>Semua Kelompok</option>
+            ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${k.nama}</option>`).join('')}
+          </select>
+        </div>
+      </div>
     `;
   } else {
     const currentKelObj = allKels.find(k => k.id === currentKelId);
@@ -185,25 +204,43 @@ export function renderAbsensiBulananTab(container, options = {}) {
       </div>
     `;
     selKelompokHtml = `
-      <div class="w-full px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-semibold text-xs flex items-center justify-between">
-        <span class="truncate">Kel. ${currentKelObj ? currentKelObj.nama : 'Kelompok'}</span>
-        <span class="material-symbols-outlined text-[15px] opacity-60">lock</span>
+      <div class="compact-input">
+        <label>Kelompok</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
+          <select id="selKelompokAbsensi">
+            <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>Semua Kelompok</option>
+            ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${k.nama}</option>`).join('')}
+          </select>
+        </div>
       </div>
     `;
   }
 
   const selTahunHtml = `
-    <select id="selTahunAbsensi" class="w-full px-3 py-2 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs outline-none cursor-pointer hover:border-slate-300 transition-colors ${selectChevronStyle}" title="Pilih Tahun">
-      <option value="${currentYear - 1}">${currentYear - 1}</option>
-      <option value="${currentYear}" selected>${currentYear}</option>
-      <option value="${currentYear + 1}">${currentYear + 1}</option>
-    </select>
+    <div class="compact-input">
+      <label>Tahun</label>
+      <div class="input-row">
+        <span class="material-symbols-outlined text-[16px] text-slate-400">calendar_today</span>
+        <select id="selTahunAbsensi">
+          <option value="${currentYear - 1}">${currentYear - 1}</option>
+          <option value="${currentYear}" selected>${currentYear}</option>
+          <option value="${currentYear + 1}">${currentYear + 1}</option>
+        </select>
+      </div>
+    </div>
   `;
 
   const selBulanHtml = `
-    <select id="selBulanAbsensi" class="w-full px-3 py-2 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs outline-none cursor-pointer hover:border-slate-300 transition-colors ${selectChevronStyle}" title="Pilih Bulan">
-      ${BULAN_NAMES.map((bName, i) => `<option value="${i + 1}" ${currentMonthIdx === (i + 1) ? 'selected' : ''}>${bName}</option>`).join('')}
-    </select>
+    <div class="compact-input">
+      <label>Bulan</label>
+      <div class="input-row">
+        <span class="material-symbols-outlined text-[16px] text-slate-400">calendar_month</span>
+        <select id="selBulanAbsensi">
+          ${BULAN_NAMES.map((bName, i) => `<option value="${i + 1}" ${currentMonthIdx === (i + 1) ? 'selected' : ''}>${bName}</option>`).join('')}
+        </select>
+      </div>
+    </div>
   `;
 
   // ── Susun Filter Bar HTML Sesuai Mockup Gambar (Mobile & Web View Tanpa Melebihi Border) ──
@@ -669,31 +706,40 @@ export function openFormAbsensiBulananModal(initialData = {}, onSavedCallback = 
             </div>
             ${!initialData.id && isDaerah ? `
               <!-- Multi Dropdown Tingkat Superadmin (Pilih Desa -> Pilih Kelompok) -->
-              <div class="flex items-center gap-2 mt-2 flex-wrap">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-xs text-slate-600 dark:text-slate-300 font-bold">Desa:</span>
-                  <select id="selFormDesa" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
-                    ${desaList.map(d => `<option value="${d.id}" ${d.id === desaObj.id ? 'selected' : ''}>Desa ${d.nama}</option>`).join('')}
-                  </select>
+              <div class="compact-grid compact-grid-2 gap-2 mt-2 flex-wrap">
+                <div class="compact-input">
+                  <label>Desa</label>
+                  <div class="input-row">
+                    <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
+                    <select id="selFormDesa">
+                      ${desaList.map(d => `<option value="${d.id}" ${d.id === desaObj.id ? 'selected' : ''}>Desa ${d.nama}</option>`).join('')}
+                    </select>
+                  </div>
                 </div>
-                <div class="flex items-center gap-1.5">
-                  <span class="text-xs text-slate-600 dark:text-slate-300 font-bold">Kelompok:</span>
-                  <select id="selFormKelompok" class="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
-                    ${allKels.filter(k => k.desaId === desaObj.id).map(k => `
-                      <option value="${k.id}" ${k.id === kelompokId ? 'selected' : ''}>Kel. ${k.nama}</option>
-                    `).join('')}
-                  </select>
+                <div class="compact-input">
+                  <label>Kelompok</label>
+                  <div class="input-row">
+                    <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
+                    <select id="selFormKelompok">
+                      ${allKels.filter(k => k.desaId === desaObj.id).map(k => `
+                        <option value="${k.id}" ${k.id === kelompokId ? 'selected' : ''}>Kel. ${k.nama}</option>
+                      `).join('')}
+                    </select>
+                  </div>
                 </div>
                 <span class="text-xs text-slate-500">&bull; Total <strong>${records.length} Santri</strong></span>
               </div>
             ` : (!initialData.id && isDesa ? `
-              <div class="flex items-center gap-2 mt-1.5 flex-wrap">
-                <span class="text-xs text-slate-600 dark:text-slate-300 font-bold">Pilih Kelompok:</span>
-                <select id="selFormKelompok" class="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
-                  ${allKels.filter(k => k.desaId === currentUser.desaId).map(k => `
-                    <option value="${k.id}" ${k.id === kelompokId ? 'selected' : ''}>Kel. ${k.nama}</option>
-                  `).join('')}
-                </select>
+              <div class="compact-input gap-2 mt-1.5 flex-wrap">
+                <label class="text-xs text-slate-600 dark:text-slate-300 font-bold">Pilih Kelompok:</label>
+                <div class="input-row">
+                  <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
+                  <select id="selFormKelompok">
+                    ${allKels.filter(k => k.desaId === currentUser.desaId).map(k => `
+                      <option value="${k.id}" ${k.id === kelompokId ? 'selected' : ''}>Kel. ${k.nama}</option>
+                    `).join('')}
+                  </select>
+                </div>
                 <span class="text-xs text-slate-500">&bull; Total <strong>${records.length} Santri</strong></span>
               </div>
             ` : `
@@ -789,6 +835,7 @@ export function openFormAbsensiBulananModal(initialData = {}, onSavedCallback = 
     `;
 
     openModal(`Input Rekap Absensi Bulanan (${jenjang === 'caberawit' ? 'Caberawit' : 'GP'})`, 'fact_check', contentHtml, 'wide');
+    initCompactInputs(modalBody);
 
     // ── Attach Listeners ──
     // Tombol Batal: Kembali ke tab rekap absensi bulanan (bukan menutup modal)

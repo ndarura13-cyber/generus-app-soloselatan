@@ -26,7 +26,9 @@ import {
   currentUser,
   openModal,
   showToast,
-  showConfirmModal
+  showConfirmModal,
+  modalBody,
+  initCompactInputs
 } from './dashboard-common.js';
 
 const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -143,16 +145,28 @@ async function renderMusyawarah5UnsurList(container, options = {}) {
   if (isDaerah) {
     const filteredKels = selectedDesa === 'all' ? allKels : allKels.filter(k => k.desaId === selectedDesa);
     selDesaHtml = `
-      <select id="sel5UnsurDesa" class="w-full px-3 py-2 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs outline-none cursor-pointer ${selectChevronStyle}">
-        <option value="all" ${selectedDesa === 'all' ? 'selected' : ''}>Semua Desa</option>
-        ${desaList.map(d => `<option value="${d.id}" ${selectedDesa === d.id ? 'selected' : ''}>Desa ${escapeHtml(d.nama)}</option>`).join('')}
-      </select>
+      <div class="compact-input">
+        <label>Desa</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
+          <select id="sel5UnsurDesa">
+            <option value="all" ${selectedDesa === 'all' ? 'selected' : ''}>Semua Desa</option>
+            ${desaList.map(d => `<option value="${d.id}" ${selectedDesa === d.id ? 'selected' : ''}>Desa ${escapeHtml(d.nama)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
     `;
     selKelompokHtml = `
-      <select id="sel5UnsurKelompok" class="w-full px-3 py-2 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs outline-none cursor-pointer ${selectChevronStyle}">
-        <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>Semua Kelompok</option>
-        ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${escapeHtml(k.nama)}</option>`).join('')}
-      </select>
+      <div class="compact-input">
+        <label>Kelompok</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
+          <select id="sel5UnsurKelompok">
+            <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>Semua Kelompok</option>
+            ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${escapeHtml(k.nama)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
     `;
   } else if (isDesa) {
     const desaObj = desaList.find(d => d.id === currentDesaId) || desaList[0];
@@ -164,10 +178,16 @@ async function renderMusyawarah5UnsurList(container, options = {}) {
       </div>
     `;
     selKelompokHtml = `
-      <select id="sel5UnsurKelompok" class="w-full px-3 py-2 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs outline-none cursor-pointer ${selectChevronStyle}">
-        <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>Semua Kelompok</option>
-        ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${escapeHtml(k.nama)}</option>`).join('')}
-      </select>
+      <div class="compact-input">
+        <label>Kelompok</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
+          <select id="sel5UnsurKelompok">
+            <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>Semua Kelompok</option>
+            ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${escapeHtml(k.nama)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
     `;
   } else {
     const kelObj = allKels.find(k => k.id === currentKelId);
@@ -322,14 +342,20 @@ async function renderMusyawarah5UnsurList(container, options = {}) {
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full lg:max-w-xl">
           ${selDesaHtml}
           ${selKelompokHtml}
-          <select id="sel5UnsurBulan" class="w-full px-3 py-2 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs outline-none cursor-pointer ${selectChevronStyle}">
-            <option value="all" ${selectedMonth === 'all' ? 'selected' : ''}>Semua Bulan</option>
-            ${monthOptions.map(ym => {
-              const [y, m] = ym.split('-');
-              const label = `${BULAN_ID[Number(m) - 1] || m} ${y}`;
-              return `<option value="${ym}" ${selectedMonth === ym ? 'selected' : ''}>${label}</option>`;
-            }).join('')}
-          </select>
+          <div class="compact-input">
+            <label>Bulan</label>
+            <div class="input-row">
+              <span class="material-symbols-outlined text-[16px] text-slate-400">calendar_month</span>
+              <select id="sel5UnsurBulan">
+                <option value="all" ${selectedMonth === 'all' ? 'selected' : ''}>Semua Bulan</option>
+                ${monthOptions.map(ym => {
+                  const [y, m] = ym.split('-');
+                  const label = `${BULAN_ID[Number(m) - 1] || m} ${y}`;
+                  return `<option value="${ym}" ${selectedMonth === ym ? 'selected' : ''}>${label}</option>`;
+                }).join('')}
+              </select>
+            </div>
+          </div>
         </div>
 
         <button type="button" id="btnBuatLaporan5Unsur" class="w-full lg:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-xs shadow-sm cursor-pointer shrink-0">
@@ -441,18 +467,24 @@ export function openFormMusyawarah5UnsurModal(initialData = {}) {
     if (!initialData.id && isDaerah) {
       const filteredKels = allKels.filter(k => k.desaId === desaObj.id);
       return `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Pilih Desa</label>
-            <select id="f5Desa" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
-              ${desaList.map(d => `<option value="${d.id}" ${d.id === desaObj.id ? 'selected' : ''}>Desa ${escapeHtml(d.nama)}</option>`).join('')}
-            </select>
+        <div class="compact-grid compact-grid-2 gap-3">
+          <div class="compact-input">
+            <label>Pilih Desa</label>
+            <div class="input-row">
+              <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
+              <select id="f5Desa">
+                ${desaList.map(d => `<option value="${d.id}" ${d.id === desaObj.id ? 'selected' : ''}>Desa ${escapeHtml(d.nama)}</option>`).join('')}
+              </select>
+            </div>
           </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Kelompok</label>
-            <select id="f5Kelompok" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
-              ${filteredKels.map(k => `<option value="${k.id}" ${k.id === kelObj.id ? 'selected' : ''}>${escapeHtml(k.nama)}</option>`).join('')}
-            </select>
+          <div class="compact-input">
+            <label>Kelompok</label>
+            <div class="input-row">
+              <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
+              <select id="f5Kelompok">
+                ${filteredKels.map(k => `<option value="${k.id}" ${k.id === kelObj.id ? 'selected' : ''}>${escapeHtml(k.nama)}</option>`).join('')}
+              </select>
+            </div>
           </div>
         </div>
       `;
@@ -460,23 +492,33 @@ export function openFormMusyawarah5UnsurModal(initialData = {}) {
     if (!initialData.id && isDesa) {
       const filteredKels = allKels.filter(k => k.desaId === desaObj.id);
       return `
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Desa</label>
-            <input type="text" value="Desa ${escapeHtml(desaObj.nama)}" disabled class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 text-xs font-bold text-slate-500" />
+        <div class="compact-grid compact-grid-2 gap-3">
+          <div class="compact-input">
+            <label>Desa</label>
+            <div class="input-row">
+              <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
+              <input type="text" value="Desa ${escapeHtml(desaObj.nama)}" disabled style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);" />
+            </div>
           </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Kelompok</label>
-            <select id="f5Kelompok" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none cursor-pointer">
-              ${filteredKels.map(k => `<option value="${k.id}" ${k.id === kelObj.id ? 'selected' : ''}>${escapeHtml(k.nama)}</option>`).join('')}
-            </select>
+          <div class="compact-input">
+            <label>Kelompok</label>
+            <div class="input-row">
+              <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
+              <select id="f5Kelompok">
+                ${filteredKels.map(k => `<option value="${k.id}" ${k.id === kelObj.id ? 'selected' : ''}>${escapeHtml(k.nama)}</option>`).join('')}
+              </select>
+            </div>
           </div>
         </div>
       `;
     }
     return `
-      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200">
-        Kelompok: <span class="text-blue-600 dark:text-blue-400">${escapeHtml(kelObj.nama)}</span> &bull; Desa ${escapeHtml(desaObj.nama)}
+      <div class="compact-input">
+        <label>Wilayah</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
+          <span style="flex:1;color:var(--text-muted);font-weight:600;">${escapeHtml(kelObj.nama)} &bull; Desa ${escapeHtml(desaObj.nama)}</span>
+        </div>
       </div>
     `;
   };
@@ -496,57 +538,85 @@ export function openFormMusyawarah5UnsurModal(initialData = {}) {
       ${buildWilayahSelectorHtml()}
 
       <!-- Hari & Tanggal -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Tanggal Musyawaroh</label>
-          <input type="date" id="f5Tanggal" value="${escapeHtml(tanggalVal)}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none" />
+      <div class="compact-grid compact-grid-2 gap-3">
+        <div class="compact-input">
+          <label>Tanggal Musyawaroh</label>
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">calendar_today</span>
+            <input type="date" id="f5Tanggal" value="${escapeHtml(tanggalVal)}" required />
+          </div>
         </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Teks Hari &amp; Tanggal (di PDF)</label>
-          <input type="text" id="f5HariTanggalText" value="${escapeHtml(hariTanggalPreview)}" required placeholder="Contoh: Rabu, 25 November 2026" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none" />
+        <div class="compact-input">
+          <label>Teks Hari &amp; Tanggal (di PDF)</label>
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">event</span>
+            <input type="text" id="f5HariTanggalText" value="${escapeHtml(hariTanggalPreview)}" required placeholder="Contoh: Rabu, 25 November 2026" />
+          </div>
         </div>
       </div>
 
       <!-- Kehadiran Peserta -->
       <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-900/40 space-y-3">
         <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 uppercase tracking-wide">Data Kehadiran Peserta</div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Wajib Hadir (orang)</label>
-            <input type="number" min="0" id="f5WajibHadir" value="${wajibHadirVal}" placeholder="0" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold outline-none" />
+        <div class="compact-grid compact-grid-3 gap-3">
+          <div class="compact-input">
+            <label>Wajib Hadir (orang)</label>
+            <div class="input-row">
+              <span class="material-symbols-outlined text-[16px] text-slate-400">people</span>
+              <input type="number" min="0" id="f5WajibHadir" value="${wajibHadirVal}" placeholder="0" required />
+            </div>
           </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Hadir Laki-laki</label>
-            <input type="number" min="0" id="f5Laki" value="${lakiVal}" placeholder="0" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold outline-none" />
+          <div class="compact-input">
+            <label>Hadir Laki-laki</label>
+            <div class="input-row">
+              <span class="material-symbols-outlined text-[16px] text-slate-400">male</span>
+              <input type="number" min="0" id="f5Laki" value="${lakiVal}" placeholder="0" required />
+            </div>
           </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Hadir Perempuan</label>
-            <input type="number" min="0" id="f5Perempuan" value="${perempuanVal}" placeholder="0" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold outline-none" />
+          <div class="compact-input">
+            <label>Hadir Perempuan</label>
+            <div class="input-row">
+              <span class="material-symbols-outlined text-[16px] text-slate-400">female</span>
+              <input type="number" min="0" id="f5Perempuan" value="${perempuanVal}" placeholder="0" required />
+            </div>
           </div>
-          <div>
-            <label class="block text-[11px] font-bold text-emerald-700 dark:text-emerald-400 mb-1">Total Hadir (Otomatis)</label>
-            <input type="number" id="f5Total" value="${totalVal}" readonly class="w-full px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-xs font-black text-emerald-700 dark:text-emerald-300 outline-none" />
+          <div class="compact-input">
+            <label class="text-emerald-700 dark:text-emerald-400">Total Hadir (Otomatis)</label>
+            <div class="input-row">
+              <span class="material-symbols-outlined text-[16px] text-emerald-700">sum</span>
+              <input type="number" id="f5Total" value="${totalVal}" readonly />
+            </div>
           </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Ijin (orang)</label>
-            <input type="number" min="0" id="f5Ijin" value="${ijinVal}" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold outline-none" />
+          <div class="compact-input">
+            <label>Ijin (orang)</label>
+            <div class="input-row">
+              <span class="material-symbols-outlined text-[16px] text-slate-400">schedule</span>
+              <input type="number" min="0" id="f5Ijin" value="${ijinVal}" placeholder="0" />
+            </div>
           </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Tanpa Keterangan (orang)</label>
-            <input type="number" min="0" id="f5Alpha" value="${alphaVal}" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold outline-none" />
+          <div class="compact-input">
+            <label>Tanpa Keterangan (orang)</label>
+            <div class="input-row">
+              <span class="material-symbols-outlined text-[16px] text-slate-400">help_outline</span>
+              <input type="number" min="0" id="f5Alpha" value="${alphaVal}" placeholder="0" />
+            </div>
           </div>
         </div>
       </div>
 
       <!-- Agenda & Rangkuman -->
       <div class="space-y-3">
-        <div>
-          <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">Agenda dari PPG Daerah / Pokja :</label>
-          <textarea id="f5Agenda" rows="4" placeholder="Tuliskan poin-poin agenda dari PPG Daerah / Pokja..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs leading-relaxed outline-none">${escapeHtml(initialData.agendaPpg || '')}</textarea>
+        <div class="compact-input">
+          <label>Agenda dari PPG Daerah / Pokja :</label>
+          <div class="input-row">
+            <textarea id="f5Agenda" rows="4" placeholder="Tuliskan poin-poin agenda dari PPG Daerah / Pokja...">${escapeHtml(initialData.agendaPpg || '')}</textarea>
+          </div>
         </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-200 mb-1">Rangkuman Hasil Musyawaroh :</label>
-          <textarea id="f5Rangkuman" rows="5" placeholder="Tuliskan rangkuman hasil musyawaroh 5 unsur..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs leading-relaxed outline-none">${escapeHtml(initialData.rangkumanHasil || '')}</textarea>
+        <div class="compact-input">
+          <label>Rangkuman Hasil Musyawaroh :</label>
+          <div class="input-row">
+            <textarea id="f5Rangkuman" rows="5" placeholder="Tuliskan rangkuman hasil musyawaroh 5 unsur...">${escapeHtml(initialData.rangkumanHasil || '')}</textarea>
+          </div>
         </div>
       </div>
 
@@ -579,6 +649,7 @@ export function openFormMusyawarah5UnsurModal(initialData = {}) {
     formHtml,
     'wide'
   );
+  initCompactInputs(modalBody);
 
   // Auto-update kelompok saat desa berubah (Superadmin)
   document.getElementById('f5Desa')?.addEventListener('change', (e) => {

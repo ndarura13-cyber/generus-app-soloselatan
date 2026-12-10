@@ -167,6 +167,20 @@
       background: #fff;
     }
 
+    /* KOMPAK INPUT FILTER — LAPORAN GENERUS */
+    .ci-box {
+      display:flex; flex-direction:column; gap:3px;
+      border:1px solid var(--border); border-radius:8px; background:var(--surface);
+      padding:5px 9px 7px 9px; transition:all .2s;
+    }
+    .ci-box.focused { border-color:var(--primary); box-shadow:0 0 0 3px rgba(26,86,196,0.08); }
+    .ci-box label { font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.2px; margin:0; padding:0; }
+    .ci-row { display:flex; align-items:center; gap:6px; min-height:32px; }
+    .ci-box select { flex:1; border:none; background:transparent; outline:none; font-size:13px; font-weight:600; color:var(--text); font-family:inherit; }
+    .dark .ci-box { background:#0f172a; border-color:#334155; }
+    .dark .ci-box label { color:#94a3b8; }
+    .dark .ci-box select { color:#f8fafc; }
+
     /* ── REPORT DOCUMENT CONTAINER (A4 LANDSCAPE) ── */
     .report-container {
       max-width: 297mm;
@@ -469,39 +483,50 @@
 
   <!-- Screen Only Filter Subbar -->
   <div class="filter-subbar no-print">
-    <div class="filter-subbar-inner">
-      <div class="filter-item">
-        <label for="filterDesa">Desa:</label>
-        <select id="filterDesa" class="filter-select">
-          <option value="all">Semua Desa (5 Desa)</option>
-        </select>
+    <div class="filter-subbar-inner compact-grid-2">
+      <div class="ci-box">
+        <label>Desa</label>
+        <div class="ci-row">
+          <select id="filterDesa">
+            <option value="all">Semua Desa (5 Desa)</option>
+          </select>
+        </div>
       </div>
-      <div class="filter-item">
-        <label for="filterKelompok">Kelompok:</label>
-        <select id="filterKelompok" class="filter-select">
-          <option value="all">Semua Kelompok (27 Kelompok)</option>
-        </select>
+      <div class="ci-box">
+        <label>Kelompok</label>
+        <div class="ci-row">
+          <select id="filterKelompok">
+            <option value="all">Semua Kelompok (27 Kelompok)</option>
+          </select>
+        </div>
       </div>
-      <div class="filter-item">
-        <label for="filterJenjang">Jenjang:</label>
-        <select id="filterJenjang" class="filter-select">
-          <option value="all">Semua Jenjang</option>
-          <option value="caberawit">Caberawit (PAUD - SD)</option>
-          <option value="gp_reguler">GP Reguler (SMP - SMA)</option>
-          <option value="remaja">Remaja &amp; Mandiri</option>
-        </select>
+      <div class="ci-box">
+        <label>Jenjang</label>
+        <div class="ci-row">
+          <select id="filterJenjang">
+            <option value="all">Semua Jenjang</option>
+            <option value="caberawit">Caberawit (PAUD - SD)</option>
+            <option value="gp_reguler">GP Reguler (SMP - SMA)</option>
+            <option value="remaja">Remaja &amp; Mandiri</option>
+          </select>
+        </div>
       </div>
-      <div class="filter-item">
-        <label for="filterStatus">Status:</label>
-        <select id="filterStatus" class="filter-select">
-          <option value="all">Semua Status</option>
-          <option value="Sambung">Sambung</option>
-          <option value="Pindah Sambung">Pindah Sambung</option>
-          <option value="Menikah">Menikah</option>
-        </select>
+      <div class="ci-box">
+        <label>Status</label>
+        <div class="ci-row">
+          <select id="filterStatus">
+            <option value="all">Semua Status</option>
+            <option value="Sambung">Sambung</option>
+            <option value="Pindah Sambung">Pindah Sambung</option>
+            <option value="Menikah">Menikah</option>
+          </select>
+        </div>
       </div>
-      <div class="filter-item" style="margin-left:auto;">
-        <span id="txtFilterStatusInfo" style="font-size:11px;font-weight:700;color:var(--primary);">Menampilkan semua data</span>
+      <div class="ci-box" style="grid-column: span 2;">
+        <label>Info</label>
+        <div class="ci-row">
+          <span id="txtFilterStatusInfo" style="font-size:11px;font-weight:700;color:var(--primary);">Menampilkan semua data</span>
+        </div>
       </div>
     </div>
   </div>
@@ -1015,6 +1040,12 @@
 
     // Auto-init on page load
     document.addEventListener('DOMContentLoaded', initReport);
+
+    // Compact input focus styling (inline, no external dep)
+    document.querySelectorAll('.ci-box select').forEach(el => {
+      el.addEventListener('focus', () => el.closest('.ci-box').classList.add('focused'));
+      el.addEventListener('blur', () => el.closest('.ci-box').classList.remove('focused'));
+    });
   </script>
 </body>
 

@@ -20,7 +20,8 @@ import {
   closeModal,
   showToast,
   showConfirmModal,
-  modalBody
+  modalBody,
+  initCompactInputs
 } from './dashboard-common.js';
 
 import {
@@ -643,87 +644,99 @@ export function renderCetakAbsensiModal(activeTab = 'agenda', options = {}) {
     </div>
 
     <!-- FORM PENGATURAN CETAK / EDIT -->
-    <form id="formCetakAbsensi" style="display:flex;flex-direction:column;gap:12px;font-size:13px;">
+    <form id="formCetakAbsensi" style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
       
       <!-- Pilihan Format KBM -->
-      <div>
-        <label style="font-weight:700;display:block;margin-bottom:4px;color:var(--text);">
-          Format KBM <span style="color:red">*</span>
-        </label>
-        <select id="modalSelJenisKbm" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;outline:none;background:var(--surface);font-weight:700;color:#1e3a8a;font-size:12.5px;box-sizing:border-box;">
-          <option value="caberawit" ${defaultFormat === 'caberawit' ? 'selected' : ''}>Caberawit (PAUD - SD)</option>
-          <option value="gp_reguler" ${defaultFormat === 'gp_reguler' ? 'selected' : ''}>GP (Pra-remaja) (SMP)</option>
-          <option value="pra_nikah" ${defaultFormat === 'pra_nikah' ? 'selected' : ''}>Pra Nikah (19 - 22 Th)</option>
-          <option value="remaja" ${defaultFormat === 'remaja' ? 'selected' : ''}>Remaja/Dewasa (SMA &amp; Dewasa)</option>
-        </select>
+      <div class="compact-input">
+        <label>Format KBM <span style="color:red">*</span></label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">category</span>
+          <select id="modalSelJenisKbm">
+            <option value="caberawit" ${defaultFormat === 'caberawit' ? 'selected' : ''}>Caberawit (PAUD - SD)</option>
+            <option value="gp_reguler" ${defaultFormat === 'gp_reguler' ? 'selected' : ''}>GP (Pra-remaja) (SMP)</option>
+            <option value="pra_nikah" ${defaultFormat === 'pra_nikah' ? 'selected' : ''}>Pra Nikah (19 - 22 Th)</option>
+            <option value="remaja" ${defaultFormat === 'remaja' ? 'selected' : ''}>Remaja/Dewasa (SMA &amp; Dewasa)</option>
+          </select>
+        </div>
       </div>
 
-      <!-- Baris 1: Kolom Isian Judul Event 1 Baris Penuh -->
-      <div>
-        <label style="font-weight:700;display:block;margin-bottom:4px;color:var(--text);">
-          Judul Event / Kegiatan <span style="color:red">*</span>
-        </label>
-        <input type="text" id="modalIptCustomJudul" value="${defaultJudul}" placeholder="Contoh: PENGAJIAN REMAJA KELOMPOK" style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;outline:none;background:var(--surface);font-weight:700;color:var(--text);font-size:12.5px;box-sizing:border-box;" required />
+      <!-- Judul Event / Kegiatan -->
+      <div class="compact-input">
+        <label>Judul Event / Kegiatan <span style="color:red">*</span></label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">event</span>
+          <input type="text" id="modalIptCustomJudul" value="${defaultJudul}" placeholder="Contoh: PENGAJIAN REMAJA KELOMPOK" required />
+        </div>
       </div>
 
-      <!-- Baris 2: Hari, Tanggal Pelaksanaan & Jam Pelaksanaan (Sejajar) -->
-      <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px;">
-        <div style="min-width:0;">
-          <label style="font-weight:700;display:block;margin-bottom:4px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-            Hari, Tanggal Pelaksanaan
-          </label>
-          <div style="position:relative;display:flex;align-items:center;width:100%;">
-            <input type="text" id="modalIptHariTanggal" placeholder="Contoh: Selasa, 20 Januari 2026" value="${defaultHariTgl}" style="width:100%;padding:9px 36px 9px 10px;border:1.5px solid var(--border);border-radius:8px;outline:none;background:var(--surface);font-size:12px;box-sizing:border-box;font-weight:600;color:var(--text);" />
-            <input type="date" id="modalIptDatePicker" style="position:absolute;right:0;top:0;width:36px;height:100%;opacity:0;cursor:pointer;z-index:2;color:transparent;background:transparent;border:none;-webkit-appearance:none;" title="Pilih Tanggal dari Kalender" />
-            <div id="btnOpenDatePicker" style="position:absolute;right:8px;color:var(--primary);cursor:pointer;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:1;" title="Pilih Tanggal">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+      <!-- Hari, Tanggal & Jam Pelaksanaan -->
+      <div class="compact-input">
+        <label>Hari, Tanggal Pelaksanaan</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">calendar_today</span>
+          <div style="position:relative;flex:1;display:flex;align-items:center;width:100%;">
+            <input type="text" id="modalIptHariTanggal" placeholder="Contoh: Selasa, 20 Januari 2026" value="${defaultHariTgl}" style="flex:1;padding:6px 34px 6px 6px;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
+            <input type="date" id="modalIptDatePicker" style="position:absolute;right:0;top:0;width:30px;height:100%;opacity:0;cursor:pointer;z-index:2;color:transparent;background:transparent;border:none;-webkit-appearance:none;" title="Pilih Tanggal dari Kalender" />
+            <div id="btnOpenDatePicker" style="position:absolute;right:6px;color:var(--primary);cursor:pointer;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:1;" title="Pilih Tanggal">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
             </div>
           </div>
         </div>
-        <div style="min-width:0;">
-          <label style="font-weight:700;display:block;margin-bottom:4px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-            Jam Pelaksanaan
-          </label>
-          <input type="text" id="modalIptJam" placeholder="Contoh: 19.30 – 21.00 WIB" value="${defaultJam}" style="width:100%;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;outline:none;background:var(--surface);font-size:12px;box-sizing:border-box;font-weight:600;color:var(--text);" />
+      </div>
+      <div class="compact-input">
+        <label>Jam Pelaksanaan</label>
+        <div class="input-row">
+          <span class="material-symbols-outlined text-[16px] text-slate-400">access_time</span>
+          <input type="text" id="modalIptJam" placeholder="Contoh: 19.30 – 21.00 WIB" value="${defaultJam}" style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
         </div>
       </div>
 
-      <!-- Baris 3: Desa & Kelompok (Sejajar) -->
-      <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px;">
-        <div style="min-width:0;">
-          <label style="font-weight:700;display:block;margin-bottom:4px;color:var(--text);">Desa</label>
-          <select id="modalSelDesa" style="width:100%;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;outline:none;background:var(--surface);font-weight:600;font-size:12px;box-sizing:border-box;">
-            ${buildDesaOptions(defaultDesa)}
-          </select>
+      <!-- Desa & Kelompok -->
+      <div class="compact-grid compact-grid-2">
+        <div class="compact-input">
+          <label>Desa</label>
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
+            <select id="modalSelDesa">
+              ${buildDesaOptions(defaultDesa)}
+            </select>
+          </div>
         </div>
-        <div style="min-width:0;">
-          <label style="font-weight:700;display:block;margin-bottom:4px;color:var(--text);">Kelompok</label>
-          <select id="modalSelKelompok" style="width:100%;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;outline:none;background:var(--surface);font-weight:600;font-size:12px;box-sizing:border-box;">
-            ${buildKelOptions(defaultDesa, defaultKel)}
-          </select>
+        <div class="compact-input">
+          <label>Kelompok</label>
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
+            <select id="modalSelKelompok">
+              ${buildKelOptions(defaultDesa, defaultKel)}
+            </select>
+          </div>
         </div>
       </div>
 
-      <!-- Baris 4: Format Penulisan Absensi (Pemisahan Gender & Baris Kosong Sejajar) -->
-      <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px;">
-        <div style="min-width:0;">
-          <label style="font-weight:700;display:block;margin-bottom:4px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Pemisahan Gender</label>
-          <select id="modalSelGender" style="width:100%;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;outline:none;background:var(--surface);font-weight:600;font-size:12px;box-sizing:border-box;">
-            <option value="pisah" ${defaultGender === 'pisah' ? 'selected' : ''}>Pisah Lembar (Pa &amp; Pi)</option>
-            <option value="L" ${defaultGender === 'L' ? 'selected' : ''}>Khusus Putra Saja</option>
-            <option value="P" ${defaultGender === 'P' ? 'selected' : ''}>Khusus Putri Saja</option>
-            <option value="gabung" ${defaultGender === 'gabung' ? 'selected' : ''}>Gabung (Pa &amp; Pi)</option>
-          </select>
+      <!-- Pemisahan Gender & Format Baris Kosong -->
+      <div class="compact-grid compact-grid-2">
+        <div class="compact-input">
+          <label>Pemisahan Gender</label>
+          <div class="input-row">
+            <select id="modalSelGender">
+              <option value="pisah" ${defaultGender === 'pisah' ? 'selected' : ''}>Pisah Lembar (Pa &amp; Pi)</option>
+              <option value="L" ${defaultGender === 'L' ? 'selected' : ''}>Khusus Putra Saja</option>
+              <option value="P" ${defaultGender === 'P' ? 'selected' : ''}>Khusus Putri Saja</option>
+              <option value="gabung" ${defaultGender === 'gabung' ? 'selected' : ''}>Gabung (Pa &amp; Pi)</option>
+            </select>
+          </div>
         </div>
-        <div style="min-width:0;">
-          <label style="font-weight:700;display:block;margin-bottom:4px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Format Baris Kosong</label>
-          <select id="modalSelBarisKosong" style="width:100%;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;outline:none;background:var(--surface);font-size:12px;box-sizing:border-box;">
-            <option value="fill30" ${defaultBaris === 'fill30' ? 'selected' : ''}>Penuhi (Maks 30)</option>
-            <option value="0" ${defaultBaris === '0' ? 'selected' : ''}>0 (Pas Generus)</option>
-            <option value="3" ${defaultBaris === '3' ? 'selected' : ''}>+3 Baris Kosong</option>
-            <option value="5" ${defaultBaris === '5' ? 'selected' : ''}>+5 Baris Kosong</option>
-            <option value="10" ${defaultBaris === '10' ? 'selected' : ''}>+10 Baris Kosong</option>
-          </select>
+        <div class="compact-input">
+          <label>Format Baris Kosong</label>
+          <div class="input-row">
+            <select id="modalSelBarisKosong">
+              <option value="fill30" ${defaultBaris === 'fill30' ? 'selected' : ''}>Penuhi (Maks 30)</option>
+              <option value="0" ${defaultBaris === '0' ? 'selected' : ''}>0 (Pas Generus)</option>
+              <option value="3" ${defaultBaris === '3' ? 'selected' : ''}>+3 Baris Kosong</option>
+              <option value="5" ${defaultBaris === '5' ? 'selected' : ''}>+5 Baris Kosong</option>
+              <option value="10" ${defaultBaris === '10' ? 'selected' : ''}>+10 Baris Kosong</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -770,6 +783,7 @@ export function renderCetakAbsensiModal(activeTab = 'agenda', options = {}) {
     modalHtml,
     modalSize
   );
+  initCompactInputs(modalBody);
 
   // ══════════════════════════════════════════════════════════════
   // EVENT LISTENERS & LOGIC BINDINGS

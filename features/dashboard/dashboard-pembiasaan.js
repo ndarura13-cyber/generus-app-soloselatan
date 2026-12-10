@@ -26,7 +26,8 @@ import {
   closeModal,
   showToast,
   showConfirmModal,
-  modalBody
+  modalBody,
+  initCompactInputs
 } from './dashboard-common.js';
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -438,16 +439,24 @@ export function renderCreateEventForm(editEvent = null) {
 
       <div>
         <label style="font-weight:700;display:block;margin-bottom:4px;">Judul Periode <span style="color:red">*</span></label>
-        <input type="text" id="evtJudul" value="${isEdit ? editEvent.judul_periode : ''}" required placeholder="Contoh: Periode Mei - Juni 2026" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;outline:none;box-sizing:border-box;" />
+        <div class="compact-input">
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">event</span>
+            <input type="text" id="evtJudul" value="${isEdit ? editEvent.judul_periode : ''}" required placeholder="Contoh: Periode Mei - Juni 2026" style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
+          </div>
+        </div>
       </div>
 
       ${isEdit ? `
-        <div>
-          <label style="font-weight:700;display:block;margin-bottom:4px;">Status Periode</label>
-          <select id="evtStatus" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;outline:none;box-sizing:border-box;">
-            <option value="berjalan" ${editEvent.status === 'berjalan' ? 'selected' : ''}>Berjalan (Pamong dapat mengisi nilai)</option>
-            <option value="selesai" ${editEvent.status === 'selesai' ? 'selected' : ''}>Selesai (Diarsipkan / Nilai dikunci)</option>
-          </select>
+        <div class="compact-input">
+          <label>Status Periode</label>
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">flag</span>
+            <select id="evtStatus">
+              <option value="berjalan" ${editEvent.status === 'berjalan' ? 'selected' : ''}>Berjalan (Pamong dapat mengisi nilai)</option>
+              <option value="selesai" ${editEvent.status === 'selesai' ? 'selected' : ''}>Selesai (Diarsipkan / Nilai dikunci)</option>
+            </select>
+          </div>
         </div>
       ` : ''}
 
@@ -491,6 +500,7 @@ export function renderCreateEventForm(editEvent = null) {
   `;
 
   openModal(isEdit ? 'Edit Event Pembiasaan' : 'Buat Event Pembiasaan Baru', 'add_task', formHtml, 'default');
+  initCompactInputs(modalBody);
 
   const container = document.getElementById('habitInputsContainer');
   const countText = document.getElementById('habitCountText');

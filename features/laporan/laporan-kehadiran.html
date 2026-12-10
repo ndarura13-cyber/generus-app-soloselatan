@@ -438,6 +438,20 @@
         print-color-adjust: exact !important;
       }
     }
+
+    /* KOMPAK INPUT FILTER — LAPORAN KEHADIRAN */
+    .ci-box {
+      display:flex; flex-direction:column; gap:3px;
+      border:1px solid var(--border); border-radius:8px; background:var(--surface);
+      padding:5px 9px 7px 9px; transition:all .2s;
+    }
+    .ci-box.focused { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,0.08); }
+    .ci-box label { font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.2px; margin:0; padding:0; }
+    .ci-row { display:flex; align-items:center; gap:6px; min-height:32px; }
+    .ci-box select { flex:1; border:none; background:transparent; outline:none; font-size:13px; font-weight:600; color:var(--text); font-family:inherit; }
+    .dark .ci-box { background:#0f172a; border-color:#334155; }
+    .dark .ci-box label { color:#94a3b8; }
+    .dark .ci-box select { color:#f8fafc; }
   </style>
 </head>
 
@@ -458,7 +472,12 @@
       </div>
 
       <div class="report-header-center" id="reportHeaderCenter">
-        <select id="selEvent" title="Pilih Event KBM"></select>
+        <div class="ci-box">
+          <label>Event KBM</label>
+          <div class="ci-row">
+            <select id="selEvent" title="Pilih Event KBM"></select>
+          </div>
+        </div>
       </div>
 
       <div class="report-header-right">
@@ -850,6 +869,11 @@
     }
 
     renderReport();
+
+    document.querySelectorAll('.ci-box select').forEach(el => {
+      el.addEventListener('focus', () => el.closest('.ci-box').classList.add('focused'));
+      el.addEventListener('blur', () => el.closest('.ci-box').classList.remove('focused'));
+    });
   </script>
 </body>
 

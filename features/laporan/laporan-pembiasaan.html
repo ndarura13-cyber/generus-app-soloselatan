@@ -581,6 +581,20 @@
         display: none;
       }
     }
+
+    /* KOMPAK INPUT FILTER — LAPORAN PEMBIASAAN */
+    .ci-box {
+      display:flex; flex-direction:column; gap:3px;
+      border:1px solid var(--border); border-radius:8px; background:var(--surface);
+      padding:5px 9px 7px 9px; transition:all .2s;
+    }
+    .ci-box.focused { border-color:var(--primary); box-shadow:0 0 0 3px rgba(26,86,196,0.08); }
+    .ci-box label { font-size:10px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.2px; margin:0; padding:0; }
+    .ci-row { display:flex; align-items:center; gap:6px; min-height:32px; }
+    .ci-box select { flex:1; border:none; background:transparent; outline:none; font-size:13px; font-weight:600; color:var(--text); font-family:inherit; }
+    .dark .ci-box { background:#0f172a; border-color:#334155; }
+    .dark .ci-box label { color:#94a3b8; }
+    .dark .ci-box select { color:#f8fafc; }
   </style>
 </head>
 
@@ -869,14 +883,24 @@
         </div>
 
         <!-- FILTER -->
-        <div class="filter-bar" id="filterBar">
-          <select id="filterDesa">
-            <option value="all">-- Semua Desa --</option>
-            ${desaOptions}
-          </select>
-          <select id="filterKelompok">
-            <option value="all">-- Semua Kelompok --</option>
-          </select>
+        <div class="filter-bar compact-grid-2" id="filterBar">
+          <div class="ci-box">
+            <label>Desa</label>
+            <div class="ci-row">
+              <select id="filterDesa">
+                <option value="all">-- Semua Desa --</option>
+                ${desaOptions}
+              </select>
+            </div>
+          </div>
+          <div class="ci-box">
+            <label>Kelompok</label>
+            <div class="ci-row">
+              <select id="filterKelompok">
+                <option value="all">-- Semua Kelompok --</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <!-- HABIT LEGEND -->
@@ -1015,6 +1039,11 @@
         }
       }, 80);
     }
+
+    document.querySelectorAll('.ci-box select').forEach(el => {
+      el.addEventListener('focus', () => el.closest('.ci-box').classList.add('focused'));
+      el.addEventListener('blur', () => el.closest('.ci-box').classList.remove('focused'));
+    });
   </script>
 </body>
 

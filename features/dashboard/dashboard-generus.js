@@ -29,7 +29,8 @@ import {
   modalBody,
   renderPaginationBar,
   showDashboardView,
-  showDashboardHomePage
+  showDashboardHomePage,
+  initCompactInputs
 } from './dashboard-common.js';
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -3072,112 +3073,139 @@ export function renderSiswaFormModal(existingData = null) {
     : '<option value="">-- Pilih Kategori Jenjang Terlebih Dahulu --</option>';
 
   const formHtml = `
-    <form id="formSiswa" style="display:flex;flex-direction:column;gap:12px;font-size:13px;max-height:70vh;overflow-y:auto;padding-right:4px;">
+    <form id="formSiswa" style="display:flex;flex-direction:column;gap:8px;font-size:13px;max-height:70vh;overflow-y:auto;padding-right:4px;">
 
       <!-- Nama Lengkap -->
-      <div>
-        <label style="font-weight:700;display:block;margin-bottom:4px;">Nama Lengkap <span style="color:red">*</span></label>
-        <input type="text" id="sNama" value="${existingData ? (existingData.nama_lengkap || '') : ''}" required placeholder="Nama lengkap generus" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:8px;outline:none;box-sizing:border-box;" />
+      <div class="compact-input">
+        <label>Nama Lengkap <span style="color:red">*</span></label>
+        <div class="input-row">
+          <input type="text" id="sNama" value="${existingData ? (existingData.nama_lengkap || '') : ''}" required placeholder="Nama lengkap generus" />
+        </div>
+        <div class="helper">Nama lengkap sesuai akta / dokumen identitas</div>
       </div>
 
       <!-- Tempat & Tgl Lahir -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div>
-          <label style="font-weight:700;display:block;margin-bottom:4px;">Tempat Lahir</label>
-          <input type="text" id="sTempatLahir" value="${existingData ? (existingData.tempat_lahir || '') : ''}" placeholder="Kota/Kab. kelahiran" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:8px;outline:none;box-sizing:border-box;" />
+      <div class="compact-grid compact-grid-2">
+        <div class="compact-input">
+          <label>Tempat Lahir</label>
+          <div class="input-row">
+            <input type="text" id="sTempatLahir" value="${existingData ? (existingData.tempat_lahir || '') : ''}" placeholder="Kota/Kab. kelahiran" />
+          </div>
         </div>
-        <div>
-          <label style="font-weight:700;display:block;margin-bottom:4px;">Tanggal Lahir <span style="color:red">*</span></label>
-          <input type="date" id="sTglLahir" value="${existingData ? (existingData.tanggal_lahir || '') : ''}" required style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:8px;outline:none;box-sizing:border-box;" />
+        <div class="compact-input">
+          <label>Tanggal Lahir <span style="color:red">*</span></label>
+          <div class="input-row">
+            <input type="date" id="sTglLahir" value="${existingData ? (existingData.tanggal_lahir || '') : ''}" required />
+          </div>
+          <div class="helper">Digunakan untuk perhitungan usia otomatis</div>
         </div>
       </div>
 
       <!-- Usia (auto/manual) -->
-      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <label style="font-weight:700;font-size:12px;">Usia</label>
-          <label style="font-size:11px;color:var(--text-muted);cursor:pointer;">
+      <div class="compact-input">
+        <div class="input-row">
+          <label style="margin:0;">Usia</label>
+          <label style="font-size:11px;color:var(--text-muted);cursor:pointer;flex:1;text-align:right;">
             <input type="checkbox" id="usiaManualToggle" style="margin-right:4px;" ${existingData && existingData.usia_manual ? 'checked' : ''}>
             Isi manual
           </label>
         </div>
-        <div id="usiaAutoDisplay" style="padding:8px 12px;background:var(--surface-hover);border-radius:6px;font-size:13px;color:var(--text-muted);">Otomatis dari tanggal lahir</div>
-        <input type="number" id="sUsiaManual" value="${existingData && existingData.usia_manual ? existingData.usia_manual : ''}" placeholder="Isi usia (tahun)" style="display:none;width:100%;padding:10px;border:1.5px solid var(--border);border-radius:8px;outline:none;box-sizing:border-box;background:var(--surface);color:var(--text);" />
+        <div id="usiaAutoDisplay" style="padding:6px 10px;background:var(--surface-2);border-radius:6px;font-size:13px;color:var(--text-muted);">Otomatis dari tanggal lahir</div>
+        <input type="number" id="sUsiaManual" value="${existingData && existingData.usia_manual ? existingData.usia_manual : ''}" placeholder="Isi usia (tahun)" style="display:none;width:100%;border:none;background:transparent;outline:none;font-size:14px;font-weight:600;color:var(--text);" />
       </div>
 
       <!-- Wilayah: Multi-Level Dropdown (Desa -> Kelompok) -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div>
-          <label style="font-weight:700;display:block;margin-bottom:4px;">Desa <span style="color:red">*</span></label>
-          <select id="sDesa" required style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:8px;outline:none;box-sizing:border-box;background:var(--surface);color:var(--text);font-weight:600;">
-            <option value="">-- Pilih Desa --</option>
-            ${desaOptions}
-          </select>
+      <div class="compact-grid compact-grid-2">
+        <div class="compact-input">
+          <label>Desa <span style="color:red">*</span></label>
+          <div class="input-row">
+            <select id="sDesa" required>
+              <option value="">-- Pilih Desa --</option>
+              ${desaOptions}
+            </select>
+          </div>
         </div>
-        <div>
-          <label style="font-weight:700;display:block;margin-bottom:4px;">Kelompok <span style="color:red">*</span></label>
-          <select id="sKelompok" required style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:8px;outline:none;box-sizing:border-box;background:var(--surface);color:var(--text);font-weight:600;">
-            ${initialKelOptions}
-          </select>
+        <div class="compact-input">
+          <label>Kelompok <span style="color:red">*</span></label>
+          <div class="input-row">
+            <select id="sKelompok" required>
+              ${initialKelOptions}
+            </select>
+          </div>
         </div>
       </div>
 
       <!-- Jenjang Generus: Multi-Level Dropdown (Kategori Jenjang -> Kelas/Tingkat) -->
-      <div class="filter-jenjang-card-highlight" style="display:flex;flex-direction:column;gap:10px;">
-        <div style="display:flex;align-items:center;gap:6px;">
+      <div class="compact-input" style="border:none;padding:0;background:transparent;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
           <span class="material-symbols-outlined" style="font-size:18px;color:#2563eb;">school</span>
           <span class="filter-jenjang-title" style="font-size:12px;text-transform:uppercase;letter-spacing:0.3px;">Jenjang Generus</span>
         </div>
-        <div class="filter-jenjang-grid">
-          <div>
+        <div class="compact-grid compact-grid-2" style="margin:0;">
+          <div class="compact-input" style="border:none;padding:0;background:transparent;margin:0;">
             <label class="filter-jenjang-label">Kategori Jenjang <span style="color:red">*</span></label>
-            <select id="sKategoriJenjang" required class="filter-jenjang-select">
-              <option value="">-- Pilih Kategori Jenjang --</option>
-              <option value="caberawit" ${currentKat === 'caberawit' ? 'selected' : ''}>Caberawit (PAUD - SD)</option>
-              <option value="gp_reguler" ${currentKat === 'gp_reguler' ? 'selected' : ''}>GP Reguler (SMP - SMA)</option>
-              <option value="remaja" ${currentKat === 'remaja' ? 'selected' : ''}>Remaja &amp; Dewasa</option>
-            </select>
+            <div class="input-row">
+              <select id="sKategoriJenjang" required>
+                <option value="">-- Pilih Kategori Jenjang --</option>
+                <option value="caberawit" ${currentKat === 'caberawit' ? 'selected' : ''}>Caberawit (PAUD - SD)</option>
+                <option value="gp_reguler" ${currentKat === 'gp_reguler' ? 'selected' : ''}>GP Reguler (SMP - SMA)</option>
+                <option value="remaja" ${currentKat === 'remaja' ? 'selected' : ''}>Remaja &amp; Dewasa</option>
+              </select>
+            </div>
           </div>
-          <div>
+          <div class="compact-input" style="border:none;padding:0;background:transparent;margin:0;">
             <label class="filter-jenjang-label">Kelas / Tingkat <span style="color:red">*</span></label>
-            <select id="sKelas" required class="filter-jenjang-select">
-              ${initialKelasOptions}
-            </select>
+            <div class="input-row">
+              <select id="sKelas" required>
+                ${initialKelasOptions}
+              </select>
+            </div>
           </div>
         </div>
       </div>
 
       <!-- Gender & No HP -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div>
-          <label style="font-weight:700;display:block;margin-bottom:4px;">Jenis Kelamin</label>
-          <select id="sGender" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:8px;outline:none;box-sizing:border-box;">
-            <option value="L" ${existingData && existingData.jenis_kelamin === 'L' ? 'selected' : ''}>Laki-laki (L)</option>
-            <option value="P" ${existingData && existingData.jenis_kelamin === 'P' ? 'selected' : ''}>Perempuan (P)</option>
-          </select>
+      <div class="compact-grid compact-grid-2">
+        <div class="compact-input">
+          <label>Jenis Kelamin</label>
+          <div class="input-row">
+            <select id="sGender">
+              <option value="L" ${existingData && existingData.jenis_kelamin === 'L' ? 'selected' : ''}>Laki-laki (L)</option>
+              <option value="P" ${existingData && existingData.jenis_kelamin === 'P' ? 'selected' : ''}>Perempuan (P)</option>
+            </select>
+          </div>
         </div>
-        <div>
-          <label style="font-weight:700;display:block;margin-bottom:4px;">Nomor HP / WA</label>
-          <input type="tel" id="sNoHp" value="${existingData ? (existingData.no_hp || '') : ''}" placeholder="08xxxxxxxxxx" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:8px;outline:none;box-sizing:border-box;" />
+        <div class="compact-input">
+          <label>Nomor HP / WA</label>
+          <div class="input-row">
+            <span class="material-symbols-outlined text-[16px] text-slate-400">phone</span>
+            <input type="tel" id="sNoHp" value="${existingData ? (existingData.no_hp || '') : ''}" placeholder="08xxxxxxxxxx" />
+            <span class="unit">08xx</span>
+          </div>
+          <div class="helper">Nomor WhatsApp aktif untuk koordinasi</div>
         </div>
       </div>
 
       <!-- Domisili & Status Sambung -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div>
-          <label style="font-weight:700;display:block;margin-bottom:4px;">Domisili</label>
-          <select id="sDomisili" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:8px;outline:none;box-sizing:border-box;">
-            <option value="Pribumi" ${existingData && existingData.domisili === 'Pribumi' ? 'selected' : ''}>Pribumi</option>
-            <option value="Pendatang" ${existingData && existingData.domisili === 'Pendatang' ? 'selected' : ''}>Pendatang</option>
-          </select>
+      <div class="compact-grid compact-grid-2">
+        <div class="compact-input">
+          <label>Domisili</label>
+          <div class="input-row">
+            <select id="sDomisili">
+              <option value="Pribumi" ${existingData && existingData.domisili === 'Pribumi' ? 'selected' : ''}>Pribumi</option>
+              <option value="Pendatang" ${existingData && existingData.domisili === 'Pendatang' ? 'selected' : ''}>Pendatang</option>
+            </select>
+          </div>
         </div>
-        <div>
-          <label style="font-weight:700;display:block;margin-bottom:4px;">Status Sambung</label>
-          <select id="sMutasi" style="width:100%;padding:10px;border:1.5px solid var(--border);border-radius:8px;outline:none;box-sizing:border-box;">
-            <option value="Sambung" ${existingData && existingData.status_sambung === 'Sambung' ? 'selected' : ''}>Sambung (Aktif)</option>
-            <option value="Pindah Sambung" ${existingData && existingData.status_sambung === 'Pindah Sambung' ? 'selected' : ''}>Pindah Sambung</option>
-            <option value="Menikah" ${existingData && existingData.status_sambung === 'Menikah' ? 'selected' : ''}>Menikah</option>
-          </select>
+        <div class="compact-input">
+          <label>Status Sambung</label>
+          <div class="input-row">
+            <select id="sMutasi">
+              <option value="Sambung" ${existingData && existingData.status_sambung === 'Sambung' ? 'selected' : ''}>Sambung (Aktif)</option>
+              <option value="Pindah Sambung" ${existingData && existingData.status_sambung === 'Pindah Sambung' ? 'selected' : ''}>Pindah Sambung</option>
+              <option value="Menikah" ${existingData && existingData.status_sambung === 'Menikah' ? 'selected' : ''}>Menikah</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -3204,6 +3232,7 @@ export function renderSiswaFormModal(existingData = null) {
   `;
 
   openModal(title, isEdit ? 'edit_note' : 'person_add', formHtml, 'default');
+  initCompactInputs(document.getElementById('modalBody'));
 
   // Multi-level Dropdown listener 1: Desa -> Kelompok
   const sDesaEl = document.getElementById('sDesa');

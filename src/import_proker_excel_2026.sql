@@ -11,7 +11,10 @@ ALTER TABLE IF EXISTS program_kerja
     ADD COLUMN IF NOT EXISTS realisasi_status VARCHAR(50) DEFAULT 'belum_terlaksana',
     ADD COLUMN IF NOT EXISTS deskripsi_realisasi TEXT,
     ADD COLUMN IF NOT EXISTS realisasi_biaya NUMERIC(15, 2) DEFAULT 0,
-    ADD COLUMN IF NOT EXISTS tgl_realisasi DATE;
+    ADD COLUMN IF NOT EXISTS tgl_realisasi DATE,
+    ADD COLUMN IF NOT EXISTS tahun INTEGER DEFAULT 2026,
+    ADD COLUMN IF NOT EXISTS is_archived BOOLEAN DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS archived_at TIMESTAMP;
 
 -- Pastikan penanggung_jawab_id dapat menampung nama bidang/sub-bidang secara langsung
 ALTER TABLE IF EXISTS program_kerja DROP CONSTRAINT IF EXISTS program_kerja_penanggung_jawab_id_fkey;
@@ -1535,6 +1538,10 @@ INSERT INTO program_kerja (
     'direncanakan', 'daerah', 'KMM - Taman Media', 1, 'KMM', 'Taman Media',
     'belum_terlaksana', 0
 );
+
+-- Pastikan semua program kerja ditandai tahun 2026
+UPDATE program_kerja SET tahun = 2026 WHERE tahun IS NULL;
+UPDATE program_kerja SET is_archived = FALSE WHERE is_archived IS NULL;
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- VERIFIKASI HASIL IMPORT PROGRAM KERJA

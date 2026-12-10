@@ -662,4 +662,56 @@ export function renderPaginationBar({
   });
 }
 
+/* ── 9. KOMPAK INPUT HELPER ──
+   Membuat HTML input dengan pola referensi src/image/input.png:
+   Label atas-kiri | Nilai tengah | Satuan kanan | Helper teks bawah
+   Penggunaan: renderCompactInput({ id, label, type, placeholder, unit, helper, value, required })
+   ════════════════════════════════════════════════════════════════════════════ */
+export function renderCompactInput({
+  id = '',
+  label = '',
+  type = 'text',
+  placeholder = '',
+  unit = '',
+  helper = '',
+  value = '',
+  required = false,
+  options = null, // untuk select: array of {value, label}
+  icon = null // material symbol icon kiri input
+}) {
+  const reqAttr = required ? ' required' : '';
+  let inputEl = '';
+  if (options && Array.isArray(options)) {
+    const optsHtml = options.map(o => `<option value="${o.value}" ${o.value === value ? 'selected' : ''}>${o.label}</option>`).join('');
+    inputEl = `<select id="${id}"${reqAttr}>${optsHtml}</select>`;
+  } else if (type === 'textarea') {
+    inputEl = `<textarea id="${id}" placeholder="${placeholder}"${reqAttr}>${value}</textarea>`;
+  } else {
+    inputEl = `<input type="${type}" id="${id}" placeholder="${placeholder}" value="${value}"${reqAttr} />`;
+  }
+
+  const iconHtml = icon ? `<span class="material-symbols-outlined text-[16px] text-slate-400">${icon}</span>` : '';
+  const unitHtml = unit ? `<span class="unit">${unit}</span>` : '';
+
+  return `
+    <div class="compact-input" id="ci-${id}">
+      ${label ? `<label>${label}</label>` : ''}
+      <div class="input-row">
+        ${iconHtml}
+        ${inputEl}
+        ${unitHtml}
+      </div>
+      ${helper ? `<div class="helper">${helper}</div>` : ''}
+    </div>
+  `;
+}
+
+/* Inisialisasi perilaku focus pada semua .compact-input di halaman */
+export function initCompactInputs(container = document) {
+  container.querySelectorAll('.compact-input input, .compact-input select, .compact-input textarea').forEach(el => {
+    el.addEventListener('focus', () => el.closest('.compact-input').classList.add('focused'));
+    el.addEventListener('blur', () => el.closest('.compact-input').classList.remove('focused'));
+  });
+}
+
 
