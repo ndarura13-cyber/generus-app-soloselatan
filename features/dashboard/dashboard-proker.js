@@ -1503,10 +1503,18 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
                       <span class="text-[10px] text-slate-400 uppercase font-bold block">Est. Anggaran</span>
                       <strong class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">Rp ${(p.estBiaya || 0).toLocaleString('id-ID')}</strong>
                     </div>
-                    <button type="button" class="btn-proker-preview shrink-0 px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-brandBlue dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-all shadow-2xs" data-id="${p.id}" title="Buka Detail Pleno">
-                      <span class="material-symbols-outlined text-[15px]">visibility</span>
-                      <span>Detail Pleno</span>
-                    </button>
+                    <div class="proker-card-action-split inline-flex items-center shrink-0 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/50 overflow-hidden shadow-2xs">
+                      <button type="button" class="btn-proker-preview px-3 py-1.5 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-brandBlue dark:text-blue-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors" data-id="${p.id}" title="Buka Detail Program">
+                        <span class="material-symbols-outlined text-[15px]">visibility</span>
+                        <span>Detail</span>
+                      </button>
+                      ${isSuper ? `
+                        <span class="w-px self-stretch bg-blue-200 dark:bg-blue-800/70"></span>
+                        <button type="button" class="btn-proker-card-dots px-2 py-1.5 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-brandBlue dark:text-blue-300 flex items-center justify-center cursor-pointer transition-colors" data-id="${p.id}" title="Opsi Program">
+                          <span class="material-symbols-outlined text-[17px]">more_vert</span>
+                        </button>
+                      ` : ''}
+                    </div>
                   </div>
                 </div>
 
@@ -1517,12 +1525,18 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
                   </div>
                   <div class="proker-card-actions">
                     ${realisasiBadge}
-                    <button type="button" class="btn-proker-preview" data-id="${p.id}" title="Mode Detail / Pleno">
-                      <span class="material-symbols-outlined">visibility</span> Detail
-                    </button>
-                    <button type="button" class="btn-toggle-proker-detail" aria-label="Toggle Detail Program" title="Tampilkan/Sembunyikan Detail">
-                      <span class="material-symbols-outlined proker-chevron-icon">expand_more</span>
-                    </button>
+                    <div class="proker-card-action-split inline-flex items-center shrink-0 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-950/50 overflow-hidden shadow-2xs">
+                      <button type="button" class="btn-proker-preview px-3 py-1.5 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-brandBlue dark:text-blue-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors" data-id="${p.id}" title="Mode Detail / Pleno">
+                        <span class="material-symbols-outlined text-[15px]">visibility</span>
+                        <span>Detail</span>
+                      </button>
+                      ${isSuper ? `
+                        <span class="w-px self-stretch bg-blue-200 dark:bg-blue-800/70"></span>
+                        <button type="button" class="btn-proker-card-dots px-2 py-1.5 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-brandBlue dark:text-blue-300 flex items-center justify-center cursor-pointer transition-colors" data-id="${p.id}" title="Opsi Program">
+                          <span class="material-symbols-outlined text-[17px]">more_vert</span>
+                        </button>
+                      ` : ''}
+                    </div>
                   </div>
                 </div>
 
@@ -2010,7 +2024,7 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
   prokerContainer.querySelectorAll('.proker-card-item').forEach(card => {
     card.addEventListener('click', (e) => {
       if (window.innerWidth <= 768) {
-        if (e.target.closest('.btn-proker-edit') || e.target.closest('.btn-proker-del')) {
+        if (e.target.closest('.btn-proker-edit') || e.target.closest('.btn-proker-del') || e.target.closest('.proker-card-action-split')) {
           return;
         }
         const pId = card.dataset.id;
@@ -2021,22 +2035,98 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
     });
   });
 
-  // Accordion Toggle di Desktop: Tampilkan / Sembunyikan Detil Program Kerja
-  prokerContainer.querySelectorAll('.btn-toggle-proker-detail').forEach(btn => {
+  // Menu Titik 3 Vertikal pada Kartu Timeline (Desktop & Mobile): Edit Program, Lapor LPJ, Hapus
+  const removeCardDotsMenu = () => document.getElementById('prokerCardFloatingMenu')?.remove();
+  removeCardDotsMenu();
+
+  prokerContainer.querySelectorAll('.btn-proker-card-dots').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const card = btn.closest('.proker-card-item');
-      if (card) {
-        card.classList.toggle('is-collapsed');
-        const isCol = card.classList.contains('is-collapsed');
-        btn.closest('.proker-card-header')?.setAttribute('aria-expanded', isCol ? 'false' : 'true');
+      const pId = btn.dataset.id;
+      const existing = document.getElementById('prokerCardFloatingMenu');
+      if (existing && existing.dataset.id === pId) {
+        removeCardDotsMenu();
+        return;
       }
+      removeCardDotsMenu();
+
+      const prokerItem = prokerList.find(item => item.id === pId);
+      if (!prokerItem) return;
+
+      const menu = document.createElement('div');
+      menu.id = 'prokerCardFloatingMenu';
+      menu.dataset.id = pId;
+      menu.className = 'fixed z-[99999] min-w-[175px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl p-1.5 flex flex-col gap-0.5';
+      menu.innerHTML = `
+        <button type="button" data-act="edit" class="flex items-center gap-2 w-full px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-left cursor-pointer">
+          <span class="material-symbols-outlined text-[16px] text-blue-600 dark:text-blue-400">edit_note</span>
+          <span>Edit Program</span>
+        </button>
+        <button type="button" data-act="lpj" class="flex items-center gap-2 w-full px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-left cursor-pointer">
+          <span class="material-symbols-outlined text-[16px] text-emerald-600 dark:text-emerald-400">fact_check</span>
+          <span>Lapor LPJ</span>
+        </button>
+        <div class="h-px bg-slate-200 dark:bg-slate-700 my-0.5"></div>
+        <button type="button" data-act="delete" class="flex items-center gap-2 w-full px-2.5 py-2 rounded-lg text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-left cursor-pointer">
+          <span class="material-symbols-outlined text-[16px]">delete</span>
+          <span>Hapus</span>
+        </button>
+      `;
+      document.body.appendChild(menu);
+
+      const rect = btn.getBoundingClientRect();
+      const menuRect = menu.getBoundingClientRect();
+      const top = (rect.bottom + menuRect.height + 10 > window.innerHeight)
+        ? Math.max(8, rect.top - menuRect.height - 6)
+        : rect.bottom + 6;
+      const left = Math.min(window.innerWidth - menuRect.width - 8, Math.max(8, rect.right - menuRect.width));
+      menu.style.top = `${top}px`;
+      menu.style.left = `${left}px`;
+
+      menu.querySelector('[data-act="edit"]')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        removeCardDotsMenu();
+        renderAddEditProkerForm(prokerItem, currentActiveKategori);
+      });
+      menu.querySelector('[data-act="lpj"]')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        removeCardDotsMenu();
+        renderLaporRealisasiModal(prokerItem);
+      });
+      menu.querySelector('[data-act="delete"]')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        removeCardDotsMenu();
+        showConfirmModal({
+          title: 'Hapus Program Kerja',
+          message: `Apakah Anda yakin ingin menghapus kegiatan "${prokerItem.kegiatan}"? Tindakan ini tidak dapat dibatalkan.`,
+          icon: 'delete',
+          iconBg: 'var(--red-light)',
+          iconColor: 'var(--red)',
+          confirmText: 'Ya, Hapus',
+          confirmBtnColor: 'var(--red)',
+          onConfirm: async () => {
+            await deleteProker(prokerItem.id);
+            showToast(`Program kerja "${prokerItem.kegiatan}" berhasil dihapus`, 'success');
+            renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, currentPage, false, currentActiveKategori, filterTahun);
+            renderInlineProkerWidget();
+            appHooks.renderUserProfile();
+          }
+        });
+      });
+
+      const closeMenuOutside = (evOut) => {
+        if (!menu.contains(evOut.target) && !btn.contains(evOut.target)) {
+          removeCardDotsMenu();
+          document.removeEventListener('click', closeMenuOutside);
+        }
+      };
+      setTimeout(() => document.addEventListener('click', closeMenuOutside), 0);
     });
   });
 
   prokerContainer.querySelectorAll('.proker-card-header').forEach(header => {
     header.addEventListener('click', (e) => {
-      if (e.target.closest('.btn-proker-edit') || e.target.closest('.btn-proker-del') || e.target.closest('.btn-proker-lpj') || e.target.closest('.btn-proker-preview') || e.target.closest('.btn-toggle-proker-detail')) {
+      if (e.target.closest('.btn-proker-edit') || e.target.closest('.btn-proker-del') || e.target.closest('.btn-proker-lpj') || e.target.closest('.btn-proker-preview') || e.target.closest('.proker-card-action-split')) {
         return;
       }
       const card = header.closest('.proker-card-item');
@@ -2687,6 +2777,7 @@ export function renderLaporRealisasiModal(p) {
   });
 
   document.querySelector('.btn-back-to-proker-modal')?.addEventListener('click', () => {
+    closeModal();
     renderProkerModal('all', 'all', '', 'timeline', 1, false, p.kategori || currentActiveKategori);
   });
 
@@ -2704,6 +2795,7 @@ export function renderLaporRealisasiModal(p) {
       deskripsiRealisasi: deskripsiText
     });
 
+    closeModal();
     showToast(`Laporan Realisasi & LPJ "${p.kegiatan}" berhasil disimpan!`, 'success');
     renderProkerModal('all', 'all', '', 'timeline', 1, false, p.kategori || currentActiveKategori);
     renderInlineProkerWidget();
@@ -2774,20 +2866,20 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       <input type="hidden" id="prokerInputNo" value="${autoNo}" />
 
       <!-- 0. Kategori Switcher (PPG vs KMM) -->
-      <div style="background:var(--surface-2);padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;">
-        <label style="font-size:11.5px;font-weight:800;color:var(--text);margin-bottom:8px;display:flex;align-items:center;gap:6px;">
-          <span class="material-symbols-outlined" style="font-size:17px;color:var(--blue);">category</span>
+      <div class="bg-slate-50 dark:bg-slate-800/70 p-3.5 border border-slate-200 dark:border-slate-700 rounded-xl">
+        <label class="text-[11.5px] font-extrabold text-slate-800 dark:text-slate-100 mb-2 flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[17px] text-blue-600 dark:text-blue-400">category</span>
           KATEGORI PROGRAM KERJA *
         </label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <label style="display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;border:1.5px solid ${formKategori === 'PPG' ? '#2563eb' : 'var(--border)'};background:${formKategori === 'PPG' ? '#eff6ff' : 'var(--surface)'};cursor:pointer;font-weight:700;font-size:12.5px;color:${formKategori === 'PPG' ? '#1d4ed8' : 'var(--text)'};">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2.5 rounded-lg border-[1.5px] cursor-pointer font-bold text-[12.5px] transition-colors ${formKategori === 'PPG' ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
             <input type="radio" name="prokerInputKategori" value="PPG" ${formKategori === 'PPG' ? 'checked' : ''} style="accent-color:#2563eb;" />
-            <span class="material-symbols-outlined" style="font-size:17px;">assignment</span>
+            <span class="material-symbols-outlined text-[17px]">assignment</span>
             Program PPG (14 Bidang)
           </label>
-          <label style="display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;border:1.5px solid ${formKategori === 'KMM' ? '#db2777' : 'var(--border)'};background:${formKategori === 'KMM' ? '#fdf2f8' : 'var(--surface)'};cursor:pointer;font-weight:700;font-size:12.5px;color:${formKategori === 'KMM' ? '#be185d' : 'var(--text)'};">
+          <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2.5 rounded-lg border-[1.5px] cursor-pointer font-bold text-[12.5px] transition-colors ${formKategori === 'KMM' ? 'border-pink-600 dark:border-pink-500 bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
             <input type="radio" name="prokerInputKategori" value="KMM" ${formKategori === 'KMM' ? 'checked' : ''} style="accent-color:#db2777;" />
-            <span class="material-symbols-outlined" style="font-size:17px;">diversity_3</span>
+            <span class="material-symbols-outlined text-[17px]">diversity_3</span>
             Bidang KMM (9 Divisi)
           </label>
         </div>
@@ -2811,7 +2903,7 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       </div>
 
       <!-- 3. Fitur Date Range Picker Booking Style -->
-      <div style="background:#f0f9ff;padding:14px;border:1.5px solid #bae6fd;border-radius:10px;">
+      <div class="bg-sky-50/80 dark:bg-slate-800/70 p-3.5 border-[1.5px] border-sky-200 dark:border-slate-700 rounded-xl">
         <label style="font-size:11.5px;font-weight:800;color:var(--blue-dark);margin-bottom:6px;display:flex;align-items:center;gap:4px;">
           <span class="material-symbols-outlined" style="font-size:16px;">date_range</span>
           WAKTU PELAKSANAAN (PILIH TANGGAL / RENTANG WAKTU) *
@@ -2871,35 +2963,6 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       <div class="form-group">
         <label style="font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;display:block;">RINCIAN KOMPONEN BIAYA</label>
         <textarea id="prokerInputRincianBiaya" rows="3" placeholder="Contoh: Konsumsi (100 org x Rp 25.000): Rp 2.500.000, Sewa Aula & Sound System: Rp 1.500.000, Modul & Hadiah: Rp 1.000.000" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;line-height:1.5;resize:vertical;">${isEdit ? (p.rincianBiaya || '') : ''}</textarea>
-      </div>
-
-      <!-- 8. Realisasi Proker & Pelaporan Penggunaan Dana (LPJ) -->
-      <div style="background:#f8fafc;padding:14px;border:1.5px solid #cbd5e1;border-radius:10px;">
-        <label style="font-size:11.5px;font-weight:800;color:var(--blue-dark);margin-bottom:8px;display:flex;align-items:center;gap:6px;">
-          <span class="material-symbols-outlined" style="font-size:18px;color:#0e7039;">assignment_turned_in</span>
-          REALISASI PROGRAM KERJA & PENGGUNAAN DANA (LPJ)
-        </label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px;">
-          <div class="form-group">
-            <label style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:3px;display:block;">STATUS REALISASI</label>
-            <select id="prokerInputRealisasiStatus" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--surface);font-weight:700;">
-              <option value="belum_terlaksana" ${isEdit && p.realisasiStatus === 'belum_terlaksana' ? 'selected' : ''}>Belum Terlaksana</option>
-              <option value="terlaksana" ${isEdit && p.realisasiStatus === 'terlaksana' ? 'selected' : ''}>Terlaksana</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:3px;display:block;">REALISASI PENGGUNAAN DANA (RP)</label>
-            <input type="number" id="prokerInputRealisasiBiaya" value="${isEdit && p.realisasiBiaya !== undefined ? p.realisasiBiaya : ''}" placeholder="0" min="0" step="any" style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:800;color:#0e7039;background:var(--surface);" />
-          </div>
-        </div>
-        <div class="form-group" style="margin-bottom:10px;">
-          <label style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:3px;display:block;">TANGGAL REALISASI / SELESAI</label>
-          <input type="date" id="prokerInputTglRealisasi" value="${isEdit && p.tglRealisasi ? p.tglRealisasi : ''}" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:12.5px;background:var(--surface);" />
-        </div>
-        <div class="form-group">
-          <label style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:3px;display:block;">DESKRIPSI REALISASI PROKER (CATATAN LPJ)</label>
-          <textarea id="prokerInputDeskripsiRealisasi" rows="3" placeholder="Catatan evaluasi keterlaksanaan, hasil kegiatan, kendala, atau pertanggungjawaban dana..." style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;line-height:1.5;resize:vertical;">${isEdit ? (p.deskripsiRealisasi || '') : ''}</textarea>
-        </div>
       </div>
 
       <!-- Sticky Actions Footer (Fixed docked at modal bottom) -->
@@ -2965,6 +3028,7 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
   });
 
   document.querySelector('.btn-cancel-proker-form')?.addEventListener('click', () => {
+    closeModal();
     renderProkerModal('all', 'all', '', 'timeline', 1, false, currentActiveKategori);
   });
 
@@ -3060,10 +3124,10 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       estBiaya: document.getElementById('prokerInputEstBiaya').value,
       status: document.getElementById('prokerInputStatus').value,
       targetWilayah: 'Daerah Solo Selatan',
-      realisasiStatus: document.getElementById('prokerInputRealisasiStatus')?.value || 'belum_terlaksana',
-      realisasiBiaya: parseFloat(document.getElementById('prokerInputRealisasiBiaya')?.value) || 0,
-      tglRealisasi: document.getElementById('prokerInputTglRealisasi')?.value || '',
-      deskripsiRealisasi: document.getElementById('prokerInputDeskripsiRealisasi')?.value.trim() || ''
+      realisasiStatus: isEdit ? (p.realisasiStatus || 'belum_terlaksana') : 'belum_terlaksana',
+      realisasiBiaya: isEdit ? (p.realisasiBiaya || 0) : 0,
+      tglRealisasi: isEdit ? (p.tglRealisasi || '') : '',
+      deskripsiRealisasi: isEdit ? (p.deskripsiRealisasi || '') : ''
     };
 
     if (isEdit) {
@@ -3074,6 +3138,7 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       showToast(`Program Kerja "${prokerDataPayload.kegiatan}" berhasil ditambahkan!`, 'success');
     }
 
+    closeModal();
     currentActiveKategori = selectedKategori;
     renderProkerModal('all', 'all', '', 'timeline', 1, false, selectedKategori);
     renderInlineProkerWidget();

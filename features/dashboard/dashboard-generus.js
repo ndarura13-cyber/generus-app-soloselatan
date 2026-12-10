@@ -3183,19 +3183,20 @@ export function renderSiswaFormModal(existingData = null) {
 
       <!-- Sticky Actions Footer (Fixed docked at modal bottom) -->
       <div class="modal-sticky-footer">
-        ${isEdit ? `
-          <button type="button" id="btnDeleteSiswa" class="btn-sticky-delete btn-delete-siswa" title="Hapus Data Generus">
-            <span class="material-symbols-outlined">delete</span>
-            <span class="btn-text">Hapus Data</span>
+        <div class="modal-sticky-left-group">
+          <button type="button" class="btn-sticky-back btn-cancel-siswa" title="Kembali ke Tabel">
+            <span class="material-symbols-outlined">arrow_back</span>
+            <span class="btn-text">Kembali</span>
           </button>
-        ` : ''}
-        <button type="button" class="btn-sticky-back btn-cancel-siswa" title="Kembali ke Tabel">
-          <span class="material-symbols-outlined">arrow_back</span>
-          <span class="btn-text">Kembali ke Tabel</span>
-        </button>
+          ${isEdit ? `
+            <button type="button" id="btnDeleteSiswa" class="btn-sticky-delete btn-delete-siswa" title="Hapus Data Generus">
+              <span class="material-symbols-outlined">delete</span>
+            </button>
+          ` : ''}
+        </div>
         <button type="submit" class="btn-sticky-save btn-submit-siswa" title="${isEdit ? 'Simpan Perubahan' : 'Simpan Data'}">
-          <span class="material-symbols-outlined">save</span>
           <span class="btn-text">${isEdit ? 'Simpan Perubahan' : 'Simpan Data'}</span>
+          <span class="material-symbols-outlined">save</span>
         </button>
       </div>
     </form>
@@ -3248,7 +3249,10 @@ export function renderSiswaFormModal(existingData = null) {
   tglInput.addEventListener('change', updateUsiaDisplay);
   updateUsiaDisplay();
 
-  document.querySelector('.btn-cancel-siswa').addEventListener('click', renderSiswaModal);
+  document.querySelector('.btn-cancel-siswa')?.addEventListener('click', () => {
+    closeModal();
+    renderSiswaModal();
+  });
 
   document.getElementById('formSiswa').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -3290,6 +3294,7 @@ export function renderSiswaFormModal(existingData = null) {
       addSiswa(dataObj);
       showToast(`Data generus "${dataObj.nama_lengkap}" berhasil disimpan & disinkronkan!`, 'success');
     }
+    closeModal();
     renderSiswaModal();
   });
 
@@ -3305,6 +3310,7 @@ export function renderSiswaFormModal(existingData = null) {
         confirmBtnColor: 'var(--red)',
         onConfirm: () => {
           deleteSiswa(existingData.id);
+          closeModal();
           showToast(`Data "${existingData.nama_lengkap}" berhasil dihapus`, 'success');
           renderSiswaModal();
         }
