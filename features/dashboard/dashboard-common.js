@@ -694,20 +694,26 @@ export function renderCompactInput({
   const unitHtml = unit ? `<span class="unit">${unit}</span>` : '';
 
   return `
-    <div class="compact-input" id="ci-${id}">
-      ${label ? `<label>${label}</label>` : ''}
-      <div class="input-row">
-        ${iconHtml}
+    <div class="p-field" id="ci-${id}">
+      <div class="p-field__box">
+        ${iconHtml ? `<span class="p-field__prefix material-symbols-outlined" aria-hidden="true">${icon}</span>` : ''}
+        ${label ? `<label class="p-field__float-label" for="${id}">${label}</label>` : ''}
         ${inputEl}
-        ${unitHtml}
+        ${unitHtml ? `<span class="p-field__suffix">${unit}</span>` : ''}
       </div>
-      ${helper ? `<div class="helper">${helper}</div>` : ''}
+      ${helper ? `<p class="p-field__helper">${helper}</p>` : ''}
     </div>
   `;
 }
 
-/* Inisialisasi perilaku focus pada semua .compact-input di halaman */
+/* Inisialisasi perilaku focus pada semua .p-field dan .compact-input di halaman */
 export function initCompactInputs(container = document) {
+  // Handle .p-field (new system)
+  container.querySelectorAll('.p-field .p-field__input, .p-field .p-field__textarea, .p-field .p-field__select').forEach(el => {
+    el.addEventListener('focus', () => el.closest('.p-field').classList.add('focused'));
+    el.addEventListener('blur', () => el.closest('.p-field').classList.remove('focused'));
+  });
+  // Handle legacy .compact-input (backward compatibility)
   container.querySelectorAll('.compact-input input, .compact-input select, .compact-input textarea').forEach(el => {
     el.addEventListener('focus', () => el.closest('.compact-input').classList.add('focused'));
     el.addEventListener('blur', () => el.closest('.compact-input').classList.remove('focused'));

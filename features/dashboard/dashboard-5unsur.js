@@ -145,26 +145,26 @@ async function renderMusyawarah5UnsurList(container, options = {}) {
   if (isDaerah) {
     const filteredKels = selectedDesa === 'all' ? allKels : allKels.filter(k => k.desaId === selectedDesa);
     selDesaHtml = `
-      <div class="compact-input">
-        <label>Desa</label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
-          <select id="sel5UnsurDesa">
+      <div class="p-field">
+        <div class="p-field__box p-field__select-wrapper">
+          <label class="p-field__float-label" for="sel5UnsurDesa">Desa</label>
+          <select id="sel5UnsurDesa" class="p-field__select">
             <option value="all" ${selectedDesa === 'all' ? 'selected' : ''}>Semua Desa</option>
             ${desaList.map(d => `<option value="${d.id}" ${selectedDesa === d.id ? 'selected' : ''}>Desa ${escapeHtml(d.nama)}</option>`).join('')}
           </select>
+          <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
         </div>
       </div>
     `;
     selKelompokHtml = `
-      <div class="compact-input">
-        <label>Kelompok</label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
-          <select id="sel5UnsurKelompok">
+      <div class="p-field">
+        <div class="p-field__box p-field__select-wrapper">
+          <label class="p-field__float-label" for="sel5UnsurKelompok">Kelompok</label>
+          <select id="sel5UnsurKelompok" class="p-field__select">
             <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>Semua Kelompok</option>
             ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${escapeHtml(k.nama)}</option>`).join('')}
           </select>
+          <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
         </div>
       </div>
     `;
@@ -178,14 +178,14 @@ async function renderMusyawarah5UnsurList(container, options = {}) {
       </div>
     `;
     selKelompokHtml = `
-      <div class="compact-input">
-        <label>Kelompok</label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
-          <select id="sel5UnsurKelompok">
+      <div class="p-field">
+        <div class="p-field__box p-field__select-wrapper">
+          <label class="p-field__float-label" for="sel5UnsurKelompok">Kelompok</label>
+          <select id="sel5UnsurKelompok" class="p-field__select">
             <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>Semua Kelompok</option>
             ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${escapeHtml(k.nama)}</option>`).join('')}
           </select>
+          <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
         </div>
       </div>
     `;
@@ -342,11 +342,10 @@ async function renderMusyawarah5UnsurList(container, options = {}) {
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full lg:max-w-xl">
           ${selDesaHtml}
           ${selKelompokHtml}
-          <div class="compact-input">
-            <label>Bulan</label>
-            <div class="input-row">
-              <span class="material-symbols-outlined text-[16px] text-slate-400">calendar_month</span>
-              <select id="sel5UnsurBulan">
+          <div class="p-field">
+            <div class="p-field__box p-field__select-wrapper">
+              <label class="p-field__float-label" for="sel5UnsurBulan">Bulan</label>
+              <select id="sel5UnsurBulan" class="p-field__select">
                 <option value="all" ${selectedMonth === 'all' ? 'selected' : ''}>Semua Bulan</option>
                 ${monthOptions.map(ym => {
                   const [y, m] = ym.split('-');
@@ -354,6 +353,7 @@ async function renderMusyawarah5UnsurList(container, options = {}) {
                   return `<option value="${ym}" ${selectedMonth === ym ? 'selected' : ''}>${label}</option>`;
                 }).join('')}
               </select>
+              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
             </div>
           </div>
         </div>
@@ -467,23 +467,23 @@ export function openFormMusyawarah5UnsurModal(initialData = {}) {
     if (!initialData.id && isDaerah) {
       const filteredKels = allKels.filter(k => k.desaId === desaObj.id);
       return `
-        <div class="compact-grid compact-grid-2 gap-3">
-          <div class="compact-input">
-            <label>Pilih Desa</label>
-            <div class="input-row">
-              <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
-              <select id="f5Desa">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="p-field">
+            <div class="p-field__box p-field__select-wrapper">
+              <label class="p-field__float-label" for="f5Desa">Pilih Desa</label>
+              <select id="f5Desa" class="p-field__select">
                 ${desaList.map(d => `<option value="${d.id}" ${d.id === desaObj.id ? 'selected' : ''}>Desa ${escapeHtml(d.nama)}</option>`).join('')}
               </select>
+              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
             </div>
           </div>
-          <div class="compact-input">
-            <label>Kelompok</label>
-            <div class="input-row">
-              <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
-              <select id="f5Kelompok">
+          <div class="p-field">
+            <div class="p-field__box p-field__select-wrapper">
+              <label class="p-field__float-label" for="f5Kelompok">Kelompok</label>
+              <select id="f5Kelompok" class="p-field__select">
                 ${filteredKels.map(k => `<option value="${k.id}" ${k.id === kelObj.id ? 'selected' : ''}>${escapeHtml(k.nama)}</option>`).join('')}
               </select>
+              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
             </div>
           </div>
         </div>
@@ -492,32 +492,32 @@ export function openFormMusyawarah5UnsurModal(initialData = {}) {
     if (!initialData.id && isDesa) {
       const filteredKels = allKels.filter(k => k.desaId === desaObj.id);
       return `
-        <div class="compact-grid compact-grid-2 gap-3">
-          <div class="compact-input">
-            <label>Desa</label>
-            <div class="input-row">
-              <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
-              <input type="text" value="Desa ${escapeHtml(desaObj.nama)}" disabled style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);" />
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="p-field">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">location_city</span>
+              <label class="p-field__float-label">Desa</label>
+              <input type="text" class="p-field__input" value="Desa ${escapeHtml(desaObj.nama)}" disabled />
             </div>
           </div>
-          <div class="compact-input">
-            <label>Kelompok</label>
-            <div class="input-row">
-              <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
-              <select id="f5Kelompok">
+          <div class="p-field">
+            <div class="p-field__box p-field__select-wrapper">
+              <label class="p-field__float-label" for="f5Kelompok">Kelompok</label>
+              <select id="f5Kelompok" class="p-field__select">
                 ${filteredKels.map(k => `<option value="${k.id}" ${k.id === kelObj.id ? 'selected' : ''}>${escapeHtml(k.nama)}</option>`).join('')}
               </select>
+              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
             </div>
           </div>
         </div>
       `;
     }
     return `
-      <div class="compact-input">
-        <label>Wilayah</label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
-          <span style="flex:1;color:var(--text-muted);font-weight:600;">${escapeHtml(kelObj.nama)} &bull; Desa ${escapeHtml(desaObj.nama)}</span>
+      <div class="p-field">
+        <div class="p-field__box">
+          <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">location_city</span>
+          <label class="p-field__float-label">Wilayah</label>
+          <input type="text" class="p-field__input" value="${escapeHtml(kelObj.nama)} &bull; Desa ${escapeHtml(desaObj.nama)}" disabled />
         </div>
       </div>
     `;
@@ -538,19 +538,19 @@ export function openFormMusyawarah5UnsurModal(initialData = {}) {
       ${buildWilayahSelectorHtml()}
 
       <!-- Hari & Tanggal -->
-      <div class="compact-grid compact-grid-2 gap-3">
-        <div class="compact-input">
-          <label>Tanggal Musyawaroh</label>
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">calendar_today</span>
-            <input type="date" id="f5Tanggal" value="${escapeHtml(tanggalVal)}" required />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">calendar_today</span>
+            <label class="p-field__float-label" for="f5Tanggal">Tanggal Musyawaroh</label>
+            <input type="date" id="f5Tanggal" class="p-field__input" value="${escapeHtml(tanggalVal)}" required />
           </div>
         </div>
-        <div class="compact-input">
-          <label>Teks Hari &amp; Tanggal (di PDF)</label>
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">event</span>
-            <input type="text" id="f5HariTanggalText" value="${escapeHtml(hariTanggalPreview)}" required placeholder="Contoh: Rabu, 25 November 2026" />
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">event</span>
+            <label class="p-field__float-label" for="f5HariTanggalText">Teks Hari &amp; Tanggal (di PDF)</label>
+            <input type="text" id="f5HariTanggalText" class="p-field__input" value="${escapeHtml(hariTanggalPreview)}" required placeholder=" " />
           </div>
         </div>
       </div>
@@ -558,47 +558,47 @@ export function openFormMusyawarah5UnsurModal(initialData = {}) {
       <!-- Kehadiran Peserta -->
       <div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-900/40 space-y-3">
         <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 uppercase tracking-wide">Data Kehadiran Peserta</div>
-        <div class="compact-grid compact-grid-3 gap-3">
-          <div class="compact-input">
-            <label>Wajib Hadir (orang)</label>
-            <div class="input-row">
-              <span class="material-symbols-outlined text-[16px] text-slate-400">people</span>
-              <input type="number" min="0" id="f5WajibHadir" value="${wajibHadirVal}" placeholder="0" required />
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+          <div class="p-field">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">people</span>
+              <label class="p-field__float-label" for="f5WajibHadir">Wajib Hadir (orang)</label>
+              <input type="number" id="f5WajibHadir" class="p-field__input" value="${wajibHadirVal}" min="0" required placeholder=" " />
             </div>
           </div>
-          <div class="compact-input">
-            <label>Hadir Laki-laki</label>
-            <div class="input-row">
-              <span class="material-symbols-outlined text-[16px] text-slate-400">male</span>
-              <input type="number" min="0" id="f5Laki" value="${lakiVal}" placeholder="0" required />
+          <div class="p-field">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">male</span>
+              <label class="p-field__float-label" for="f5Laki">Hadir Laki-laki</label>
+              <input type="number" id="f5Laki" class="p-field__input" value="${lakiVal}" min="0" required placeholder=" " />
             </div>
           </div>
-          <div class="compact-input">
-            <label>Hadir Perempuan</label>
-            <div class="input-row">
-              <span class="material-symbols-outlined text-[16px] text-slate-400">female</span>
-              <input type="number" min="0" id="f5Perempuan" value="${perempuanVal}" placeholder="0" required />
+          <div class="p-field">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">female</span>
+              <label class="p-field__float-label" for="f5Perempuan">Hadir Perempuan</label>
+              <input type="number" id="f5Perempuan" class="p-field__input" value="${perempuanVal}" min="0" required placeholder=" " />
             </div>
           </div>
-          <div class="compact-input">
-            <label class="text-emerald-700 dark:text-emerald-400">Total Hadir (Otomatis)</label>
-            <div class="input-row">
-              <span class="material-symbols-outlined text-[16px] text-emerald-700">sum</span>
-              <input type="number" id="f5Total" value="${totalVal}" readonly />
+          <div class="p-field">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">sum</span>
+              <label class="p-field__float-label" for="f5Total">Total Hadir (Otomatis)</label>
+              <input type="number" id="f5Total" class="p-field__input" value="${totalVal}" readonly />
             </div>
           </div>
-          <div class="compact-input">
-            <label>Ijin (orang)</label>
-            <div class="input-row">
-              <span class="material-symbols-outlined text-[16px] text-slate-400">schedule</span>
-              <input type="number" min="0" id="f5Ijin" value="${ijinVal}" placeholder="0" />
+          <div class="p-field">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">schedule</span>
+              <label class="p-field__float-label" for="f5Ijin">Ijin (orang)</label>
+              <input type="number" id="f5Ijin" class="p-field__input" value="${ijinVal}" min="0" placeholder=" " />
             </div>
           </div>
-          <div class="compact-input">
-            <label>Tanpa Keterangan (orang)</label>
-            <div class="input-row">
-              <span class="material-symbols-outlined text-[16px] text-slate-400">help_outline</span>
-              <input type="number" min="0" id="f5Alpha" value="${alphaVal}" placeholder="0" />
+          <div class="p-field">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">help_outline</span>
+              <label class="p-field__float-label" for="f5Alpha">Tanpa Keterangan (orang)</label>
+              <input type="number" id="f5Alpha" class="p-field__input" value="${alphaVal}" min="0" placeholder=" " />
             </div>
           </div>
         </div>
@@ -606,16 +606,16 @@ export function openFormMusyawarah5UnsurModal(initialData = {}) {
 
       <!-- Agenda & Rangkuman -->
       <div class="space-y-3">
-        <div class="compact-input">
-          <label>Agenda dari PPG Daerah / Pokja :</label>
-          <div class="input-row">
-            <textarea id="f5Agenda" rows="4" placeholder="Tuliskan poin-poin agenda dari PPG Daerah / Pokja...">${escapeHtml(initialData.agendaPpg || '')}</textarea>
+        <div class="p-field">
+          <div class="p-field__box">
+            <label class="p-field__float-label" for="f5Agenda">Agenda dari PPG Daerah / Pokja</label>
+            <textarea id="f5Agenda" class="p-field__textarea" rows="4" placeholder=" ">${escapeHtml(initialData.agendaPpg || '')}</textarea>
           </div>
         </div>
-        <div class="compact-input">
-          <label>Rangkuman Hasil Musyawaroh :</label>
-          <div class="input-row">
-            <textarea id="f5Rangkuman" rows="5" placeholder="Tuliskan rangkuman hasil musyawaroh 5 unsur...">${escapeHtml(initialData.rangkumanHasil || '')}</textarea>
+        <div class="p-field">
+          <div class="p-field__box">
+            <label class="p-field__float-label" for="f5Rangkuman">Rangkuman Hasil Musyawaroh</label>
+            <textarea id="f5Rangkuman" class="p-field__textarea" rows="5" placeholder=" ">${escapeHtml(initialData.rangkumanHasil || '')}</textarea>
           </div>
         </div>
       </div>
@@ -649,6 +649,37 @@ export function openFormMusyawarah5UnsurModal(initialData = {}) {
     formHtml,
     'wide'
   );
+
+  // Floating label handler for modal content
+  function initModalFloatingLabels() {
+    modalBody.querySelectorAll('.p-field').forEach(field => {
+      const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+      if (!input) return;
+      
+      function update() {
+        const hasValue = input.tagName === 'SELECT' 
+          ? input.value !== '' 
+          : input.value !== '';
+        const isFocused = document.activeElement === input;
+        
+        if (hasValue || isFocused) {
+          field.classList.add('p-field--floating');
+        } else {
+          field.classList.remove('p-field--floating');
+        }
+      }
+      
+      update();
+      input.addEventListener('input', update);
+      input.addEventListener('focus', update);
+      input.addEventListener('blur', update);
+      input.addEventListener('change', update);
+    });
+  }
+
+  // Initialize floating labels after modal content is rendered
+  setTimeout(initModalFloatingLabels, 0);
+
   initCompactInputs(modalBody);
 
   // Auto-update kelompok saat desa berubah (Superadmin)

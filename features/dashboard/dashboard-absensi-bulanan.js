@@ -150,26 +150,26 @@ export function renderAbsensiBulananTab(container, options = {}) {
       filteredKels = allKels.filter(k => k.desaId === selectedDesa);
     }
     selDesaHtml = `
-      <div class="compact-input">
-        <label>Desa</label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
-          <select id="selDesaAbsensi">
+      <div class="p-field">
+        <div class="p-field__box p-field__select-wrapper">
+          <label class="p-field__float-label" for="selDesaAbsensi">Desa</label>
+          <select id="selDesaAbsensi" class="p-field__select">
             <option value="all" ${selectedDesa === 'all' ? 'selected' : ''}>Semua Desa</option>
             ${desaList.map(d => `<option value="${d.id}" ${selectedDesa === d.id ? 'selected' : ''}>Desa ${d.nama}</option>`).join('')}
           </select>
+          <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
         </div>
       </div>
     `;
     selKelompokHtml = `
-      <div class="compact-input">
-        <label>Kelompok</label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
-          <select id="selKelompokAbsensi">
+      <div class="p-field">
+        <div class="p-field__box p-field__select-wrapper">
+          <label class="p-field__float-label" for="selKelompokAbsensi">Kelompok</label>
+          <select id="selKelompokAbsensi" class="p-field__select">
             <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>${selectedDesa === 'all' ? 'Semua Kelompok' : 'Semua Kelompok di Desa Ini'}</option>
             ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${k.nama}</option>`).join('')}
           </select>
+          <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
         </div>
       </div>
     `;
@@ -183,14 +183,14 @@ export function renderAbsensiBulananTab(container, options = {}) {
       </div>
     `;
     selKelompokHtml = `
-      <div class="compact-input">
-        <label>Kelompok</label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
-          <select id="selKelompokAbsensi">
+      <div class="p-field">
+        <div class="p-field__box p-field__select-wrapper">
+          <label class="p-field__float-label" for="selKelompokAbsensi">Kelompok</label>
+          <select id="selKelompokAbsensi" class="p-field__select">
             <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>Semua Kelompok</option>
             ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${k.nama}</option>`).join('')}
           </select>
+          <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
         </div>
       </div>
     `;
@@ -204,41 +204,41 @@ export function renderAbsensiBulananTab(container, options = {}) {
       </div>
     `;
     selKelompokHtml = `
-      <div class="compact-input">
-        <label>Kelompok</label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
-          <select id="selKelompokAbsensi">
+      <div class="p-field">
+        <div class="p-field__box p-field__select-wrapper">
+          <label class="p-field__float-label" for="selKelompokAbsensi">Kelompok</label>
+          <select id="selKelompokAbsensi" class="p-field__select">
             <option value="all" ${selectedKel === 'all' ? 'selected' : ''}>Semua Kelompok</option>
             ${filteredKels.map(k => `<option value="${k.id}" ${selectedKel === k.id ? 'selected' : ''}>Kel. ${k.nama}</option>`).join('')}
           </select>
+          <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
         </div>
       </div>
     `;
   }
 
   const selTahunHtml = `
-    <div class="compact-input">
-      <label>Tahun</label>
-      <div class="input-row">
-        <span class="material-symbols-outlined text-[16px] text-slate-400">calendar_today</span>
-        <select id="selTahunAbsensi">
+    <div class="p-field">
+      <div class="p-field__box p-field__select-wrapper">
+        <label class="p-field__float-label" for="selTahunAbsensi">Tahun</label>
+        <select id="selTahunAbsensi" class="p-field__select">
           <option value="${currentYear - 1}">${currentYear - 1}</option>
           <option value="${currentYear}" selected>${currentYear}</option>
           <option value="${currentYear + 1}">${currentYear + 1}</option>
         </select>
+        <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
       </div>
     </div>
   `;
 
   const selBulanHtml = `
-    <div class="compact-input">
-      <label>Bulan</label>
-      <div class="input-row">
-        <span class="material-symbols-outlined text-[16px] text-slate-400">calendar_month</span>
-        <select id="selBulanAbsensi">
+    <div class="p-field">
+      <div class="p-field__box p-field__select-wrapper">
+        <label class="p-field__float-label" for="selBulanAbsensi">Bulan</label>
+        <select id="selBulanAbsensi" class="p-field__select">
           ${BULAN_NAMES.map((bName, i) => `<option value="${i + 1}" ${currentMonthIdx === (i + 1) ? 'selected' : ''}>${bName}</option>`).join('')}
         </select>
+        <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
       </div>
     </div>
   `;

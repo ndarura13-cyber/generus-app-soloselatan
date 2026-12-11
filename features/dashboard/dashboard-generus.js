@@ -3076,34 +3076,36 @@ export function renderSiswaFormModal(existingData = null) {
     <form id="formSiswa" style="display:flex;flex-direction:column;gap:8px;font-size:13px;max-height:70vh;overflow-y:auto;padding-right:4px;">
 
       <!-- Nama Lengkap -->
-      <div class="compact-input">
-        <label>Nama Lengkap <span style="color:red">*</span></label>
-        <div class="input-row">
-          <input type="text" id="sNama" value="${existingData ? (existingData.nama_lengkap || '') : ''}" required placeholder="Nama lengkap generus" />
+      <div class="p-field">
+        <div class="p-field__box">
+          <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">person</span>
+          <label class="p-field__float-label" for="sNama">Nama Lengkap</label>
+          <input type="text" id="sNama" class="p-field__input" value="${existingData ? (existingData.nama_lengkap || '') : ''}" required placeholder=" " />
         </div>
-        <div class="helper">Nama lengkap sesuai akta / dokumen identitas</div>
+        <p class="p-field__helper">Nama lengkap sesuai akta / dokumen identitas</p>
       </div>
 
       <!-- Tempat & Tgl Lahir -->
-      <div class="compact-grid compact-grid-2">
-        <div class="compact-input">
-          <label>Tempat Lahir</label>
-          <div class="input-row">
-            <input type="text" id="sTempatLahir" value="${existingData ? (existingData.tempat_lahir || '') : ''}" placeholder="Kota/Kab. kelahiran" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="p-field">
+          <div class="p-field__box">
+            <label class="p-field__float-label" for="sTempatLahir">Tempat Lahir</label>
+            <input type="text" id="sTempatLahir" class="p-field__input" value="${existingData ? (existingData.tempat_lahir || '') : ''}" placeholder=" " />
           </div>
         </div>
-        <div class="compact-input">
-          <label>Tanggal Lahir <span style="color:red">*</span></label>
-          <div class="input-row">
-            <input type="date" id="sTglLahir" value="${existingData ? (existingData.tanggal_lahir || '') : ''}" required />
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">calendar_today</span>
+            <label class="p-field__float-label" for="sTglLahir">Tanggal Lahir</label>
+            <input type="date" id="sTglLahir" class="p-field__input" value="${existingData ? (existingData.tanggal_lahir || '') : ''}" required />
           </div>
-          <div class="helper">Digunakan untuk perhitungan usia otomatis</div>
+          <p class="p-field__helper">Digunakan untuk perhitungan usia otomatis</p>
         </div>
       </div>
 
       <!-- Usia (auto/manual) -->
-      <div class="compact-input">
-        <div class="input-row">
+      <div class="p-field">
+        <div class="p-field__box">
           <label style="margin:0;">Usia</label>
           <label style="font-size:11px;color:var(--text-muted);cursor:pointer;flex:1;text-align:right;">
             <input type="checkbox" id="usiaManualToggle" style="margin-right:4px;" ${existingData && existingData.usia_manual ? 'checked' : ''}>
@@ -3115,96 +3117,103 @@ export function renderSiswaFormModal(existingData = null) {
       </div>
 
       <!-- Wilayah: Multi-Level Dropdown (Desa -> Kelompok) -->
-      <div class="compact-grid compact-grid-2">
-        <div class="compact-input">
-          <label>Desa <span style="color:red">*</span></label>
-          <div class="input-row">
-            <select id="sDesa" required>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="sDesa">Desa</label>
+            <select id="sDesa" class="p-field__select" required>
               <option value="">-- Pilih Desa --</option>
               ${desaOptions}
             </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
           </div>
         </div>
-        <div class="compact-input">
-          <label>Kelompok <span style="color:red">*</span></label>
-          <div class="input-row">
-            <select id="sKelompok" required>
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="sKelompok">Kelompok</label>
+            <select id="sKelompok" class="p-field__select" required>
               ${initialKelOptions}
             </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
           </div>
         </div>
       </div>
 
       <!-- Jenjang Generus: Multi-Level Dropdown (Kategori Jenjang -> Kelas/Tingkat) -->
-      <div class="compact-input" style="border:none;padding:0;background:transparent;">
+      <div style="border:none;padding:0;background:transparent;">
         <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
           <span class="material-symbols-outlined" style="font-size:18px;color:#2563eb;">school</span>
           <span class="filter-jenjang-title" style="font-size:12px;text-transform:uppercase;letter-spacing:0.3px;">Jenjang Generus</span>
         </div>
-        <div class="compact-grid compact-grid-2" style="margin:0;">
-          <div class="compact-input" style="border:none;padding:0;background:transparent;margin:0;">
-            <label class="filter-jenjang-label">Kategori Jenjang <span style="color:red">*</span></label>
-            <div class="input-row">
-              <select id="sKategoriJenjang" required>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;">
+          <div class="p-field" style="border:none;padding:0;background:transparent;margin:0;">
+            <div class="p-field__box p-field__select-wrapper">
+              <label class="p-field__float-label" for="sKategoriJenjang">Kategori Jenjang</label>
+              <select id="sKategoriJenjang" class="p-field__select" required>
                 <option value="">-- Pilih Kategori Jenjang --</option>
                 <option value="caberawit" ${currentKat === 'caberawit' ? 'selected' : ''}>Caberawit (PAUD - SD)</option>
                 <option value="gp_reguler" ${currentKat === 'gp_reguler' ? 'selected' : ''}>GP Reguler (SMP - SMA)</option>
                 <option value="remaja" ${currentKat === 'remaja' ? 'selected' : ''}>Remaja &amp; Dewasa</option>
               </select>
+              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
             </div>
           </div>
-          <div class="compact-input" style="border:none;padding:0;background:transparent;margin:0;">
-            <label class="filter-jenjang-label">Kelas / Tingkat <span style="color:red">*</span></label>
-            <div class="input-row">
-              <select id="sKelas" required>
+          <div class="p-field" style="border:none;padding:0;background:transparent;margin:0;">
+            <div class="p-field__box p-field__select-wrapper">
+              <label class="p-field__float-label" for="sKelas">Kelas / Tingkat</label>
+              <select id="sKelas" class="p-field__select" required>
                 ${initialKelasOptions}
               </select>
+              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
             </div>
           </div>
         </div>
       </div>
 
       <!-- Gender & No HP -->
-      <div class="compact-grid compact-grid-2">
-        <div class="compact-input">
-          <label>Jenis Kelamin</label>
-          <div class="input-row">
-            <select id="sGender">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="sGender">Jenis Kelamin</label>
+            <select id="sGender" class="p-field__select">
               <option value="L" ${existingData && existingData.jenis_kelamin === 'L' ? 'selected' : ''}>Laki-laki (L)</option>
               <option value="P" ${existingData && existingData.jenis_kelamin === 'P' ? 'selected' : ''}>Perempuan (P)</option>
             </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
           </div>
         </div>
-        <div class="compact-input">
-          <label>Nomor HP / WA</label>
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">phone</span>
-            <input type="tel" id="sNoHp" value="${existingData ? (existingData.no_hp || '') : ''}" placeholder="08xxxxxxxxxx" />
-            <span class="unit">08xx</span>
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">phone</span>
+            <label class="p-field__float-label" for="sNoHp">Nomor HP / WA</label>
+            <input type="tel" id="sNoHp" class="p-field__input" value="${existingData ? (existingData.no_hp || '') : ''}" placeholder=" " />
+            <span class="p-field__suffix">08xx</span>
           </div>
-          <div class="helper">Nomor WhatsApp aktif untuk koordinasi</div>
+          <p class="p-field__helper">Nomor WhatsApp aktif untuk koordinasi</p>
         </div>
       </div>
 
       <!-- Domisili & Status Sambung -->
-      <div class="compact-grid compact-grid-2">
-        <div class="compact-input">
-          <label>Domisili</label>
-          <div class="input-row">
-            <select id="sDomisili">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="sDomisili">Domisili</label>
+            <select id="sDomisili" class="p-field__select">
               <option value="Pribumi" ${existingData && existingData.domisili === 'Pribumi' ? 'selected' : ''}>Pribumi</option>
               <option value="Pendatang" ${existingData && existingData.domisili === 'Pendatang' ? 'selected' : ''}>Pendatang</option>
             </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
           </div>
         </div>
-        <div class="compact-input">
-          <label>Status Sambung</label>
-          <div class="input-row">
-            <select id="sMutasi">
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="sMutasi">Status Sambung</label>
+            <select id="sMutasi" class="p-field__select">
               <option value="Sambung" ${existingData && existingData.status_sambung === 'Sambung' ? 'selected' : ''}>Sambung (Aktif)</option>
               <option value="Pindah Sambung" ${existingData && existingData.status_sambung === 'Pindah Sambung' ? 'selected' : ''}>Pindah Sambung</option>
               <option value="Menikah" ${existingData && existingData.status_sambung === 'Menikah' ? 'selected' : ''}>Menikah</option>
             </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
           </div>
         </div>
       </div>
@@ -3232,6 +3241,37 @@ export function renderSiswaFormModal(existingData = null) {
   `;
 
   openModal(title, isEdit ? 'edit_note' : 'person_add', formHtml, 'default');
+
+  // Floating label handler for modal content
+  function initModalFloatingLabels() {
+    modalBody.querySelectorAll('.p-field').forEach(field => {
+      const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+      if (!input) return;
+      
+      function update() {
+        const hasValue = input.tagName === 'SELECT' 
+          ? input.value !== '' 
+          : input.value !== '';
+        const isFocused = document.activeElement === input;
+        
+        if (hasValue || isFocused) {
+          field.classList.add('p-field--floating');
+        } else {
+          field.classList.remove('p-field--floating');
+        }
+      }
+      
+      update();
+      input.addEventListener('input', update);
+      input.addEventListener('focus', update);
+      input.addEventListener('blur', update);
+      input.addEventListener('change', update);
+    });
+  }
+
+  // Initialize floating labels after modal content is rendered
+  setTimeout(initModalFloatingLabels, 0);
+
   initCompactInputs(document.getElementById('modalBody'));
 
   // Multi-level Dropdown listener 1: Desa -> Kelompok
