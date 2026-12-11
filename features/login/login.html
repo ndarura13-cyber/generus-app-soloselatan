@@ -80,17 +80,7 @@
       flex-direction: column;
       gap: 4px;
       width: 100%;
-    }
-
-    .p-field__label {
-      font-size: var(--field-label-fs);
-      font-weight: 600;
-      color: var(--c-on-surface-variant);
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-      margin: 0;
-      pointer-events: none;
-      transition: color var(--field-trans);
+      position: relative;
     }
 
     .p-field__box {
@@ -203,15 +193,17 @@
       top: 50%;
       transform: translateY(-50%) scale(1);
       transform-origin: left center;
-      font-size: var(--field-input-fs);
-      font-weight: 400;
+      font-size: var(--field-label-fs);
+      font-weight: 600;
       color: var(--c-on-surface-variant);
       background: var(--c-surface-container);
       padding: 0 4px;
       pointer-events: none;
-      transition: transform var(--field-trans), font-size var(--field-trans), color var(--field-trans);
+      transition: transform var(--field-trans), color var(--field-trans);
       white-space: nowrap;
       z-index: 1;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
 
     /* Helper / Error text */
@@ -234,15 +226,24 @@
     .p-field:focus-within .p-field__prefix,
     .p-field:focus-within .p-field__suffix { color: var(--c-primary); }
 
-    /* Floating label: when input has value OR is focused */
+    /* Floating label: when input has value OR is focused (CSS fallback) */
     .p-field:has(.p-field__input:not(:placeholder-shown)) .p-field__float-label,
     .p-field:has(.p-field__input:focus) .p-field__float-label,
     .p-field:has(.p-field__textarea:not(:placeholder-shown)) .p-field__float-label,
     .p-field:has(.p-field__textarea:focus) .p-field__float-label,
     .p-field:has(.p-field__select:not([value=""])) .p-field__float-label,
     .p-field:has(.p-field__select:focus) .p-field__float-label {
-      transform: translateY(-6px) scale(0.75);
-      transform-origin: left top;
+      transform: translateY(-30px) scale(0.75);
+      transform-origin: left center;
+    }
+
+    /* Floating label via JS class (more reliable) */
+    .p-field--floating .p-field__float-label {
+      transform: translateY(-30px) scale(0.75);
+      transform-origin: left center;
+    }
+    .p-field--floating:not(:focus-within) .p-field__float-label {
+      color: var(--c-on-surface-variant);
     }
 
     /* Hover (non-touch) */
@@ -251,15 +252,6 @@
         border-color: var(--c-outline);
         border-width: 2px;
       }
-    }
-
-    /* Filled (label stays up, color muted) */
-    .p-field:has(.p-field__input:not(:placeholder-shown)):not(:focus-within) .p-field__float-label,
-    .p-field:has(.p-field__textarea:not(:placeholder-shown)):not(:focus-within) .p-field__float-label,
-    .p-field:has(.p-field__select:not([value=""])):not(:focus-within) .p-field__float-label {
-      transform: translateY(-6px) scale(0.75);
-      transform-origin: left top;
-      color: var(--c-on-surface-variant);
     }
 
     /* Disabled */
@@ -272,7 +264,7 @@
     .p-field[data-disabled="true"] .p-field__input,
     .p-field[data-disabled="true"] .p-field__select,
     .p-field[data-disabled="true"] .p-field__textarea { cursor: not-allowed; }
-    .p-field[data-disabled="true"] .p-field__label { opacity: var(--c-disabled-opacity); }
+    .p-field[data-disabled="true"] .p-field__float-label { opacity: var(--c-disabled-opacity); }
 
     /* Error */
     .p-field[data-error="true"] .p-field__box {
@@ -282,7 +274,6 @@
       background: var(--c-error-bg);
     }
     .p-field[data-error="true"] .p-field__float-label,
-    .p-field[data-error="true"] .p-field__label,
     .p-field[data-error="true"] .p-field__helper { color: var(--c-error); }
     .p-field[data-error="true"] .p-field__input { caret-color: var(--c-error); }
     .p-field[data-error="true"] .p-field__prefix,
@@ -380,19 +371,16 @@
 
       <!-- Email Field -->
       <div class="p-field" id="fieldEmail">
-        <label class="p-field__label" for="email">Email Pengurus</label>
         <div class="p-field__box">
           <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">mail</span>
           <label class="p-field__float-label" for="email">Email Pengurus</label>
           <input type="email" id="email" name="username" class="p-field__input" autocomplete="username email" placeholder=" " required />
-          <span class="p-field__suffix ci-unit">@ppgsolo.org</span>
         </div>
         <p class="p-field__helper">Gunakan email pengurus yang telah disetujui</p>
       </div>
 
       <!-- Password Field -->
       <div class="p-field" id="fieldPassword">
-        <label class="p-field__label" for="password">Kata Sandi</label>
         <div class="p-field__box">
           <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">lock</span>
           <label class="p-field__float-label" for="password">Kata Sandi</label>
@@ -462,7 +450,6 @@
         
         <!-- Nama Lengkap -->
         <div class="p-field">
-          <label class="p-field__label" for="regNama">Nama Lengkap &amp; Gelar</label>
           <div class="p-field__box">
             <label class="p-field__float-label" for="regNama">Nama Lengkap &amp; Gelar</label>
             <input type="text" id="regNama" class="p-field__input" placeholder=" " required />
@@ -472,7 +459,6 @@
         <!-- Email & WhatsApp Row -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div class="p-field">
-            <label class="p-field__label" for="regEmail">Email</label>
             <div class="p-field__box">
               <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">mail</span>
               <label class="p-field__float-label" for="regEmail">Email</label>
@@ -480,7 +466,6 @@
             </div>
           </div>
           <div class="p-field">
-            <label class="p-field__label" for="regWa">No. WhatsApp Aktif</label>
             <div class="p-field__box">
               <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">chat</span>
               <label class="p-field__float-label" for="regWa">No. WhatsApp Aktif</label>
@@ -491,7 +476,6 @@
 
         <!-- Password -->
         <div class="p-field">
-          <label class="p-field__label" for="regPassword">Buat Kata Sandi</label>
           <div class="p-field__box">
             <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">lock</span>
             <label class="p-field__float-label" for="regPassword">Buat Kata Sandi</label>
@@ -506,8 +490,8 @@
         <!-- Tingkatan & Peran Row -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div class="p-field">
-            <label class="p-field__label" for="regTingkatan">Tingkatan Wewenang</label>
             <div class="p-field__box p-field__select-wrapper">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">admin_panel_settings</span>
               <label class="p-field__float-label" for="regTingkatan">Tingkatan Wewenang</label>
               <select id="regTingkatan" class="p-field__select" required>
                 <option value="">Pilih tingkatan</option>
@@ -519,8 +503,8 @@
             </div>
           </div>
           <div class="p-field">
-            <label class="p-field__label" for="regPeran">Peran / Tanggung Jawab</label>
             <div class="p-field__box p-field__select-wrapper">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">badge</span>
               <label class="p-field__float-label" for="regPeran">Peran / Tanggung Jawab</label>
               <select id="regPeran" class="p-field__select" required>
                 <!-- Injected via JS -->
@@ -533,8 +517,8 @@
         <!-- Desa & Kelompok Row -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div class="p-field">
-            <label class="p-field__label" for="regDesa">Pilih Desa</label>
             <div class="p-field__box p-field__select-wrapper">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">location_city</span>
               <label class="p-field__float-label" for="regDesa">Pilih Desa</label>
               <select id="regDesa" class="p-field__select" required>
                 <!-- Injected via JS -->
@@ -543,8 +527,8 @@
             </div>
           </div>
           <div id="wrapRegKelompok" class="p-field">
-            <label class="p-field__label" for="regKelompok">Pilih Kelompok</label>
             <div class="p-field__box p-field__select-wrapper">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">groups</span>
               <label class="p-field__float-label" for="regKelompok">Pilih Kelompok</label>
               <select id="regKelompok" class="p-field__select" required>
                 <!-- Injected via JS -->
@@ -613,7 +597,7 @@
 
     // Cache Busting
     (function forceCacheClear() {
-      const CACHE_CLEAR_FLAG = 'cache_cleared_login_v4.8';
+      const CACHE_CLEAR_FLAG = 'cache_cleared_login_v5.1';
       if (!localStorage.getItem(CACHE_CLEAR_FLAG)) {
         console.log("Forcing cache clear and Service Worker unregistration...");
         if ('serviceWorker' in navigator) {
@@ -635,14 +619,48 @@
       }
     })();
 
-    // Keep placeholder empty for floating label logic
-    document.querySelectorAll('.p-field__input, .p-field__textarea, .p-field__select').forEach(el => {
-      // Ensure placeholder is a single space for :placeholder-shown to work correctly
-      if (!el.hasAttribute('placeholder') || el.getAttribute('placeholder') === '') {
-        el.setAttribute('placeholder', ' ');
-      }
+    // Floating label handler - more reliable than CSS :placeholder-shown
+    function initFloatingLabels() {
+      document.querySelectorAll('.p-field').forEach(field => {
+        const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+        if (!input) return;
+        
+        function update() {
+          const hasValue = input.tagName === 'SELECT' 
+            ? input.value !== '' 
+            : input.value !== '';
+          const isFocused = document.activeElement === input;
+          
+          if (hasValue || isFocused) {
+            field.classList.add('p-field--floating');
+          } else {
+            field.classList.remove('p-field--floating');
+          }
+        }
+        
+        // Initial check
+        update();
+        
+        // Event listeners
+        input.addEventListener('input', update);
+        input.addEventListener('focus', update);
+        input.addEventListener('blur', update);
+        input.addEventListener('change', update);
+      });
+    }
+    
+    // Initialize on DOM ready
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initFloatingLabels);
+    } else {
+      initFloatingLabels();
+    }
+    
+    // Re-init when register modal opens
+    document.getElementById('btnOpenRegister')?.addEventListener('click', () => {
+      setTimeout(initFloatingLabels, 50);
     });
   </script>
-  <script type="module" src="login.js?v=4.8"></script>
+  <script type="module" src="login.js?v=5.1"></script>
 </body>
 </html>

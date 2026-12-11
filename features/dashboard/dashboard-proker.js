@@ -2183,7 +2183,7 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
         prokerSelectedIds.add(id);
       } else {
         prokerSelectedIds.delete(id);
-        chkSelectAll?.checked = false;
+        if (chkSelectAll) chkSelectAll.checked = false;
       }
       updateBulkActionUI();
     });
