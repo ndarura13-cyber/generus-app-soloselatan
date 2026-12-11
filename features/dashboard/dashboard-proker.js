@@ -768,12 +768,18 @@ function buildProkerDrawerContentHtml(prefix, filterTahun, filterStatus, filterB
           <span class="material-symbols-outlined text-[18px] text-slate-400 arrow-icon">expand_more</span>
         </button>
         <div class="filter-accordion-content space-y-2">
-          <select id="selectProkerDrawerBidang_${prefix}" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500 outline-none">
-            <option value="all" ${filterBidang === 'all' ? 'selected' : ''}>-- Semua ${isKmm ? 'Divisi KMM' : 'Bidang PPG'} --</option>
-            ${bidangList.map(b => `
-              <option value="${b}" ${filterBidang === b ? 'selected' : ''}>${isKmm ? 'Divisi ' : 'Bidang '}${b}</option>
-            `).join('')}
-          </select>
+          <div class="p-field">
+            <div class="p-field__box p-field__select-wrapper">
+              <label class="p-field__float-label" for="selectProkerDrawerBidang_${prefix}">${isKmm ? 'Divisi KMM' : 'Bidang PPG'}</label>
+              <select id="selectProkerDrawerBidang_${prefix}" class="p-field__select">
+                <option value="all" ${filterBidang === 'all' ? 'selected' : ''}>-- Semua ${isKmm ? 'Divisi KMM' : 'Bidang PPG'} --</option>
+                ${bidangList.map(b => `
+                  <option value="${b}" ${filterBidang === b ? 'selected' : ''}>${isKmm ? 'Divisi ' : 'Bidang '}${b}</option>
+                `).join('')}
+              </select>
+              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1145,9 +1151,12 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
       <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 w-full">
         <!-- Sisi Kiri: Pencarian & Filter Group (Di mobile filter group di-hide, search full-width) -->
         <div class="flex items-center gap-2 w-full xl:max-w-xl">
-          <div class="relative flex-1 w-full">
-            <input type="text" id="inputProkerSearch" value="${searchQuery}" placeholder="Cari kegiatan, tempat, tujuan, PIC..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder-slate-400 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all shadow-xs" />
-            <span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+          <div class="p-field flex-1 w-full">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">search</span>
+              <label class="p-field__float-label" for="inputProkerSearch">Cari Program Kerja</label>
+              <input type="text" id="inputProkerSearch" class="p-field__input" value="${searchQuery}" placeholder=" " />
+            </div>
           </div>
 
           <!-- Unified Bordered Filter + Reset Button Group (Hanya tampil di Desktop MD ke atas) -->
@@ -2909,7 +2918,7 @@ export function renderLaporRealisasiModal(p) {
 
       <form id="formLaporLpj" style="display:flex;flex-direction:column;gap:14px;">
         <!-- Status Realisasi Proker -->
-        <div style="background:var(--surface);padding:14px;border:1.5px solid var(--border);border-radius:10px;">
+        <div class="p-field" style="background:var(--surface);padding:14px;border:1.5px solid var(--border);border-radius:10px;">
           <label style="font-size:12px;font-weight:800;color:var(--text);margin-bottom:8px;display:block;">
             STATUS REALISASI KEGIATAN *
           </label>
@@ -2929,27 +2938,38 @@ export function renderLaporRealisasiModal(p) {
 
         <!-- Realisasi Penggunaan Dana & Tanggal Pelaksanaan -->
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-          <div class="form-group">
+          <div class="p-field">
             <label style="font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;display:block;">
               REALISASI PENGGUNAAN DANA (RP) *
             </label>
-            <input type="number" id="lpjInputBiaya" value="${initialRealBiaya}" min="0" step="any" required style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-weight:800;color:var(--blue-dark);background:var(--surface);" />
-            <div id="lpjDiffCalc" style="font-size:11.5px;margin-top:4px;font-weight:700;"></div>
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">payments</span>
+              <label class="p-field__float-label" for="lpjInputBiaya">Realisasi Penggunaan Dana (Rp)</label>
+              <input type="number" id="lpjInputBiaya" class="p-field__input" value="${initialRealBiaya}" min="0" step="any" required />
+            </div>
+            <div id="lpjDiffCalc" class="p-field__helper" style="font-size:11.5px;margin-top:4px;font-weight:700;"></div>
           </div>
-          <div class="form-group">
+          <div class="p-field">
             <label style="font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;display:block;">
               TANGGAL REALISASI / PELAPORAN *
             </label>
-            <input type="date" id="lpjInputTanggal" value="${initialTgl}" required style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;background:var(--surface);" />
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">calendar_today</span>
+              <label class="p-field__float-label" for="lpjInputTanggal">Tanggal Realisasi / Pelaporan</label>
+              <input type="date" id="lpjInputTanggal" class="p-field__input" value="${initialTgl}" required />
+            </div>
           </div>
         </div>
 
         <!-- Deskripsi Realisasi Proker / Ringkasan LPJ -->
-        <div class="form-group">
+        <div class="p-field">
           <label style="font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;display:block;">
             DESKRIPSI REALISASI PROKER & RINGKASAN LPJ
           </label>
-          <textarea id="lpjInputDeskripsi" rows="4" placeholder="Uraikan laporan hasil pelaksanaan kegiatan, jumlah peserta hadir, evaluasi/kendala, atau catatan pertanggungjawaban dana..." style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;line-height:1.5;resize:vertical;">${deskripsi}</textarea>
+          <div class="p-field__box">
+            <label class="p-field__float-label" for="lpjInputDeskripsi">Deskripsi Realisasi Proker & Ringkasan LPJ</label>
+            <textarea id="lpjInputDeskripsi" class="p-field__textarea" rows="4" placeholder="Uraikan laporan hasil pelaksanaan kegiatan, jumlah peserta hadir, evaluasi/kendala, atau catatan pertanggungjawaban dana...">${deskripsi}</textarea>
+          </div>
         </div>
 
         <!-- Sticky Footer -->
@@ -2966,6 +2986,36 @@ export function renderLaporRealisasiModal(p) {
       </form>
     </div>
   `);
+
+  // Floating label handler for modal content
+  function initModalFloatingLabels() {
+    modalBody.querySelectorAll('.p-field').forEach(field => {
+      const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+      if (!input) return;
+      
+      function update() {
+        const hasValue = input.tagName === 'SELECT' 
+          ? input.value !== '' 
+          : input.value !== '';
+        const isFocused = document.activeElement === input;
+        
+        if (hasValue || isFocused) {
+          field.classList.add('p-field--floating');
+        } else {
+          field.classList.remove('p-field--floating');
+        }
+      }
+      
+      update();
+      input.addEventListener('input', update);
+      input.addEventListener('focus', update);
+      input.addEventListener('blur', update);
+      input.addEventListener('change', update);
+    });
+  }
+
+  // Initialize floating labels after modal content is rendered
+  setTimeout(initModalFloatingLabels, 0);
 
   // Diff calculator logic
   const lpjInputBiaya = document.getElementById('lpjInputBiaya');
@@ -3092,120 +3142,122 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       <input type="hidden" id="prokerInputNo" value="${autoNo}" />
 
       <!-- 0. Kategori Switcher (PPG vs KMM) -->
-      <div class="compact-input">
-        <label>KATEGORI PROGRAM KERJA <span style="color:red">*</span></label>
-        <div class="input-row">
-          <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2 rounded-lg border-[1.5px] cursor-pointer font-bold text-xs transition-colors ${formKategori === 'PPG' ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
-            <input type="radio" name="prokerInputKategori" value="PPG" ${formKategori === 'PPG' ? 'checked' : ''} style="accent-color:#2563eb;" />
-            <span class="material-symbols-outlined text-[16px]">assignment</span>
-            Program PPG
-          </label>
-          <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2 rounded-lg border-[1.5px] cursor-pointer font-bold text-xs transition-colors ${formKategori === 'KMM' ? 'border-pink-600 dark:border-pink-500 bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
-            <input type="radio" name="prokerInputKategori" value="KMM" ${formKategori === 'KMM' ? 'checked' : ''} style="accent-color:#db2777;" />
-            <span class="material-symbols-outlined text-[16px]">diversity_3</span>
-            Bidang KMM
-          </label>
+      <div class="p-field">
+        <div class="p-field__box">
+          <label>KATEGORI PROGRAM KERJA <span style="color:red">*</span></label>
+          <div class="input-row" style="flex-wrap:wrap;gap:8px;">
+            <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2 rounded-lg border-[1.5px] cursor-pointer font-bold text-xs transition-colors ${formKategori === 'PPG' ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
+              <input type="radio" name="prokerInputKategori" value="PPG" ${formKategori === 'PPG' ? 'checked' : ''} style="accent-color:#2563eb;" />
+              <span class="material-symbols-outlined text-[16px]">assignment</span>
+              Program PPG
+            </label>
+            <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2 rounded-lg border-[1.5px] cursor-pointer font-bold text-xs transition-colors ${formKategori === 'KMM' ? 'border-pink-600 dark:border-pink-500 bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
+              <input type="radio" name="prokerInputKategori" value="KMM" ${formKategori === 'KMM' ? 'checked' : ''} style="accent-color:#db2777;" />
+              <span class="material-symbols-outlined text-[16px]">diversity_3</span>
+              Bidang KMM
+            </label>
+          </div>
         </div>
-        <div class="helper">14 Bidang PPG atau 9 Divisi KMM</div>
+        <p class="p-field__helper">14 Bidang PPG atau 9 Divisi KMM</p>
       </div>
 
       <!-- 1. PIC Bidang Penanggung Jawab di Atas -->
-      <div class="compact-input">
-        <label id="lblProkerPicText">${formKategori === 'KMM' ? 'SUB-BIDANG / DIVISI KMM *' : 'BIDANG PENANGGUNG JAWAB (PIC) *'}</label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">badge</span>
-          <select id="prokerInputPic" required>
+      <div class="p-field">
+        <div class="p-field__box p-field__select-wrapper">
+          <label class="p-field__float-label" id="lblProkerPicText" for="prokerInputPic">${formKategori === 'KMM' ? 'SUB-BIDANG / DIVISI KMM *' : 'BIDANG PENANGGUNG JAWAB (PIC) *'}</label>
+          <select id="prokerInputPic" class="p-field__select" required>
             ${initialPicOptions}
           </select>
+          <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
         </div>
       </div>
 
       <!-- 2. Nama / Judul Kegiatan -->
-      <div class="compact-input">
-        <label>NAMA / JUDUL KEGIATAN <span style="color:red">*</span></label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">event_note</span>
-          <input type="text" id="prokerInputKegiatan" value="${isEdit ? p.kegiatan : ''}" placeholder="Contoh: Halaqah Akbar & Pembekalan Remaja" required />
+      <div class="p-field">
+        <div class="p-field__box">
+          <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">event_note</span>
+          <label class="p-field__float-label" for="prokerInputKegiatan">Nama / Judul Kegiatan</label>
+          <input type="text" id="prokerInputKegiatan" class="p-field__input" value="${isEdit ? p.kegiatan : ''}" required />
         </div>
-        <div class="helper">Judul singkat dan jelas kegiatan</div>
+        <p class="p-field__helper">Judul singkat dan jelas kegiatan</p>
       </div>
 
       <!-- 3. Waktu Pelaksanaan -->
-      <div class="compact-input">
-        <label>WAKTU PELAKSANAAN <span style="color:red">*</span></label>
-        <div class="input-row">
-          <input type="text" id="prokerInputWaktu" value="${isEdit ? p.waktu : ''}" placeholder="Contoh: September 2026 atau 15 – 16 Oktober 2026" required />
-          <span class="unit">2026</span>
+      <div class="p-field">
+        <div class="p-field__box">
+          <label class="p-field__float-label" for="prokerInputWaktu">Waktu Pelaksanaan</label>
+          <input type="text" id="prokerInputWaktu" class="p-field__input" value="${isEdit ? p.waktu : ''}" required />
         </div>
-        <div class="helper">Format teks bebas, otomatis terdeteksi tahun</div>
+        <p class="p-field__helper">Format teks bebas, otomatis terdeteksi tahun</p>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="p-field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <div>
-          <span style="font-size:10px;font-weight:700;color:var(--blue-dark);display:block;margin-bottom:2px;">Tanggal Mulai</span>
-          <input type="date" id="prokerPickerStart" style="width:100%;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);" />
+          <label style="font-size:10px;font-weight:700;color:var(--blue-dark);display:block;margin-bottom:2px;">Tanggal Mulai</label>
+          <input type="date" id="prokerPickerStart" class="p-field__input" style="border:none;background:transparent;padding:0;" />
         </div>
         <div>
-          <span style="font-size:10px;font-weight:700;color:var(--blue-dark);display:block;margin-bottom:2px;">Tanggal Selesai</span>
-          <input type="date" id="prokerPickerEnd" style="width:100%;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);" />
+          <label style="font-size:10px;font-weight:700;color:var(--blue-dark);display:block;margin-bottom:2px;">Tanggal Selesai</label>
+          <input type="date" id="prokerPickerEnd" class="p-field__input" style="border:none;background:transparent;padding:0;" />
         </div>
       </div>
 
       <!-- 4. Tempat Pelaksanaan & Sasaran -->
-      <div class="compact-grid compact-grid-2">
-        <div class="compact-input">
-          <label>TEMPAT PELAKSANAAN <span style="color:red">*</span></label>
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">location_on</span>
-            <input type="text" id="prokerInputTempat" value="${isEdit ? p.tempat : ''}" placeholder="Contoh: Aula Gedung PPG Solo Selatan" required />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">location_on</span>
+            <label class="p-field__float-label" for="prokerInputTempat">Tempat Pelaksanaan</label>
+            <input type="text" id="prokerInputTempat" class="p-field__input" value="${isEdit ? p.tempat : ''}" required />
           </div>
         </div>
-        <div class="compact-input">
-          <label>SASARAN / PESERTA <span style="color:red">*</span></label>
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">people</span>
-            <input type="text" id="prokerInputSasaran" value="${isEdit ? p.sasaran : ''}" placeholder="Contoh: Generus Remaja & Pra-Nikah" required />
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">people</span>
+            <label class="p-field__float-label" for="prokerInputSasaran">Sasaran / Peserta</label>
+            <input type="text" id="prokerInputSasaran" class="p-field__input" value="${isEdit ? p.sasaran : ''}" required />
           </div>
         </div>
       </div>
 
       <!-- 5. Status & Estimasi Anggaran -->
-      <div class="compact-grid compact-grid-2">
-        <div class="compact-input">
-          <label>STATUS KEGIATAN</label>
-          <div class="input-row">
-            <select id="prokerInputStatus">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="prokerInputStatus">Status Kegiatan</label>
+            <select id="prokerInputStatus" class="p-field__select">
               <option value="planned" ${isEdit && p.status === 'planned' ? 'selected' : ''}>Direncanakan</option>
               <option value="upcoming" ${isEdit && p.status === 'upcoming' ? 'selected' : ''}>Akan Datang</option>
               <option value="ongoing" ${isEdit && p.status === 'ongoing' ? 'selected' : ''}>Sedang Berlangsung</option>
               <option value="done" ${isEdit && p.status === 'done' ? 'selected' : ''}>Selesai</option>
             </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
           </div>
         </div>
-        <div class="compact-input">
-          <label>EST. TOTAL BIAYA (RP) <span style="color:red">*</span></label>
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">payments</span>
-            <input type="number" id="prokerInputEstBiaya" value="${isEdit ? (p.estBiaya || 0) : ''}" placeholder="0" min="0" step="any" required />
-            <span class="unit">Rp</span>
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">payments</span>
+            <label class="p-field__float-label" for="prokerInputEstBiaya">Est. Total Biaya (Rp)</label>
+            <input type="number" id="prokerInputEstBiaya" class="p-field__input" value="${isEdit ? (p.estBiaya || 0) : ''}" min="0" step="any" required />
+            <span class="p-field__suffix">Rp</span>
           </div>
         </div>
       </div>
 
       <!-- 6. Tujuan Kegiatan -->
-      <div class="compact-input">
-        <label>TUJUAN KEGIATAN <span style="color:red">*</span></label>
-        <div class="input-row">
-          <textarea id="prokerInputTujuan" placeholder="Uraikan maksud, tujuan, dan target ketercapaian kegiatan secara jelas..." required>${isEdit ? p.tujuan : ''}</textarea>
+      <div class="p-field">
+        <div class="p-field__box">
+          <label class="p-field__float-label" for="prokerInputTujuan">Tujuan Kegiatan</label>
+          <textarea id="prokerInputTujuan" class="p-field__textarea" rows="3" required>${isEdit ? p.tujuan : ''}</textarea>
         </div>
       </div>
 
       <!-- 7. Rincian Biaya -->
-      <div class="compact-input">
-        <label>RINCIAN KOMPONEN BIAYA</label>
-        <div class="input-row">
-          <textarea id="prokerInputRincianBiaya" placeholder="Contoh: Konsumsi (100 org x Rp 25.000): Rp 2.500.000, Sewa Aula & Sound System: Rp 1.500.000">${isEdit ? (p.rincianBiaya || '') : ''}</textarea>
+      <div class="p-field">
+        <div class="p-field__box">
+          <label class="p-field__float-label" for="prokerInputRincianBiaya">Rincian Komponen Biaya</label>
+          <textarea id="prokerInputRincianBiaya" class="p-field__textarea" rows="3" placeholder="Contoh: Konsumsi (100 org x Rp 25.000): Rp 2.500.000, Sewa Aula & Sound System: Rp 1.500.000">${isEdit ? (p.rincianBiaya || '') : ''}</textarea>
         </div>
-        <div class="helper">Opsional, bisa dikosongkan jika tidak ada biaya</div>
+        <p class="p-field__helper">Opsional, bisa dikosongkan jika tidak ada biaya</p>
       </div>
 
       <!-- Sticky Actions Footer (Fixed docked at modal bottom) -->
@@ -3221,7 +3273,36 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       </div>
     </form>
   `);
-  initCompactInputs(modalBody);
+
+  // Floating label handler for modal content
+  function initModalFloatingLabels() {
+    modalBody.querySelectorAll('.p-field').forEach(field => {
+      const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+      if (!input) return;
+      
+      function update() {
+        const hasValue = input.tagName === 'SELECT' 
+          ? input.value !== '' 
+          : input.value !== '';
+        const isFocused = document.activeElement === input;
+        
+        if (hasValue || isFocused) {
+          field.classList.add('p-field--floating');
+        } else {
+          field.classList.remove('p-field--floating');
+        }
+      }
+      
+      update();
+      input.addEventListener('input', update);
+      input.addEventListener('focus', update);
+      input.addEventListener('blur', update);
+      input.addEventListener('change', update);
+    });
+  }
+
+  // Initialize floating labels after modal content is rendered
+  setTimeout(initModalFloatingLabels, 0);
 
   // Dinamis: Ketika user mengubah kategori PPG / KMM di form modal
   const catRadios = modalBody.querySelectorAll('input[name="prokerInputKategori"]');

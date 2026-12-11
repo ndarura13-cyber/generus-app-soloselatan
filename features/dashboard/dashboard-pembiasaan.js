@@ -386,7 +386,12 @@ export function renderCreateEventForm(editEvent = null) {
       <div class="habit-item-row" data-row-idx="${i}" style="display:flex;flex-direction:column;gap:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;">
         <div style="display:flex;gap:8px;align-items:center;">
           <span style="background:var(--blue);color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;">${i + 1}</span>
-          <input type="text" class="habit-input" data-idx="${i}" value="${(h.name || '').replace(/"/g, '&quot;')}" placeholder="Nama Pembiasaan (contoh: Sholat 5 Waktu berjamaah)" required style="flex:1;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:12.5px;outline:none;box-sizing:border-box;background:var(--surface);" />
+          <div class="p-field" style="flex:1;">
+            <div class="p-field__box">
+              <label class="p-field__float-label" for="habitInput_${i}">Nama Pembiasaan</label>
+              <input type="text" id="habitInput_${i}" class="p-field__input habit-input" data-idx="${i}" value="${(h.name || '').replace(/"/g, '&quot;')}" required placeholder=" " />
+            </div>
+          </div>
           ${hList.length > 1 ? `
             <button type="button" class="btn-remove-habit" data-idx="${i}" title="Hapus pembiasaan ini" style="padding:6px 8px;background:#fef2f2;color:var(--red);border:1px solid #fecaca;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;">
               <span class="material-symbols-outlined" style="font-size:18px;">delete</span>
@@ -395,14 +400,25 @@ export function renderCreateEventForm(editEvent = null) {
         </div>
         <div style="display:flex;align-items:center;gap:10px;padding-left:32px;flex-wrap:wrap;">
           <label style="font-size:11.5px;font-weight:700;color:var(--text-muted);">Jenis Bobot:</label>
-          <select class="habit-type-select" data-idx="${i}" style="padding:5px 8px;border-radius:6px;border:1px solid var(--border);font-size:11.5px;font-weight:700;background:var(--surface);outline:none;cursor:pointer;">
-            <option value="penting" ${h.type === 'penting' ? 'selected' : ''}>Penting (Maks 30 Poin)</option>
-            <option value="additional" ${h.type === 'additional' ? 'selected' : ''}>Additional (Maks 10 Poin)</option>
-            <option value="custom" ${h.type === 'custom' ? 'selected' : ''}>Kustom Angka...</option>
-          </select>
+          <div class="p-field" style="flex:0 0 auto;">
+            <div class="p-field__box p-field__select-wrapper">
+              <label class="p-field__float-label" for="habitType_${i}">Jenis Bobot</label>
+              <select id="habitType_${i}" class="p-field__select habit-type-select" data-idx="${i}">
+                <option value="penting" ${h.type === 'penting' ? 'selected' : ''}>Penting (Maks 30 Poin)</option>
+                <option value="additional" ${h.type === 'additional' ? 'selected' : ''}>Additional (Maks 10 Poin)</option>
+                <option value="custom" ${h.type === 'custom' ? 'selected' : ''}>Kustom Angka...</option>
+              </select>
+              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
+            </div>
+          </div>
           <div style="display:inline-flex;align-items:center;gap:4px;">
             <span style="font-size:11px;color:var(--text-muted);">Poin Maks:</span>
-            <input type="number" min="1" max="100" class="habit-max-input" data-idx="${i}" value="${h.maxPoints || 30}" style="width:55px;padding:4px 6px;text-align:center;font-weight:800;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--surface);outline:none;" />
+            <div class="p-field" style="width:55px;">
+              <div class="p-field__box">
+                <label class="p-field__float-label" for="habitMax_${i}">Poin Maks</label>
+                <input type="number" id="habitMax_${i}" class="p-field__input habit-max-input" data-idx="${i}" value="${h.maxPoints || 30}" min="1" max="100" style="width:100%;text-align:center;font-weight:800;font-size:12px;" />
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -437,25 +453,23 @@ export function renderCreateEventForm(editEvent = null) {
         Poin maksimal ini ditentukan di sini dan otomatis menjadi batas skor saat pamong menginput nilai.
       </div>
 
-      <div>
-        <label style="font-weight:700;display:block;margin-bottom:4px;">Judul Periode <span style="color:red">*</span></label>
-        <div class="compact-input">
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">event</span>
-            <input type="text" id="evtJudul" value="${isEdit ? editEvent.judul_periode : ''}" required placeholder="Contoh: Periode Mei - Juni 2026" style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
-          </div>
+      <div class="p-field">
+        <div class="p-field__box">
+          <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">event</span>
+          <label class="p-field__float-label" for="evtJudul">Judul Periode</label>
+          <input type="text" id="evtJudul" class="p-field__input" value="${isEdit ? editEvent.judul_periode : ''}" required />
         </div>
       </div>
 
       ${isEdit ? `
-        <div class="compact-input">
-          <label>Status Periode</label>
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">flag</span>
-            <select id="evtStatus">
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="evtStatus">Status Periode</label>
+            <select id="evtStatus" class="p-field__select">
               <option value="berjalan" ${editEvent.status === 'berjalan' ? 'selected' : ''}>Berjalan (Pamong dapat mengisi nilai)</option>
               <option value="selesai" ${editEvent.status === 'selesai' ? 'selected' : ''}>Selesai (Diarsipkan / Nilai dikunci)</option>
             </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
           </div>
         </div>
       ` : ''}
@@ -500,6 +514,37 @@ export function renderCreateEventForm(editEvent = null) {
   `;
 
   openModal(isEdit ? 'Edit Event Pembiasaan' : 'Buat Event Pembiasaan Baru', 'add_task', formHtml, 'default');
+
+  // Floating label handler for modal content
+  function initModalFloatingLabels() {
+    modalBody.querySelectorAll('.p-field').forEach(field => {
+      const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+      if (!input) return;
+      
+      function update() {
+        const hasValue = input.tagName === 'SELECT' 
+          ? input.value !== '' 
+          : input.value !== '';
+        const isFocused = document.activeElement === input;
+        
+        if (hasValue || isFocused) {
+          field.classList.add('p-field--floating');
+        } else {
+          field.classList.remove('p-field--floating');
+        }
+      }
+      
+      update();
+      input.addEventListener('input', update);
+      input.addEventListener('focus', update);
+      input.addEventListener('blur', update);
+      input.addEventListener('change', update);
+    });
+  }
+
+  // Initialize floating labels after modal content is rendered
+  setTimeout(initModalFloatingLabels, 0);
+
   initCompactInputs(modalBody);
 
   const container = document.getElementById('habitInputsContainer');
@@ -759,15 +804,33 @@ export async function openEditableGridEvent(eventId, skipSync = false) {
 
       <!-- FILTER BAR (RESPONSIVE MOBILE & DESKTOP) -->
       <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:8px;background:var(--bg);padding:10px 12px;border-radius:12px;border:1px solid var(--border);">
-        <input type="text" id="gridFilterSearch" value="${gridFilter.search || ''}" placeholder="Cari nama santri..." style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;outline:none;background:var(--surface);color:var(--text);" />
-        <select id="gridFilterDesa" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px;outline:none;background:var(--surface);color:var(--text);">
-          <option value="all">Semua Desa</option>
-          ${desaOptions}
-        </select>
-        <select id="gridFilterKelompok" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:12px;outline:none;background:var(--surface);color:var(--text);">
-          <option value="all">Semua Kelompok</option>
-          ${kelOptions}
-        </select>
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">search</span>
+            <label class="p-field__float-label" for="gridFilterSearch">Cari Santri</label>
+            <input type="text" id="gridFilterSearch" class="p-field__input" value="${gridFilter.search || ''}" placeholder=" " />
+          </div>
+        </div>
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="gridFilterDesa">Desa</label>
+            <select id="gridFilterDesa" class="p-field__select">
+              <option value="all">Semua Desa</option>
+              ${desaOptions}
+            </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
+          </div>
+        </div>
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="gridFilterKelompok">Kelompok</label>
+            <select id="gridFilterKelompok" class="p-field__select">
+              <option value="all">Semua Kelompok</option>
+              ${kelOptions}
+            </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
+          </div>
+        </div>
         <div id="gridSaveIndicator" style="display:flex;align-items:center;justify-content:flex-end;font-size:11px;font-weight:700;color:${isGpReadOnly ? '#64748b' : 'var(--green-dark)'};">
           <span class="material-symbols-outlined" style="font-size:15px;margin-right:4px;">${isGpReadOnly ? 'visibility' : 'cloud_done'}</span> ${isGpReadOnly ? 'Lihat Saja' : 'Auto-save'}
         </div>
@@ -828,6 +891,36 @@ export async function openEditableGridEvent(eventId, skipSync = false) {
   `;
 
   openModal(`${event.judul_periode}`, isGpReadOnly ? 'visibility' : 'edit_document', modalHtml, 'wide');
+
+  // Floating label handler for modal content
+  function initModalFloatingLabels() {
+    modalBody.querySelectorAll('.p-field').forEach(field => {
+      const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+      if (!input) return;
+      
+      function update() {
+        const hasValue = input.tagName === 'SELECT' 
+          ? input.value !== '' 
+          : input.value !== '';
+        const isFocused = document.activeElement === input;
+        
+        if (hasValue || isFocused) {
+          field.classList.add('p-field--floating');
+        } else {
+          field.classList.remove('p-field--floating');
+        }
+      }
+      
+      update();
+      input.addEventListener('input', update);
+      input.addEventListener('focus', update);
+      input.addEventListener('blur', update);
+      input.addEventListener('change', update);
+    });
+  }
+
+  // Initialize floating labels after modal content is rendered
+  setTimeout(initModalFloatingLabels, 0);
 
   document.getElementById('btnBackToEventList').addEventListener('click', () => {
     renderEventPembiasaanModal(true, currentEventPage, eventJenjang);

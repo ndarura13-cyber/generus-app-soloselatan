@@ -419,9 +419,12 @@ export function renderStrukturDaerahModal(activeTab = 'all', searchQuery = '', f
 
       <!-- SEARCH & FILTER BAR -->
       <div class="struktur-search-wrap">
-        <div class="struktur-search-input-box">
-          <span class="material-symbols-outlined struktur-search-icon">search</span>
-          <input type="text" id="inputSearchStruktur" class="struktur-search-input" placeholder="Cari nama, peran/bidang, asal desa..." value="${searchQuery}" />
+        <div class="p-field flex-1 min-w-[200px]">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">search</span>
+            <label class="p-field__float-label" for="inputSearchStruktur">Cari Pengurus</label>
+            <input type="text" id="inputSearchStruktur" class="p-field__input" value="${searchQuery}" placeholder=" " />
+          </div>
         </div>
         <button type="button" id="btnToggleFilterWilayah" class="btn-toggle-filter-wilayah ${isFilterOpen || filterDesa !== 'all' ? 'active' : ''}" title="Filter Asal Desa">
           <span class="material-symbols-outlined" style="font-size:17px;">filter_list</span>
@@ -436,13 +439,15 @@ export function renderStrukturDaerahModal(activeTab = 'all', searchQuery = '', f
 
       <!-- EXPANDABLE FILTER STRIP -->
       <div class="struktur-wilayah-strip ${isFilterOpen || filterDesa !== 'all' ? 'open' : ''}" id="stripFilterWilayah">
-        <label style="font-size:11.5px;font-weight:700;color:var(--text-muted);display:flex;align-items:center;gap:4px;">
-          <span class="material-symbols-outlined" style="font-size:15px;">location_city</span>
-          Filter Asal Desa:
-        </label>
-        <select id="selectFilterDesa" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border);font-size:12px;background:var(--surface);outline:none;cursor:pointer;">
-          ${filterDesaOptions}
-        </select>
+        <div class="p-field" style="flex:1;">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="selectFilterDesa">Filter Asal Desa</label>
+            <select id="selectFilterDesa" class="p-field__select">
+              ${filterDesaOptions}
+            </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
+          </div>
+        </div>
       </div>
 
       <!-- DATA LIST CONTAINER -->
@@ -597,6 +602,36 @@ export function renderStrukturDaerahModal(activeTab = 'all', searchQuery = '', f
       }
     });
   }
+
+  // Floating label handler for modal/page content
+  function initModalFloatingLabels() {
+    container.querySelectorAll('.p-field').forEach(field => {
+      const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+      if (!input) return;
+      
+      function update() {
+        const hasValue = input.tagName === 'SELECT' 
+          ? input.value !== '' 
+          : input.value !== '';
+        const isFocused = document.activeElement === input;
+        
+        if (hasValue || isFocused) {
+          field.classList.add('p-field--floating');
+        } else {
+          field.classList.remove('p-field--floating');
+        }
+      }
+      
+      update();
+      input.addEventListener('input', update);
+      input.addEventListener('focus', update);
+      input.addEventListener('blur', update);
+      input.addEventListener('change', update);
+    });
+  }
+
+  // Initialize floating labels
+  setTimeout(initModalFloatingLabels, 0);
 }
 
 /* ── 3. Kelola Pengurus & Hak Akses (Superadmin) ────────────── */
@@ -843,9 +878,12 @@ export function renderManagePengurusModal(filterLevel = 'all', searchQuery = '',
       <!-- SEARCH & FILTER TOOLBAR -->
       <div class="flex flex-col gap-2.5">
         <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-          <div class="relative flex items-center flex-1 min-w-[200px]">
-            <span class="material-symbols-outlined absolute left-3.5 text-slate-400 text-[18px] pointer-events-none">search</span>
-            <input type="text" id="inputSearchPengurus" placeholder="Cari nama, email, peran, wilayah..." value="${searchQuery}" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs" />
+          <div class="p-field flex-1 min-w-[200px]">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">search</span>
+              <label class="p-field__float-label" for="inputSearchPengurus">Cari Pengurus</label>
+              <input type="text" id="inputSearchPengurus" class="p-field__input" value="${searchQuery}" placeholder=" " />
+            </div>
           </div>
           <button type="button" id="btnTambahPengurusModal" class="px-4 py-2.5 rounded-xl bg-brandBlue hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer shrink-0" title="Tambah Pengurus Baru">
             <span class="material-symbols-outlined text-[17px]">person_add</span>
@@ -1042,105 +1080,94 @@ export function renderEditPengurusModal(pengurusId, returnFilter = 'all', source
         </div>
       </div>
 
-      <div>
-        <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Nama Lengkap <span class="text-rose-500">*</span></label>
-        <div class="compact-input">
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">person</span>
-            <input type="text" id="editNama" value="${p.nama}" required placeholder="Masukkan nama lengkap pengurus..." style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
-          </div>
+      <div class="p-field">
+        <div class="p-field__box">
+          <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">person</span>
+          <label class="p-field__float-label" for="editNama">Nama Lengkap</label>
+          <input type="text" id="editNama" class="p-field__input" value="${p.nama}" required />
         </div>
       </div>
 
-      <div class="compact-grid compact-grid-2">
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Email Akun <span class="text-rose-500">*</span></label>
-          <div class="compact-input">
-            <div class="input-row">
-              <span class="material-symbols-outlined text-[16px] text-slate-400">mail</span>
-              <input type="email" id="editEmail" value="${p.email}" required placeholder="email@contoh.org" style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
-            </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">mail</span>
+            <label class="p-field__float-label" for="editEmail">Email Akun</label>
+            <input type="email" id="editEmail" class="p-field__input" value="${p.email}" required />
           </div>
         </div>
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Nomor WhatsApp <span class="text-rose-500">*</span></label>
-          <div class="compact-input">
-            <div class="input-row">
-              <span class="material-symbols-outlined text-[16px] text-slate-400">phone</span>
-              <input type="text" id="editNoWa" value="${p.noWa || ''}" required placeholder="08xxxxxxxxxx" style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
-              <span class="unit">08xx</span>
-            </div>
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">chat</span>
+            <label class="p-field__float-label" for="editNoWa">Nomor WhatsApp</label>
+            <input type="tel" id="editNoWa" class="p-field__input" value="${p.noWa || ''}" required placeholder=" " />
           </div>
         </div>
       </div>
 
       ${isNew ? `
-      <div>
-        <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Kata Sandi Awal (Password)</label>
-        <div class="compact-input">
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">lock</span>
-            <input type="password" id="editPassword" placeholder="Default: 123456 (Minimal 6 karakter)" style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
-          </div>
+      <div class="p-field">
+        <div class="p-field__box">
+          <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">lock</span>
+          <label class="p-field__float-label" for="editPassword">Kata Sandi Awal</label>
+          <input type="password" id="editPassword" class="p-field__input" autocomplete="new-password" placeholder=" " />
         </div>
+        <p class="p-field__helper">Default: 123456 (Minimal 6 karakter)</p>
       </div>
       ` : ''}
 
-      <div class="compact-grid compact-grid-2">
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Tingkatan Hak Akses <span class="text-rose-500">*</span></label>
-          <div class="compact-input">
-            <div class="input-row">
-              <select id="editTingkatan" class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs cursor-pointer ${selectChevronStyle}">
-                <option value="kelompok" ${currentTingkat === 'kelompok' ? 'selected' : ''}>Pamong Kelompok</option>
-                <option value="desa" ${currentTingkat === 'desa' ? 'selected' : ''}>Koordinator Desa</option>
-                <option value="daerah" ${currentTingkat === 'daerah' ? 'selected' : ''}>Superadmin Daerah (Pengurus PPG)</option>
-              </select>
-            </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="editTingkatan">Tingkatan Hak Akses</label>
+            <select id="editTingkatan" class="p-field__select" required>
+              <option value="kelompok" ${currentTingkat === 'kelompok' ? 'selected' : ''}>Pamong Kelompok</option>
+              <option value="desa" ${currentTingkat === 'desa' ? 'selected' : ''}>Koordinator Desa</option>
+              <option value="daerah" ${currentTingkat === 'daerah' ? 'selected' : ''}>Superadmin Daerah (Pengurus PPG)</option>
+            </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
           </div>
         </div>
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Jabatan / Peran <span class="text-rose-500">*</span></label>
-          <div class="compact-input">
-            <div class="input-row">
-              <select id="editPeran" class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs cursor-pointer ${selectChevronStyle}">
-                ${peranOptions}
-              </select>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="compact-grid compact-grid-2" id="rowWilayahSelect">
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Asal Desa <span class="text-rose-500">*</span></label>
-          <div class="compact-input">
-            <div class="input-row">
-              <select id="editDesa" class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs cursor-pointer ${selectChevronStyle}">
-                ${desaOptions}
-              </select>
-            </div>
-          </div>
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">Asal Kelompok <span class="text-rose-500">*</span></label>
-          <div class="compact-input">
-            <div class="input-row">
-              <select id="editKelompok" class="w-full px-3.5 py-2.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs cursor-pointer ${selectChevronStyle}">
-                ${kelOptions}
-              </select>
-            </div>
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="editPeran">Jabatan / Peran</label>
+            <select id="editPeran" class="p-field__select" required>
+              ${peranOptions}
+            </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
           </div>
         </div>
       </div>
 
-      <div class="compact-input">
-        <label>Status Akun</label>
-        <div class="input-row">
-          <select id="editStatusActive">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="rowWilayahSelect">
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="editDesa">Asal Desa</label>
+            <select id="editDesa" class="p-field__select" required>
+              ${desaOptions}
+            </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
+          </div>
+        </div>
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="editKelompok">Asal Kelompok</label>
+            <select id="editKelompok" class="p-field__select" required>
+              ${kelOptions}
+            </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-field">
+        <div class="p-field__box p-field__select-wrapper">
+          <label class="p-field__float-label" for="editStatusActive">Status Akun</label>
+          <select id="editStatusActive" class="p-field__select">
             <option value="true" ${p.isActive !== false ? 'selected' : ''}>Aktif (Dapat Login)</option>
             <option value="false" ${p.isActive === false ? 'selected' : ''}>Dinonaktifkan (Tidak Dapat Login)</option>
           </select>
+          <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
         </div>
       </div>
 
@@ -1163,7 +1190,36 @@ export function renderEditPengurusModal(pengurusId, returnFilter = 'all', source
       </div>
     </form>
   `;
-  initCompactInputs(modalBody);
+
+  // Floating label handler for modal content
+  function initModalFloatingLabels() {
+    modalBody.querySelectorAll('.p-field').forEach(field => {
+      const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+      if (!input) return;
+      
+      function update() {
+        const hasValue = input.tagName === 'SELECT' 
+          ? input.value !== '' 
+          : input.value !== '';
+        const isFocused = document.activeElement === input;
+        
+        if (hasValue || isFocused) {
+          field.classList.add('p-field--floating');
+        } else {
+          field.classList.remove('p-field--floating');
+        }
+      }
+      
+      update();
+      input.addEventListener('input', update);
+      input.addEventListener('focus', update);
+      input.addEventListener('blur', update);
+      input.addEventListener('change', update);
+    });
+  }
+
+  // Initialize floating labels after modal content is rendered
+  setTimeout(initModalFloatingLabels, 0);
 
   const editTingkatan = document.getElementById('editTingkatan');
   const editPeran = document.getElementById('editPeran');

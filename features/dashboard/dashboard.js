@@ -258,33 +258,27 @@ export function renderSelfProfileModal() {
 
       <!-- FORM DATA PRIBADI MANDIRI -->
       <div class="space-y-3">
-        <div>
-          <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">
-            Nama Lengkap <span class="text-rose-500">*</span>
-          </label>
-          <div class="relative flex items-center">
-            <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px] pointer-events-none">person</span>
-            <input type="text" id="profNama" value="${currentUser.nama}" required class="w-full pl-9 pr-3.5 py-2 bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs" />
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">person</span>
+            <label class="p-field__float-label" for="profNama">Nama Lengkap</label>
+            <input type="text" id="profNama" class="p-field__input" value="${currentUser.nama}" required />
           </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">
-              Email Akun <span class="text-rose-500">*</span>
-            </label>
-            <div class="relative flex items-center">
-              <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px] pointer-events-none">mail</span>
-              <input type="email" id="profEmail" value="${currentUser.email}" required class="w-full pl-9 pr-3.5 py-2 bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs" />
+          <div class="p-field">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">mail</span>
+              <label class="p-field__float-label" for="profEmail">Email Akun</label>
+              <input type="email" id="profEmail" class="p-field__input" value="${currentUser.email}" required />
             </div>
           </div>
-          <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider mb-1 text-slate-600 dark:text-slate-400">
-              Nomor WhatsApp <span class="text-rose-500">*</span>
-            </label>
-            <div class="relative flex items-center">
-              <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[18px] pointer-events-none">chat</span>
-              <input type="tel" id="profNoWa" value="${currentUser.noWa || ''}" required placeholder="08xxxxxxxxxx" class="w-full pl-9 pr-3.5 py-2 bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-brandBlue focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-blue-500/10 transition-all shadow-2xs" />
+          <div class="p-field">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">chat</span>
+              <label class="p-field__float-label" for="profNoWa">Nomor WhatsApp</label>
+              <input type="tel" id="profNoWa" class="p-field__input" value="${currentUser.noWa || ''}" required placeholder=" " />
             </div>
           </div>
         </div>
@@ -302,26 +296,28 @@ export function renderSelfProfileModal() {
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-[10.5px] font-bold mb-1 text-slate-600 dark:text-slate-400">Kata Sandi Baru</label>
-            <div class="relative flex items-center">
-              <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[17px] pointer-events-none">lock</span>
-              <input type="password" id="profPassword" placeholder="Min. 6 karakter" autocomplete="new-password" style="padding-left:34px !important;padding-right:38px !important;" class="w-full py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 placeholder:text-slate-400 transition-all shadow-2xs" />
-              <button type="button" id="btnToggleProfPass" class="btn-toggle-password" aria-label="Lihat / Sembunyikan Password" title="Lihat / Sembunyikan Kata Sandi">
-                <span class="material-symbols-outlined text-[18px] block select-none pointer-events-none">visibility</span>
+          <div class="p-field">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">lock</span>
+              <label class="p-field__float-label" for="profPassword">Kata Sandi Baru</label>
+              <input type="password" id="profPassword" class="p-field__input" autocomplete="new-password" placeholder=" " />
+              <button type="button" id="btnToggleProfPass" class="p-field__suffix text-slate-400 hover:text-brandBlue dark:hover:text-blue-400 transition-colors p-1" aria-label="Tampilkan kata sandi">
+                <span class="material-symbols-outlined text-[20px]">visibility</span>
               </button>
             </div>
+            <p class="p-field__helper">Minimal 6 karakter</p>
           </div>
 
-          <div>
-            <label class="block text-[10.5px] font-bold mb-1 text-slate-600 dark:text-slate-400">Ulangi Kata Sandi Baru</label>
-            <div class="relative flex items-center">
-              <span class="material-symbols-outlined absolute left-3 text-slate-400 text-[17px] pointer-events-none">lock_clock</span>
-              <input type="password" id="profPasswordConfirm" placeholder="Konfirmasi kata sandi" autocomplete="new-password" style="padding-left:34px !important;padding-right:38px !important;" class="w-full py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:border-brandBlue focus:ring-4 focus:ring-blue-500/10 placeholder:text-slate-400 transition-all shadow-2xs" />
-              <button type="button" id="btnToggleProfPassConfirm" class="btn-toggle-password" aria-label="Lihat / Sembunyikan Konfirmasi Password" title="Lihat / Sembunyikan Konfirmasi Kata Sandi">
-                <span class="material-symbols-outlined text-[18px] block select-none pointer-events-none">visibility</span>
+          <div class="p-field">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">lock_clock</span>
+              <label class="p-field__float-label" for="profPasswordConfirm">Ulangi Kata Sandi Baru</label>
+              <input type="password" id="profPasswordConfirm" class="p-field__input" autocomplete="new-password" placeholder=" " />
+              <button type="button" id="btnToggleProfPassConfirm" class="p-field__suffix text-slate-400 hover:text-brandBlue dark:hover:text-blue-400 transition-colors p-1" aria-label="Tampilkan kata sandi">
+                <span class="material-symbols-outlined text-[20px]">visibility</span>
               </button>
             </div>
+            <p class="p-field__helper">Konfirmasi kata sandi</p>
           </div>
         </div>
       </div>
@@ -364,6 +360,36 @@ export function renderSelfProfileModal() {
 
   setupToggle('btnToggleProfPass', 'profPassword');
   setupToggle('btnToggleProfPassConfirm', 'profPasswordConfirm');
+
+  // Floating label handler for modal content
+  function initModalFloatingLabels() {
+    document.querySelectorAll('.p-field').forEach(field => {
+      const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+      if (!input) return;
+      
+      function update() {
+        const hasValue = input.tagName === 'SELECT' 
+          ? input.value !== '' 
+          : input.value !== '';
+        const isFocused = document.activeElement === input;
+        
+        if (hasValue || isFocused) {
+          field.classList.add('p-field--floating');
+        } else {
+          field.classList.remove('p-field--floating');
+        }
+      }
+      
+      update();
+      input.addEventListener('input', update);
+      input.addEventListener('focus', update);
+      input.addEventListener('blur', update);
+      input.addEventListener('change', update);
+    });
+  }
+
+  // Initialize floating labels after modal content is rendered
+  setTimeout(initModalFloatingLabels, 0);
 
   // Event handler submit pembaruan profil mandiri
   document.getElementById('formSelfProfile')?.addEventListener('submit', async (e) => {

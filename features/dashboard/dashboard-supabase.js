@@ -44,7 +44,6 @@ export function renderSupabaseModal(onDataSynced = null) {
   const isConfigured = isSupabaseConfigured();
 
   openModal('Integrasi Supabase Cloud Database', 'cloud_sync', 'default');
-  initCompactInputs(modalBody);
 
   modalBody.innerHTML = `
     <div class="sb-modal-body">
@@ -61,22 +60,22 @@ export function renderSupabaseModal(onDataSynced = null) {
       </div>
 
       <form id="formSupabaseConfig" style="display:flex;flex-direction:column;gap:12px;">
-        <div class="compact-input">
-          <label>Project URL Supabase <span style="color:red">*</span></label>
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">web</span>
-            <input type="url" id="sbProjectUrl" value="${cfg.url || ''}" placeholder="https://xyzcompany.supabase.co" required />
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">web</span>
+            <label class="p-field__float-label" for="sbProjectUrl">Project URL Supabase</label>
+            <input type="url" id="sbProjectUrl" class="p-field__input" value="${cfg.url || ''}" required />
           </div>
-          <div class="helper">Ditemukan di dashboard Supabase: Project Settings &gt; API &gt; Project URL</div>
+          <p class="p-field__helper">Ditemukan di dashboard Supabase: Project Settings &gt; API &gt; Project URL</p>
         </div>
 
-        <div class="compact-input">
-          <label>Project API Anon Key (Public Key) <span style="color:red">*</span></label>
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">vpn_key</span>
-            <textarea id="sbAnonKey" rows="3" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." required>${cfg.anonKey || ''}</textarea>
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">vpn_key</span>
+            <label class="p-field__float-label" for="sbAnonKey">Project API Anon Key (Public Key)</label>
+            <textarea id="sbAnonKey" class="p-field__textarea" rows="3" required>${cfg.anonKey || ''}</textarea>
           </div>
-          <div class="helper">Ditemukan di dashboard Supabase: Project Settings &gt; API &gt; Project API Keys (anon public)</div>
+          <p class="p-field__helper">Ditemukan di dashboard Supabase: Project Settings &gt; API &gt; Project API Keys (anon public)</p>
         </div>
 
         <div id="sbTestResult" class="sb-test-alert" style="display:none;"></div>
@@ -129,6 +128,36 @@ export function renderSupabaseModal(onDataSynced = null) {
       </div>
     </div>
   `;
+
+  // Floating label handler for modal content
+  function initModalFloatingLabels() {
+    modalBody.querySelectorAll('.p-field').forEach(field => {
+      const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+      if (!input) return;
+      
+      function update() {
+        const hasValue = input.tagName === 'SELECT' 
+          ? input.value !== '' 
+          : input.value !== '';
+        const isFocused = document.activeElement === input;
+        
+        if (hasValue || isFocused) {
+          field.classList.add('p-field--floating');
+        } else {
+          field.classList.remove('p-field--floating');
+        }
+      }
+      
+      update();
+      input.addEventListener('input', update);
+      input.addEventListener('focus', update);
+      input.addEventListener('blur', update);
+      input.addEventListener('change', update);
+    });
+  }
+
+  // Initialize floating labels after modal content is rendered
+  setTimeout(initModalFloatingLabels, 0);
 
   // Listeners inside modal
   const form = document.getElementById('formSupabaseConfig');

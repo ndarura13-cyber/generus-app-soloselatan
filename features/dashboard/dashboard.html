@@ -592,6 +592,256 @@
         height: 0 !important;
       }
     }
+
+    /* ===== PPG COMPACT FIELD SYSTEM (Dashboard) ===== */
+    :root {
+      --field-h: 40px;
+      --field-h-lg: 44px;
+      --field-pad-x: 12px;
+      --field-pad-y: 0;
+      --field-radius: 10px;
+      --field-label-fs: 12px;
+      --field-input-fs: 14px;
+      --field-helper-fs: 11px;
+      --field-trans: 150ms cubic-bezier(0.23, 1, 0.32, 1);
+      --c-primary: #1a56c4;
+      --c-primary-hover: #154ab5;
+      --c-on-surface: #0b1c30;
+      --c-on-surface-variant: #434653;
+      --c-outline: #737785;
+      --c-outline-variant: #c3c6d5;
+      --c-surface: #f8f9ff;
+      --c-surface-container: #ffffff;
+      --c-error: #ba1a1a;
+      --c-error-bg: #ffdad6;
+      --c-disabled-opacity: 0.38;
+    }
+
+    .dark {
+      --c-on-surface: #f8fafc;
+      --c-on-surface-variant: #94a3b8;
+      --c-outline: #737785;
+      --c-outline-variant: #2b426b;
+      --c-surface: #0b1329;
+      --c-surface-container: #111d38;
+      --c-error: #e55c5c;
+      --c-error-bg: #7f1d1d;
+    }
+
+    /* Base field wrapper */
+    .p-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+      position: relative;
+    }
+
+    .p-field__box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: var(--field-h);
+      border-radius: var(--field-radius);
+      border: 1.5px solid var(--c-outline-variant);
+      background: var(--c-surface-container);
+      transition: border-color var(--field-trans), border-width var(--field-trans), box-shadow var(--field-trans), background var(--field-trans);
+    }
+
+    @media (min-width: 640px) {
+      .p-field__box { min-height: var(--field-h-lg); }
+    }
+
+    /* Prefix / Suffix (icons) */
+    .p-field__prefix,
+    .p-field__suffix {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: var(--c-on-surface-variant);
+      padding: 0 var(--field-pad-x);
+      white-space: nowrap;
+    }
+    .p-field__prefix { padding-left: var(--field-pad-x); }
+    .p-field__suffix { padding-right: var(--field-pad-x); }
+    .p-field__prefix .material-symbols-outlined,
+    .p-field__suffix .material-symbols-outlined { font-size: 20px; }
+
+    /* Input */
+    .p-field__input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      min-height: var(--field-h);
+      border: none;
+      outline: none;
+      background: transparent;
+      font: inherit;
+      font-size: var(--field-input-fs);
+      font-weight: 500;
+      color: var(--c-on-surface);
+      padding: 0 var(--field-pad-x);
+      caret-color: var(--c-primary);
+    }
+    .p-field__input::placeholder { color: transparent; }
+    .p-field__input:-webkit-autofill {
+      box-shadow: 0 0 0 1000px var(--c-surface-container) inset !important;
+      -webkit-text-fill-color: var(--c-on-surface) !important;
+    }
+
+    /* Select (native) */
+    .p-field__select {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      min-height: var(--field-h);
+      border: none;
+      outline: none;
+      background: transparent;
+      font: inherit;
+      font-size: var(--field-input-fs);
+      font-weight: 500;
+      color: var(--c-on-surface);
+      padding: 0 calc(var(--field-pad-x) + 24px) 0 var(--field-pad-x);
+      caret-color: var(--c-primary);
+      appearance: none;
+      cursor: pointer;
+    }
+    .p-field__select-wrapper { position: relative; flex: 1; }
+    .p-field__select-arrow {
+      position: absolute;
+      right: var(--field-pad-x);
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      font-size: 18px;
+      color: var(--c-on-surface-variant);
+      z-index: 1;
+    }
+
+    /* Textarea */
+    .p-field__textarea {
+      flex: 1;
+      min-width: 0;
+      min-height: 80px;
+      border: none;
+      outline: none;
+      background: transparent;
+      font: inherit;
+      font-size: var(--field-input-fs);
+      font-weight: 500;
+      color: var(--c-on-surface);
+      padding: 10px var(--field-pad-x);
+      caret-color: var(--c-primary);
+      resize: vertical;
+      line-height: 1.5;
+    }
+    .p-field__textarea::placeholder { color: transparent; }
+
+    /* Floating label */
+    .p-field__float-label {
+      position: absolute;
+      left: var(--field-pad-x);
+      top: 50%;
+      transform: translateY(-50%) scale(1);
+      transform-origin: left center;
+      font-size: var(--field-label-fs);
+      font-weight: 600;
+      color: var(--c-on-surface-variant);
+      background: var(--c-surface-container);
+      padding: 0 4px;
+      pointer-events: none;
+      transition: transform var(--field-trans), color var(--field-trans);
+      white-space: nowrap;
+      z-index: 1;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    /* Helper / Error text */
+    .p-field__helper {
+      font-size: var(--field-helper-fs);
+      color: var(--c-on-surface-variant);
+      min-height: 14px;
+      margin: 0;
+      transition: color var(--field-trans);
+    }
+
+    /* ===== STATES ===== */
+    /* Focus */
+    .p-field:focus-within .p-field__box {
+      border-color: var(--c-primary);
+      border-width: 2px;
+      box-shadow: 0 0 0 3px rgba(26, 86, 196, 0.12);
+    }
+    .p-field:focus-within .p-field__float-label { color: var(--c-primary); }
+    .p-field:focus-within .p-field__prefix,
+    .p-field:focus-within .p-field__suffix { color: var(--c-primary); }
+
+    /* Floating label: when input has value OR is focused (CSS fallback) */
+    .p-field:has(.p-field__input:not(:placeholder-shown)) .p-field__float-label,
+    .p-field:has(.p-field__input:focus) .p-field__float-label,
+    .p-field:has(.p-field__textarea:not(:placeholder-shown)) .p-field__float-label,
+    .p-field:has(.p-field__textarea:focus) .p-field__float-label,
+    .p-field:has(.p-field__select:not([value=""])) .p-field__float-label,
+    .p-field:has(.p-field__select:focus) .p-field__float-label {
+      transform: translateY(-30px) scale(0.75);
+      transform-origin: left center;
+    }
+
+    /* Floating label via JS class (more reliable) */
+    .p-field--floating .p-field__float-label {
+      transform: translateY(-30px) scale(0.75);
+      transform-origin: left center;
+    }
+    .p-field--floating:not(:focus-within) .p-field__float-label {
+      color: var(--c-on-surface-variant);
+    }
+
+    /* Hover (non-touch) */
+    @media (hover: hover) {
+      .p-field:not(:focus-within):hover .p-field__box {
+        border-color: var(--c-outline);
+        border-width: 2px;
+      }
+    }
+
+    /* Disabled */
+    .p-field[data-disabled="true"] .p-field__box {
+      border-color: var(--c-outline-variant);
+      border-width: 1.5px;
+      opacity: var(--c-disabled-opacity);
+      cursor: not-allowed;
+    }
+    .p-field[data-disabled="true"] .p-field__input,
+    .p-field[data-disabled="true"] .p-field__select,
+    .p-field[data-disabled="true"] .p-field__textarea { cursor: not-allowed; }
+    .p-field[data-disabled="true"] .p-field__float-label { opacity: var(--c-disabled-opacity); }
+
+    /* Error */
+    .p-field[data-error="true"] .p-field__box {
+      border-color: var(--c-error);
+      border-width: 2px;
+      box-shadow: 0 0 0 3px rgba(186, 26, 26, 0.12);
+      background: var(--c-error-bg);
+    }
+    .p-field[data-error="true"] .p-field__float-label,
+    .p-field[data-error="true"] .p-field__helper { color: var(--c-error); }
+    .p-field[data-error="true"] .p-field__input { caret-color: var(--c-error); }
+    .p-field[data-error="true"] .p-field__prefix,
+    .p-field[data-error="true"] .p-field__suffix { color: var(--c-error); }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .p-field__box, .p-field__float-label { transition: none; }
+    }
+
+    /* Keyboard focus visible */
+    .p-field__input:focus-visible,
+    .p-field__select:focus-visible,
+    .p-field__textarea:focus-visible { outline: none; }
   </style>
 
 
@@ -599,6 +849,43 @@
     if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
       document.documentElement.classList.add('dark');
     }
+
+    // Floating label handler - works for dynamically added modal content
+    function initFloatingLabels(scope = document) {
+      scope.querySelectorAll('.p-field').forEach(field => {
+        const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+        if (!input) return;
+        
+        function update() {
+          const hasValue = input.tagName === 'SELECT' 
+            ? input.value !== '' 
+            : input.value !== '';
+          const isFocused = document.activeElement === input;
+          
+          if (hasValue || isFocused) {
+            field.classList.add('p-field--floating');
+          } else {
+            field.classList.remove('p-field--floating');
+          }
+        }
+        
+        update();
+        input.addEventListener('input', update);
+        input.addEventListener('focus', update);
+        input.addEventListener('blur', update);
+        input.addEventListener('change', update);
+      });
+    }
+
+    // Initialize on DOM ready
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => initFloatingLabels());
+    } else {
+      initFloatingLabels();
+    }
+
+    // Expose for modal content
+    window.initFloatingLabels = initFloatingLabels;
   </script>
 </head>
 

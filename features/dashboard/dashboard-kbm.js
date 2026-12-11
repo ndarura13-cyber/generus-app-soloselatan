@@ -647,35 +647,34 @@ export function renderCetakAbsensiModal(activeTab = 'agenda', options = {}) {
     <form id="formCetakAbsensi" style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
       
       <!-- Pilihan Format KBM -->
-      <div class="compact-input">
-        <label>Format KBM <span style="color:red">*</span></label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">category</span>
-          <select id="modalSelJenisKbm">
+      <div class="p-field">
+        <div class="p-field__box p-field__select-wrapper">
+          <label class="p-field__float-label" for="modalSelJenisKbm">Format KBM</label>
+          <select id="modalSelJenisKbm" class="p-field__select" required>
             <option value="caberawit" ${defaultFormat === 'caberawit' ? 'selected' : ''}>Caberawit (PAUD - SD)</option>
             <option value="gp_reguler" ${defaultFormat === 'gp_reguler' ? 'selected' : ''}>GP (Pra-remaja) (SMP)</option>
             <option value="pra_nikah" ${defaultFormat === 'pra_nikah' ? 'selected' : ''}>Pra Nikah (19 - 22 Th)</option>
             <option value="remaja" ${defaultFormat === 'remaja' ? 'selected' : ''}>Remaja/Dewasa (SMA &amp; Dewasa)</option>
           </select>
+          <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
         </div>
       </div>
 
       <!-- Judul Event / Kegiatan -->
-      <div class="compact-input">
-        <label>Judul Event / Kegiatan <span style="color:red">*</span></label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">event</span>
-          <input type="text" id="modalIptCustomJudul" value="${defaultJudul}" placeholder="Contoh: PENGAJIAN REMAJA KELOMPOK" required />
+      <div class="p-field">
+        <div class="p-field__box">
+          <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">event</span>
+          <label class="p-field__float-label" for="modalIptCustomJudul">Judul Event / Kegiatan</label>
+          <input type="text" id="modalIptCustomJudul" class="p-field__input" value="${defaultJudul}" required />
         </div>
       </div>
 
       <!-- Hari, Tanggal & Jam Pelaksanaan -->
-      <div class="compact-input">
-        <label>Hari, Tanggal Pelaksanaan</label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">calendar_today</span>
+      <div class="p-field">
+        <div class="p-field__box">
+          <label class="p-field__float-label" for="modalIptHariTanggal">Hari, Tanggal Pelaksanaan</label>
           <div style="position:relative;flex:1;display:flex;align-items:center;width:100%;">
-            <input type="text" id="modalIptHariTanggal" placeholder="Contoh: Selasa, 20 Januari 2026" value="${defaultHariTgl}" style="flex:1;padding:6px 34px 6px 6px;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
+            <input type="text" id="modalIptHariTanggal" class="p-field__input" placeholder="Contoh: Selasa, 20 Januari 2026" value="${defaultHariTgl}" />
             <input type="date" id="modalIptDatePicker" style="position:absolute;right:0;top:0;width:30px;height:100%;opacity:0;cursor:pointer;z-index:2;color:transparent;background:transparent;border:none;-webkit-appearance:none;" title="Pilih Tanggal dari Kalender" />
             <div id="btnOpenDatePicker" style="position:absolute;right:6px;color:var(--primary);cursor:pointer;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:1;" title="Pilih Tanggal">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
@@ -683,59 +682,61 @@ export function renderCetakAbsensiModal(activeTab = 'agenda', options = {}) {
           </div>
         </div>
       </div>
-      <div class="compact-input">
-        <label>Jam Pelaksanaan</label>
-        <div class="input-row">
-          <span class="material-symbols-outlined text-[16px] text-slate-400">access_time</span>
-          <input type="text" id="modalIptJam" placeholder="Contoh: 19.30 – 21.00 WIB" value="${defaultJam}" style="flex:1;border:none;background:transparent;outline:none;font-size:13px;font-weight:600;color:var(--text);box-sizing:border-box;" />
+      <div class="p-field">
+        <div class="p-field__box">
+          <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">access_time</span>
+          <label class="p-field__float-label" for="modalIptJam">Jam Pelaksanaan</label>
+          <input type="text" id="modalIptJam" class="p-field__input" placeholder="Contoh: 19.30 – 21.00 WIB" value="${defaultJam}" />
         </div>
       </div>
 
       <!-- Desa & Kelompok -->
-      <div class="compact-grid compact-grid-2">
-        <div class="compact-input">
-          <label>Desa</label>
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
-            <select id="modalSelDesa">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="modalSelDesa">Desa</label>
+            <select id="modalSelDesa" class="p-field__select">
               ${buildDesaOptions(defaultDesa)}
             </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
           </div>
         </div>
-        <div class="compact-input">
-          <label>Kelompok</label>
-          <div class="input-row">
-            <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
-            <select id="modalSelKelompok">
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="modalSelKelompok">Kelompok</label>
+            <select id="modalSelKelompok" class="p-field__select">
               ${buildKelOptions(defaultDesa, defaultKel)}
             </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
           </div>
         </div>
       </div>
 
       <!-- Pemisahan Gender & Format Baris Kosong -->
-      <div class="compact-grid compact-grid-2">
-        <div class="compact-input">
-          <label>Pemisahan Gender</label>
-          <div class="input-row">
-            <select id="modalSelGender">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="modalSelGender">Pemisahan Gender</label>
+            <select id="modalSelGender" class="p-field__select">
               <option value="pisah" ${defaultGender === 'pisah' ? 'selected' : ''}>Pisah Lembar (Pa &amp; Pi)</option>
               <option value="L" ${defaultGender === 'L' ? 'selected' : ''}>Khusus Putra Saja</option>
               <option value="P" ${defaultGender === 'P' ? 'selected' : ''}>Khusus Putri Saja</option>
               <option value="gabung" ${defaultGender === 'gabung' ? 'selected' : ''}>Gabung (Pa &amp; Pi)</option>
             </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
           </div>
         </div>
-        <div class="compact-input">
-          <label>Format Baris Kosong</label>
-          <div class="input-row">
-            <select id="modalSelBarisKosong">
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="modalSelBarisKosong">Format Baris Kosong</label>
+            <select id="modalSelBarisKosong" class="p-field__select">
               <option value="fill30" ${defaultBaris === 'fill30' ? 'selected' : ''}>Penuhi (Maks 30)</option>
               <option value="0" ${defaultBaris === '0' ? 'selected' : ''}>0 (Pas Generus)</option>
               <option value="3" ${defaultBaris === '3' ? 'selected' : ''}>+3 Baris Kosong</option>
               <option value="5" ${defaultBaris === '5' ? 'selected' : ''}>+5 Baris Kosong</option>
               <option value="10" ${defaultBaris === '10' ? 'selected' : ''}>+10 Baris Kosong</option>
             </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
           </div>
         </div>
       </div>
@@ -783,6 +784,37 @@ export function renderCetakAbsensiModal(activeTab = 'agenda', options = {}) {
     modalHtml,
     modalSize
   );
+
+  // Floating label handler for modal content
+  function initModalFloatingLabels() {
+    modalBody.querySelectorAll('.p-field').forEach(field => {
+      const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+      if (!input) return;
+      
+      function update() {
+        const hasValue = input.tagName === 'SELECT' 
+          ? input.value !== '' 
+          : input.value !== '';
+        const isFocused = document.activeElement === input;
+        
+        if (hasValue || isFocused) {
+          field.classList.add('p-field--floating');
+        } else {
+          field.classList.remove('p-field--floating');
+        }
+      }
+      
+      update();
+      input.addEventListener('input', update);
+      input.addEventListener('focus', update);
+      input.addEventListener('blur', update);
+      input.addEventListener('change', update);
+    });
+  }
+
+  // Initialize floating labels after modal content is rendered
+  setTimeout(initModalFloatingLabels, 0);
+
   initCompactInputs(modalBody);
 
   // ══════════════════════════════════════════════════════════════
@@ -1247,13 +1279,19 @@ export function renderFormRekapKehadiranModal(eventId, targetKelId = null) {
 
       <!-- FORM SESI & WAKTU -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div>
-          <label style="font-weight:700;display:block;margin-bottom:4px;color:var(--text);">Hari, Tanggal</label>
-          <input type="text" id="iptRekapHariTgl" value="${event.hari_tanggal || 'Selasa, 20 Januari 2026'}" style="width:100%;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:12.5px;font-weight:600;" />
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">calendar_today</span>
+            <label class="p-field__float-label" for="iptRekapHariTgl">Hari, Tanggal</label>
+            <input type="text" id="iptRekapHariTgl" class="p-field__input" value="${event.hari_tanggal || 'Selasa, 20 Januari 2026'}" />
+          </div>
         </div>
-        <div>
-          <label style="font-weight:700;display:block;margin-bottom:4px;color:var(--text);">Waktu / Jam KBM</label>
-          <input type="text" id="iptRekapJam" value="${event.jam || '19.30 – 21.00 WIB'}" style="width:100%;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:12.5px;font-weight:600;" />
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">access_time</span>
+            <label class="p-field__float-label" for="iptRekapJam">Waktu / Jam KBM</label>
+            <input type="text" id="iptRekapJam" class="p-field__input" value="${event.jam || '19.30 – 21.00 WIB'}" />
+          </div>
         </div>
       </div>
 
@@ -1398,6 +1436,36 @@ export function renderFormRekapKehadiranModal(eventId, targetKelId = null) {
   `;
 
   openModal('Matrix Isian Rekapitulasi Kehadiran', 'edit_calendar', modalHtml, 'wide');
+
+  // Floating label handler for modal content
+  function initModalFloatingLabels() {
+    modalBody.querySelectorAll('.p-field').forEach(field => {
+      const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+      if (!input) return;
+      
+      function update() {
+        const hasValue = input.tagName === 'SELECT' 
+          ? input.value !== '' 
+          : input.value !== '';
+        const isFocused = document.activeElement === input;
+        
+        if (hasValue || isFocused) {
+          field.classList.add('p-field--floating');
+        } else {
+          field.classList.remove('p-field--floating');
+        }
+      }
+      
+      update();
+      input.addEventListener('input', update);
+      input.addEventListener('focus', update);
+      input.addEventListener('blur', update);
+      input.addEventListener('change', update);
+    });
+  }
+
+  // Initialize floating labels after modal content is rendered
+  setTimeout(initModalFloatingLabels, 0);
 
   document.getElementById('btnBackToJurnalTab')?.addEventListener('click', () => {
     renderCetakAbsensiModal('agenda', lastAgendaOptions);
@@ -1656,23 +1724,28 @@ export function renderSingleKelompokEditModal(event, kelId) {
 
         <!-- Materi & Pengajar -->
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-          <div>
-            <label style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;color:var(--text);">Materi yang Disampaikan</label>
-            <input type="text" id="iptSingleMateri" value="${materiVal}" placeholder="Materi KBM" style="width:100%;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;" />
+          <div class="p-field">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">menu_book</span>
+              <label class="p-field__float-label" for="iptSingleMateri">Materi yang Disampaikan</label>
+              <input type="text" id="iptSingleMateri" class="p-field__input" value="${materiVal}" placeholder=" " />
+            </div>
           </div>
-          <div>
-            <label style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;color:var(--text);">Pengajar / Pamong Pengisi</label>
-            <input type="text" id="iptSinglePengajar" value="${pengajarVal}" placeholder="Nama Pengajar / Ustadz" style="width:100%;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;" />
+          <div class="p-field">
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">person</span>
+              <label class="p-field__float-label" for="iptSinglePengajar">Pengajar / Pamong Pengisi</label>
+              <input type="text" id="iptSinglePengajar" class="p-field__input" value="${pengajarVal}" placeholder=" " />
+            </div>
           </div>
         </div>
 
-        <div>
-          <label style="font-weight:700;font-size:12px;display:block;margin-bottom:4px;color:var(--text);">Catatan / Evaluasi</label>
-          <textarea id="iptSingleCatatan" rows="3" placeholder="Materi Alqur'an dan Khadist ataupun Tema Nasehat Bisa di catat disini" style="width:100%;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;resize:vertical;">${catatanVal}</textarea>
-          <span style="font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:4px;margin-top:3px;">
-            <span class="material-symbols-outlined" style="font-size:14px;">lightbulb</span>
-            <em>Materi Alqur'an dan Khadist ataupun Tema Nasehat Bisa di catat disini</em>
-          </span>
+        <div class="p-field">
+          <div class="p-field__box">
+            <label class="p-field__float-label" for="iptSingleCatatan">Catatan / Evaluasi</label>
+            <textarea id="iptSingleCatatan" class="p-field__textarea" rows="3" placeholder=" ">${catatanVal}</textarea>
+          </div>
+          <p class="p-field__helper">Materi Alqur'an dan Khadist ataupun Tema Nasehat Bisa di catat disini</p>
         </div>
 
         <!-- Sticky Actions Footer (Fixed docked at modal bottom) -->
@@ -1691,6 +1764,36 @@ export function renderSingleKelompokEditModal(event, kelId) {
   `;
 
   openModal(`Jurnal KBM Kel. ${kelNama}`, 'edit_note', modalHtml, 'medium');
+
+  // Floating label handler for modal content
+  function initModalFloatingLabels() {
+    modalBody.querySelectorAll('.p-field').forEach(field => {
+      const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
+      if (!input) return;
+      
+      function update() {
+        const hasValue = input.tagName === 'SELECT' 
+          ? input.value !== '' 
+          : input.value !== '';
+        const isFocused = document.activeElement === input;
+        
+        if (hasValue || isFocused) {
+          field.classList.add('p-field--floating');
+        } else {
+          field.classList.remove('p-field--floating');
+        }
+      }
+      
+      update();
+      input.addEventListener('input', update);
+      input.addEventListener('focus', update);
+      input.addEventListener('blur', update);
+      input.addEventListener('change', update);
+    });
+  }
+
+  // Initialize floating labels after modal content is rendered
+  setTimeout(initModalFloatingLabels, 0);
 
   document.getElementById('btnBackToJurnalMonitoring')?.addEventListener('click', () => {
     renderCetakAbsensiModal('agenda', lastAgendaOptions);
