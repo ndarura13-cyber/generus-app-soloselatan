@@ -3144,17 +3144,17 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       <!-- 0. Kategori Switcher (PPG vs KMM) -->
       <div class="p-field">
         <div class="p-field__box">
-          <label>KATEGORI PROGRAM KERJA <span style="color:red">*</span></label>
-          <div class="input-row" style="flex-wrap:wrap;gap:8px;">
+          <label class="p-field__float-label">KATEGORI PROGRAM KERJA <span style="color:red">*</span></label>
+          <div class="p-field__radio-group" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
             <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2 rounded-lg border-[1.5px] cursor-pointer font-bold text-xs transition-colors ${formKategori === 'PPG' ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
-              <input type="radio" name="prokerInputKategori" value="PPG" ${formKategori === 'PPG' ? 'checked' : ''} style="accent-color:#2563eb;" />
+              <input type="radio" name="prokerInputKategori" value="PPG" ${formKategori === 'PPG' ? 'checked' : ''} class="p-field__radio" />
               <span class="material-symbols-outlined text-[16px]">assignment</span>
-              Program PPG
+              <span>Program PPG</span>
             </label>
             <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2 rounded-lg border-[1.5px] cursor-pointer font-bold text-xs transition-colors ${formKategori === 'KMM' ? 'border-pink-600 dark:border-pink-500 bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
-              <input type="radio" name="prokerInputKategori" value="KMM" ${formKategori === 'KMM' ? 'checked' : ''} style="accent-color:#db2777;" />
+              <input type="radio" name="prokerInputKategori" value="KMM" ${formKategori === 'KMM' ? 'checked' : ''} class="p-field__radio" />
               <span class="material-symbols-outlined text-[16px]">diversity_3</span>
-              Bidang KMM
+              <span>Bidang KMM</span>
             </label>
           </div>
         </div>
@@ -3190,14 +3190,20 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
         </div>
         <p class="p-field__helper">Format teks bebas, otomatis terdeteksi tahun</p>
       </div>
-      <div class="p-field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <div>
-          <label style="font-size:10px;font-weight:700;color:var(--blue-dark);display:block;margin-bottom:2px;">Tanggal Mulai</label>
-          <input type="date" id="prokerPickerStart" class="p-field__input" style="border:none;background:transparent;padding:0;" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">calendar_today</span>
+            <label class="p-field__float-label" for="prokerPickerStart">Tanggal Mulai</label>
+            <input type="date" id="prokerPickerStart" class="p-field__input" style="border:none;background:transparent;padding:0;" />
+          </div>
         </div>
-        <div>
-          <label style="font-size:10px;font-weight:700;color:var(--blue-dark);display:block;margin-bottom:2px;">Tanggal Selesai</label>
-          <input type="date" id="prokerPickerEnd" class="p-field__input" style="border:none;background:transparent;padding:0;" />
+        <div class="p-field">
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">calendar_month</span>
+            <label class="p-field__float-label" for="prokerPickerEnd">Tanggal Selesai</label>
+            <input type="date" id="prokerPickerEnd" class="p-field__input" style="border:none;background:transparent;padding:0;" />
+          </div>
         </div>
       </div>
 
@@ -3236,9 +3242,9 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
         <div class="p-field">
           <div class="p-field__box">
             <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">payments</span>
-            <label class="p-field__float-label" for="prokerInputEstBiaya">Est. Total Biaya (Rp)</label>
-            <input type="number" id="prokerInputEstBiaya" class="p-field__input" value="${isEdit ? (p.estBiaya || 0) : ''}" min="0" step="any" required />
-            <span class="p-field__suffix">Rp</span>
+            <span class="p-field__prefix" style="font-weight:600;color:var(--c-on-surface-variant);margin-left:4px;">Rp</span>
+            <label class="p-field__float-label" for="prokerInputEstBiaya">Est. Total Biaya</label>
+            <input type="number" id="prokerInputEstBiaya" class="p-field__input" value="${isEdit ? (p.estBiaya || 0) : ''}" min="0" step="any" required placeholder=" " />
           </div>
         </div>
       </div>
@@ -3247,7 +3253,7 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       <div class="p-field">
         <div class="p-field__box">
           <label class="p-field__float-label" for="prokerInputTujuan">Tujuan Kegiatan</label>
-          <textarea id="prokerInputTujuan" class="p-field__textarea" rows="3" required>${isEdit ? p.tujuan : ''}</textarea>
+          <textarea id="prokerInputTujuan" class="p-field__textarea" rows="3" required placeholder=" ">${isEdit ? p.tujuan : ''}</textarea>
         </div>
       </div>
 
@@ -3255,7 +3261,7 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       <div class="p-field">
         <div class="p-field__box">
           <label class="p-field__float-label" for="prokerInputRincianBiaya">Rincian Komponen Biaya</label>
-          <textarea id="prokerInputRincianBiaya" class="p-field__textarea" rows="3" placeholder="Contoh: Konsumsi (100 org x Rp 25.000): Rp 2.500.000, Sewa Aula & Sound System: Rp 1.500.000">${isEdit ? (p.rincianBiaya || '') : ''}</textarea>
+          <textarea id="prokerInputRincianBiaya" class="p-field__textarea" rows="3" placeholder=" ">${isEdit ? (p.rincianBiaya || '') : ''}</textarea>
         </div>
         <p class="p-field__helper">Opsional, bisa dikosongkan jika tidak ada biaya</p>
       </div>

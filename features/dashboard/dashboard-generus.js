@@ -3105,15 +3105,15 @@ export function renderSiswaFormModal(existingData = null) {
 
       <!-- Usia (auto/manual) -->
       <div class="p-field">
-        <div class="p-field__box">
-          <label style="margin:0;">Usia</label>
-          <label style="font-size:11px;color:var(--text-muted);cursor:pointer;flex:1;text-align:right;">
-            <input type="checkbox" id="usiaManualToggle" style="margin-right:4px;" ${existingData && existingData.usia_manual ? 'checked' : ''}>
+        <div class="p-field__box" style="flex-wrap:wrap;align-items:center;gap:8px;">
+          <label class="p-field__float-label" for="sUsiaManual">Usia</label>
+          <label style="font-size:11px;color:var(--text-muted);cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-left:auto;">
+            <input type="checkbox" id="usiaManualToggle" ${existingData && existingData.usia_manual ? 'checked' : ''}>
             Isi manual
           </label>
         </div>
-        <div id="usiaAutoDisplay" style="padding:6px 10px;background:var(--surface-2);border-radius:6px;font-size:13px;color:var(--text-muted);">Otomatis dari tanggal lahir</div>
-        <input type="number" id="sUsiaManual" value="${existingData && existingData.usia_manual ? existingData.usia_manual : ''}" placeholder="Isi usia (tahun)" style="display:none;width:100%;border:none;background:transparent;outline:none;font-size:14px;font-weight:600;color:var(--text);" />
+        <div id="usiaAutoDisplay" class="p-field__helper" style="width:100%;padding:6px 0;margin:0;background:var(--surface-2);border-radius:6px;font-size:13px;color:var(--text-muted);">Otomatis dari tanggal lahir</div>
+        <input type="number" id="sUsiaManual" class="p-field__input" value="${existingData && existingData.usia_manual ? existingData.usia_manual : ''}" placeholder=" " style="display:none;width:100%;" />
       </div>
 
       <!-- Wilayah: Multi-Level Dropdown (Desa -> Kelompok) -->

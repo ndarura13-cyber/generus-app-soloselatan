@@ -751,11 +751,11 @@
       font-weight: 600;
       color: var(--c-on-surface-variant);
       background: var(--c-surface-container);
-      padding: 0 4px;
+      padding: 0 6px;
       pointer-events: none;
       transition: transform var(--field-trans), color var(--field-trans);
       white-space: nowrap;
-      z-index: 1;
+      z-index: 2;
       text-transform: uppercase;
       letter-spacing: 0.3px;
     }
@@ -787,13 +787,13 @@
     .p-field:has(.p-field__textarea:focus) .p-field__float-label,
     .p-field:has(.p-field__select:not([value=""])) .p-field__float-label,
     .p-field:has(.p-field__select:focus) .p-field__float-label {
-      transform: translateY(-30px) scale(0.75);
+      transform: translateY(-34px) scale(0.75);
       transform-origin: left center;
     }
 
     /* Floating label via JS class (more reliable) */
     .p-field--floating .p-field__float-label {
-      transform: translateY(-30px) scale(0.75);
+      transform: translateY(-34px) scale(0.75);
       transform-origin: left center;
     }
     .p-field--floating:not(:focus-within) .p-field__float-label {
@@ -842,6 +842,25 @@
     .p-field__input:focus-visible,
     .p-field__select:focus-visible,
     .p-field__textarea:focus-visible { outline: none; }
+
+    /* Radio group for Proker Kategori Switcher */
+    .p-field__radio-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .p-field__radio { position: absolute; opacity: 0; pointer-events: none; }
+    .p-field__radio:checked + span + span::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 12px;
+      transform: translateY(-50%);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--c-primary);
+      box-shadow: 0 0 0 2px var(--c-surface-container);
+    }
+    .proker-cat-card { position: relative; padding-left: 36px !important; }
+    .proker-cat-card .material-symbols-outlined:first-child { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); }
+    .proker-cat-card span:last-child { margin-left: 0; }
   </style>
 
 
