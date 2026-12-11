@@ -36,6 +36,9 @@ let appHooks = {
   renderUserProfile: () => { }
 };
 
+let prokerShowArchived = false;
+let prokerSelectedIds = new Set();
+
 export function setProkerHooks(hooks) {
   appHooks = { ...appHooks, ...hooks };
 }
@@ -777,7 +780,7 @@ function buildProkerDrawerContentHtml(prefix, filterTahun, filterStatus, filterB
   `;
 }
 
-export async function renderProkerModal(filterBidang = 'all', filterStatus = 'all', searchQuery = '', activeTab = 'timeline', currentPage = 1, shouldSync = true, activeKategori = currentActiveKategori, filterTahun = 'all', showArchived = false) {
+export async function renderProkerModal(filterBidang = 'all', filterStatus = 'all', searchQuery = '', activeTab = 'timeline', currentPage = 1, shouldSync = true, activeKategori = currentActiveKategori, filterTahun = 'all', showArchived = prokerShowArchived) {
   // Update state kategori aktif
   currentActiveKategori = activeKategori === 'KMM' ? 'KMM' : 'PPG';
   const isKmmActive = currentActiveKategori === 'KMM';
@@ -800,6 +803,9 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
 
   const ppgCount = prokerList.filter(p => (p.kategori || 'PPG') === 'PPG').length;
   const kmmCount = prokerList.filter(p => p.kategori === 'KMM').length;
+
+  // Sinkronkan state arsip ke variabel modul agar tombol global sinkron
+  prokerShowArchived = showArchived;
 
   // Filter arsip: default sembunyikan yang diarsipkan
   if (!showArchived) {
@@ -1201,6 +1207,27 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
         </div>
       </div>
 
+      <!-- GLOBAL ARCHIVE TOGGLE -->
+      <div class="flex items-center gap-2 w-full xl:w-auto">
+        <button type="button" id="btnToggleProkerArchive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all ${prokerShowArchived ? 'bg-amber-100 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}">
+          <span class="material-symbols-outlined" style="font-size:16px;color:${prokerShowArchived ? '#ca8a04' : '#64748b'};">${prokerShowArchived ? 'unarchive' : 'archive'}</span>
+          <span class="text-xs font-bold">${prokerShowArchived ? 'Sembunyikan Arsip' : 'Tampilkan Arsip'}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${prokerShowArchived ? 'bg-amber-200 text-amber-800' : 'bg-slate-200 text-slate-600'}" id="prokerArchiveCountBadge">${prokerList.filter(p => p.is_archived).length}</span>
+        </button>
+      </div>
+
+      <!-- BULK ARCHIVE ACTION BUTTON (Tampil saat ada seleksi) -->
+      <div class="flex items-center gap-2 w-full xl:w-auto" id="prokerBulkActionBar" style="display:none;">
+        <button type="button" id="btnProkerBulkArchive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 font-bold text-xs hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-all">
+          <span id="prokerBulkActionIcon" class="material-symbols-outlined" style="font-size:16px;">archive</span>
+          <span id="prokerBulkActionText">Arsipkan Terpilih</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 text-amber-800" id="prokerBulkCountBadge">0</span>
+        </button>
+        <button type="button" id="btnProkerBulkCancel" class="px-2 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors" title="Batal Seleksi">
+          <span class="material-symbols-outlined" style="font-size:16px;">close</span>
+        </button>
+      </div>
+
       <!-- ACTIVE FILTER TAGS / CHIPS -->
       <div id="filterProkerActiveChipsContainer" class="flex items-center gap-1.5 flex-wrap ${activeChips.length > 0 ? '' : 'hidden'}">
         <span class="text-[11px] font-bold text-slate-400 dark:text-slate-500 mr-1">Filter Aktif:</span>
@@ -1275,8 +1302,12 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
         </td>
       `;
 
+      const isChecked = prokerSelectedIds.has(p.id);
       return `
         <tr>
+          <td style="text-align:center;">
+            <input type="checkbox" class="chkProkerRow" data-id="${p.id}" style="width:16px;height:16px;accent-color:#2563eb;" ${isChecked ? 'checked' : ''} />
+          </td>
           <td style="font-weight:800;text-align:center;color:var(--blue);">${p.no || (startIndex + idx + 1)}</td>
           <td>
             <div style="font-weight:800;font-size:13px;color:var(--text);">${p.kegiatan}</div>
@@ -1351,7 +1382,7 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
     if (filtered.length === 0) {
       rowsHtml = `
         <tr>
-          <td colspan="12" style="text-align:center;padding:32px;color:var(--text-muted);">
+          <td colspan="13" style="text-align:center;padding:32px;color:var(--text-muted);">
             <span class="material-symbols-outlined" style="font-size:36px;color:var(--border);margin-bottom:6px;">event_busy</span>
             <div style="font-weight:700;font-size:13px;color:var(--text);">Tidak Ada Program Kerja Sesuai Filter</div>
             <div style="font-size:12px;margin-top:2px;">Silakan sesuaikan kata kunci pencarian atau pilihan bidang.</div>
@@ -1375,6 +1406,9 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
           <table class="proker-table">
             <thead>
               <tr>
+                <th style="width:30px;text-align:center;padding:8px 4px;">
+                  <input type="checkbox" id="chkProkerSelectAll" style="width:16px;height:16px;accent-color:#2563eb;" />
+                </th>
                 <th style="width:35px;text-align:center;">NO</th>
                 <th style="min-width:200px;">KEGIATAN</th>
                 <th style="min-width:115px;">WAKTU</th>
@@ -1394,7 +1428,7 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
             </tbody>
             <tfoot>
               <tr class="proker-subtotal-row">
-                <td colspan="6" style="text-align:right;padding:8px 10px;font-size:11px;color:var(--text);font-weight:800;">
+                <td colspan="7" style="text-align:right;padding:8px 10px;font-size:11px;color:var(--text);font-weight:800;">
                   SUB TOTAL (HALAMAN INI):
                 </td>
                 <td style="text-align:right;padding:8px 10px;color:var(--green-dark);font-size:12px;white-space:nowrap;font-weight:800;">
@@ -1409,7 +1443,7 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
                 <td></td>
               </tr>
               <tr class="proker-total-row bg-blue-50/80 dark:bg-blue-950/40 text-blue-900 dark:text-blue-100 font-extrabold border-t-2 border-brandBlue">
-                <td colspan="6" style="text-align:right;padding:10px 12px;font-size:11.5px;color:var(--brandBlue, #1a56c4);" class="font-extrabold">
+                <td colspan="7" style="text-align:right;padding:10px 12px;font-size:11.5px;color:var(--brandBlue, #1a56c4);" class="font-extrabold">
                   TOTAL KESELURUHAN (${filtered.length} PROGRAM):
                 </td>
                 <td style="text-align:right;padding:10px 12px;color:#057a55;font-size:12.5px;white-space:nowrap;" class="font-black">
@@ -2078,6 +2112,129 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
       });
     });
   });
+
+  // Update UI untuk bulk action bar
+  function updateBulkActionUI() {
+    const bar = document.getElementById('prokerBulkActionBar');
+    const btn = document.getElementById('btnProkerBulkArchive');
+    const badge = document.getElementById('prokerBulkCountBadge');
+    const icon = document.getElementById('prokerBulkActionIcon');
+    const text = document.getElementById('prokerBulkActionText');
+    const chkAll = document.getElementById('chkProkerSelectAll');
+
+    if (!bar || !btn || !badge) return;
+
+    const count = prokerSelectedIds.size;
+    if (count > 0) {
+      bar.style.display = 'flex';
+      badge.textContent = count;
+      const anyArchived = Array.from(prokerSelectedIds).some(id => {
+        const p = paginatedItems.find(x => x.id === id);
+        return p && p.is_archived;
+      });
+      if (anyArchived) {
+        btn.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-200 font-bold text-xs hover:bg-green-100 dark:hover:bg-green-900/50 transition-all';
+        icon.textContent = 'unarchive';
+        icon.style.color = '#059669';
+        text.textContent = 'Kembalikan Terpilih';
+      } else {
+        btn.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 font-bold text-xs hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-all';
+        icon.textContent = 'archive';
+        icon.style.color = '#ca8a04';
+        text.textContent = 'Arsipkan Terpilih';
+      }
+    } else {
+      bar.style.display = 'none';
+    }
+
+    if (chkAll) {
+      chkAll.checked = count > 0 && count === paginatedItems.filter(p => !p.is_archived || true).length;
+    }
+  }
+
+  // Global Archive Toggle Button
+  const btnToggleArchive = document.getElementById('btnToggleProkerArchive');
+  if (btnToggleArchive) {
+    btnToggleArchive.addEventListener('click', () => {
+      prokerShowArchived = !prokerShowArchived;
+      renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, 1, false, currentActiveKategori, filterTahun, prokerShowArchived);
+    });
+  }
+
+  // Select All Checkbox
+  const chkSelectAll = document.getElementById('chkProkerSelectAll');
+  if (chkSelectAll) {
+    chkSelectAll.addEventListener('change', (e) => {
+      const checked = e.target.checked;
+      prokerSelectedIds = new Set();
+      if (checked) {
+        paginatedItems.forEach(p => prokerSelectedIds.add(p.id));
+      }
+      updateBulkActionUI();
+      renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, currentPage, false, currentActiveKategori, filterTahun, showArchived);
+    });
+  }
+
+  // Individual Row Checkboxes
+  prokerContainer.querySelectorAll('.chkProkerRow').forEach(chk => {
+    chk.addEventListener('change', (e) => {
+      const id = e.target.dataset.id;
+      if (e.target.checked) {
+        prokerSelectedIds.add(id);
+      } else {
+        prokerSelectedIds.delete(id);
+        chkSelectAll?.checked = false;
+      }
+      updateBulkActionUI();
+    });
+  });
+
+  // Bulk Archive Button
+  const btnBulkArchive = document.getElementById('btnProkerBulkArchive');
+  const btnBulkCancel = document.getElementById('btnProkerBulkCancel');
+  if (btnBulkArchive) {
+    btnBulkArchive.addEventListener('click', async () => {
+      const selectedItems = paginatedItems.filter(p => prokerSelectedIds.has(p.id));
+      if (selectedItems.length === 0) return;
+
+      const anyArchived = selectedItems.some(p => p.is_archived);
+      const action = anyArchived ? 'Kembalikan dari Arsip' : 'Arsipkan';
+      const icon = anyArchived ? 'unarchive' : 'archive';
+
+      showConfirmModal({
+        title: `Bulk ${action}`,
+        message: `Yakin ingin ${action.toLowerCase()} ${selectedItems.length} program kerja terpilih sekaligus?`,
+        icon: icon,
+        iconBg: anyArchived ? 'var(--green-light)' : 'var(--amber-light)',
+        iconColor: anyArchived ? 'var(--green)' : 'var(--amber)',
+        confirmText: `Ya, ${action}`,
+        confirmBtnColor: anyArchived ? 'var(--green)' : 'var(--amber)',
+        onConfirm: async () => {
+          for (const p of selectedItems) {
+            if (p.is_archived) {
+              await restoreProker(p.id);
+            } else {
+              await archiveProker(p.id);
+            }
+          }
+          prokerSelectedIds.clear();
+          updateBulkActionUI();
+          renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, 1, false, currentActiveKategori, filterTahun, showArchived);
+          renderInlineProkerWidget();
+          appHooks.renderUserProfile();
+          showToast(`${selectedItems.length} program kerja berhasil ${anyArchived ? 'dikembalikan' : 'diarsipkan'}`, 'success');
+        }
+      });
+    });
+  }
+
+  if (btnBulkCancel) {
+    btnBulkCancel.addEventListener('click', () => {
+      prokerSelectedIds.clear();
+      updateBulkActionUI();
+      renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, currentPage, false, currentActiveKategori, filterTahun, showArchived);
+    });
+  }
 
   // Tombol Pelaporan LPJ & Realisasi Dana Khusus
   prokerContainer.querySelectorAll('.btn-proker-lpj').forEach(btn => {
