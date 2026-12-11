@@ -215,7 +215,7 @@ function isProkerMatchingCurrentMonth(item, monthIdx, yearVal) {
   return isProkerMatchingMonth(item, monthIdx);
 }
 
-let currentProkerFilter = 'ongoing'; // Default filter: Berjalan
+let currentProkerFilter = 'ongoing'; // Default filter: Berjalan (bulan ini)
 let currentProkerSegment = 'event'; // 'event' (Agenda Utama) atau 'routine' (Rutin Bulanan)
 let currentProkerPage = 1;
 const prokerItemsPerPage = 5;

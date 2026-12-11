@@ -795,7 +795,7 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
   }
 
   const isSuper = Boolean(currentUser && (currentUser.isSuperadmin || currentUser.tingkatan === 'daerah'));
-  const prokerList = getProkerList();
+  let prokerList = getProkerList();
   const stats = getProkerStats(currentActiveKategori);
 
   const ppgCount = prokerList.filter(p => (p.kategori || 'PPG') === 'PPG').length;
@@ -1431,19 +1431,39 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
     `;
   } else {
     // Timeline / Semester View (Pinned by Default)
-    contentHtml = `
-      <div style="display:flex;flex-direction:column;gap:14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-          <div style="font-size:12.5px;color:var(--text-muted);display:flex;align-items:center;gap:6px;">
-            <span class="material-symbols-outlined" style="font-size:17px;color:var(--blue);">view_timeline</span>
-            Timeline kronologis agenda kegiatan program kerja tahunan.
+    if (filtered.length === 0) {
+      contentHtml = `
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div style="font-size:12.5px;color:var(--text-muted);display:flex;align-items:center;gap:6px;">
+              <span class="material-symbols-outlined" style="font-size:17px;color:var(--blue);">view_timeline</span>
+              Timeline kronologis agenda kegiatan program kerja tahunan.
+            </div>
+            <span style="font-size:12px;font-weight:700;color:var(--text-muted);">
+              Halaman 1 dari 1 (0 Total)
+            </span>
           </div>
-          <span style="font-size:12px;font-weight:700;color:var(--text-muted);">
-            Halaman ${currentPage} dari ${totalPages} (${totalItems} Total)
-          </span>
+          <div style="text-align:center;padding:48px 24px;color:var(--text-muted);">
+            <span class="material-symbols-outlined" style="font-size:48px;color:var(--border);margin-bottom:12px;">event_busy</span>
+            <div style="font-weight:700;font-size:14px;color:var(--text);">Tidak Ada Program Kerja Sesuai Filter</div>
+            <div style="font-size:12px;margin-top:4px;">Silakan sesuaikan kata kunci pencarian, bidang, status, atau tahun.</div>
+          </div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:12px;">
-          ${paginatedItems.map((p, idx) => {
+      `;
+    } else {
+      contentHtml = `
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div style="font-size:12.5px;color:var(--text-muted);display:flex;align-items:center;gap:6px;">
+              <span class="material-symbols-outlined" style="font-size:17px;color:var(--blue);">view_timeline</span>
+              Timeline kronologis agenda kegiatan program kerja tahunan.
+            </div>
+            <span style="font-size:12px;font-weight:700;color:var(--text-muted);">
+              Halaman ${currentPage} dari ${totalPages} (${totalItems} Total)
+            </span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            ${paginatedItems.map((p, idx) => {
       let statusClass = p.status || 'planned';
       let statusLabel = 'Direncanakan';
       if (statusClass === 'done') statusLabel = 'Selesai';
@@ -1618,6 +1638,7 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
       </div>
     `;
   }
+  } // Close outer timeline view else block
 
   const viewContainer = document.getElementById('viewProker');
   if (viewContainer) {
@@ -3289,8 +3310,8 @@ export function renderInlineProkerWidget() {
   const currentMonthIdx = now.getMonth();
   const currentYearVal = now.getFullYear();
 
-  const monthEl = document.getElementById('dashProkerMonth');
-  const yearEl = document.getElementById('dashProkerYear');
+  const monthEl = document.getElementById('currentMonth');
+  const yearEl = document.getElementById('currentYear');
   const headerTitleEl = document.getElementById('dashProkerHeaderTitle');
   const paginationContainer = document.getElementById('dashProkerPagination');
 
