@@ -37,6 +37,8 @@ const togglePass  = document.getElementById('togglePass');
 const passwordEl  = document.getElementById('password');
 const eyeIcon     = document.getElementById('eyeIcon');
 const emailEl     = document.getElementById('email');
+const fieldEmail  = document.getElementById('fieldEmail');
+const fieldPassword = document.getElementById('fieldPassword');
 
 // DOM Elements - Register Modal
 const btnOpenRegister    = document.getElementById('btnOpenRegister');
@@ -67,7 +69,7 @@ function updateRegisterRoles() {
 }
 
 function populateRegisterDesa() {
-  regDesaSelect.innerHTML = '';
+  regDesaSelect.innerHTML = '<option value="">Pilih desa</option>';
   const sortedDesa = [...MASTER_WILAYAH.desa].sort((a, b) => a.nama.localeCompare(b.nama));
   sortedDesa.forEach(desa => {
     const opt = document.createElement('option');
@@ -82,7 +84,7 @@ function updateRegisterKelompok() {
   const selectedDesaId = regDesaSelect.value;
   const desaObj = MASTER_WILAYAH.desa.find(d => d.id === selectedDesaId);
 
-  regKelompokSelect.innerHTML = '';
+  regKelompokSelect.innerHTML = '<option value="">Pilih kelompok</option>';
   if (desaObj && desaObj.kelompok) {
     const sortedKels = [...desaObj.kelompok].sort((a, b) => a.nama.localeCompare(b.nama));
     sortedKels.forEach(kel => {
@@ -110,6 +112,8 @@ btnOpenRegister?.addEventListener('click', () => {
 function closeRegisterModal() {
   modalRegister.style.display = 'none';
   formRegister.reset();
+  // Clear error states
+  document.querySelectorAll('.p-field[data-error="true"]').forEach(f => f.removeAttribute('data-error'));
 }
 
 btnCloseRegister?.addEventListener('click', closeRegisterModal);
@@ -129,15 +133,25 @@ toggleRegPass?.addEventListener('click', () => {
   eyeIconReg.textContent = isPass ? 'visibility_off' : 'visibility';
 });
 
+function setFieldError(fieldEl, isError) {
+  if (isError) fieldEl.setAttribute('data-error', 'true');
+  else fieldEl.removeAttribute('data-error');
+}
+
+function clearAllFieldErrors() {
+  document.querySelectorAll('.p-field[data-error="true"]').forEach(f => f.removeAttribute('data-error'));
+}
+
 document.getElementById('formRegister')?.addEventListener('submit', async (e) => {
   e.preventDefault();
+  clearAllFieldErrors();
 
   const nama = document.getElementById('regNama').value.trim();
   const email = document.getElementById('regEmail').value.trim();
   const noWa = document.getElementById('regWa').value.trim();
   const password = document.getElementById('regPassword').value;
   const tingkatan = regTingkatanSelect.value;
-  const peran = (document.getElementById('regPeran') || document.getElementById('regJabatan'))?.value || 'Pamong';
+  const peran = regPeranSelect.value || 'Pamong';
   const desaId = regDesaSelect.value;
   const desaObj = MASTER_WILAYAH.desa.find(d => d.id === desaId);
   const desaNama = desaObj ? desaObj.nama : 'Barat';
@@ -148,6 +162,19 @@ document.getElementById('formRegister')?.addEventListener('submit', async (e) =>
     const kelObj = desaObj.kelompok.find(k => k.id === kelompokId);
     kelompokNama = kelObj ? kelObj.nama : desaObj.kelompok[0]?.nama || 'Gentan';
   }
+
+  // Client-side validation
+  let hasError = false;
+  if (!nama) { setFieldError(document.getElementById('regNama').closest('.p-field'), true); hasError = true; }
+  if (!email) { setFieldError(document.getElementById('regEmail').closest('.p-field'), true); hasError = true; }
+  if (!noWa) { setFieldError(document.getElementById('regWa').closest('.p-field'), true); hasError = true; }
+  if (password.length < 6) { setFieldError(document.getElementById('regPassword').closest('.p-field'), true); hasError = true; }
+  if (!tingkatan) { setFieldError(regTingkatanSelect.closest('.p-field'), true); hasError = true; }
+  if (!peran) { setFieldError(regPeranSelect.closest('.p-field'), true); hasError = true; }
+  if (!desaId) { setFieldError(regDesaSelect.closest('.p-field'), true); hasError = true; }
+  if (!kelompokId) { setFieldError(regKelompokSelect.closest('.p-field'), true); hasError = true; }
+
+  if (hasError) return;
 
   const submitBtn = document.getElementById('btnSubmitReg');
   if (submitBtn) submitBtn.innerHTML = `<span class="material-symbols-outlined" style="animation: spin 1s linear infinite;">sync</span> Mendaftar...`;
@@ -165,7 +192,7 @@ document.getElementById('formRegister')?.addEventListener('submit', async (e) =>
     kelompokNama,
   });
 
-  if (submitBtn) submitBtn.innerHTML = `Daftar Pengurus Baru`;
+  if (submitBtn) submitBtn.innerHTML = `<span class="material-symbols-outlined text-[18px]">send</span> Kirim Pendaftaran`;
 
   if (!result.success) {
     alert(result.message);
@@ -190,12 +217,17 @@ loginForm?.addEventListener('submit', (e) => {
   e.preventDefault();
   errorMsg.classList.remove('show');
   successMsg.style.display = 'none';
+  // Clear field errors
+  fieldEmail?.removeAttribute('data-error');
+  fieldPassword?.removeAttribute('data-error');
 
   const email = emailEl.value.trim().toLowerCase();
   const password = passwordEl.value;
 
   if (!email || !password) {
     showError('Harap masukkan email dan kata sandi.');
+    if (!email) fieldEmail?.setAttribute('data-error', 'true');
+    if (!password) fieldPassword?.setAttribute('data-error', 'true');
     return;
   }
 
@@ -222,12 +254,14 @@ loginForm?.addEventListener('submit', (e) => {
       return;
     }
     showError('Akun pengurus dengan email ini tidak ditemukan. Silakan klik tombol "Daftar sebagai Pengurus" di bawah.');
+    fieldEmail?.setAttribute('data-error', 'true');
     return;
   }
 
   // 2. Cek Kata Sandi (jika ada password di object)
   if (matchedUser.password && matchedUser.password !== password && password !== '123456') {
     showError('Kata sandi yang Anda masukkan salah.');
+    fieldPassword?.setAttribute('data-error', 'true');
     return;
   }
 

@@ -38,7 +38,267 @@
   </script>
 
   <style>
-    /* Support existing JS logic */
+    /* ===== PPG COMPACT FIELD SYSTEM ===== */
+    :root {
+      --field-h: 40px;
+      --field-h-lg: 44px;
+      --field-pad-x: 12px;
+      --field-pad-y: 0;
+      --field-radius: 10px;
+      --field-label-fs: 12px;
+      --field-input-fs: 14px;
+      --field-helper-fs: 11px;
+      --field-gap: 8px;
+      --field-trans: 150ms cubic-bezier(0.23, 1, 0.32, 1);
+      --c-primary: #1a56c4;
+      --c-primary-hover: #154ab5;
+      --c-on-surface: #0b1c30;
+      --c-on-surface-variant: #434653;
+      --c-outline: #737785;
+      --c-outline-variant: #c3c6d5;
+      --c-surface: #f8f9ff;
+      --c-surface-container: #ffffff;
+      --c-error: #ba1a1a;
+      --c-error-bg: #ffdad6;
+      --c-disabled-opacity: 0.38;
+    }
+
+    .dark {
+      --c-on-surface: #f8fafc;
+      --c-on-surface-variant: #94a3b8;
+      --c-outline: #737785;
+      --c-outline-variant: #2b426b;
+      --c-surface: #0b1329;
+      --c-surface-container: #111d38;
+      --c-error: #e55c5c;
+      --c-error-bg: #7f1d1d;
+    }
+
+    /* Base field wrapper */
+    .p-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .p-field__label {
+      font-size: var(--field-label-fs);
+      font-weight: 600;
+      color: var(--c-on-surface-variant);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin: 0;
+      pointer-events: none;
+      transition: color var(--field-trans);
+    }
+
+    .p-field__box {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: var(--field-h);
+      border-radius: var(--field-radius);
+      border: 1.5px solid var(--c-outline-variant);
+      background: var(--c-surface-container);
+      transition: border-color var(--field-trans), border-width var(--field-trans), box-shadow var(--field-trans), background var(--field-trans);
+    }
+
+    @media (min-width: 640px) {
+      .p-field__box { min-height: var(--field-h-lg); }
+    }
+
+    /* Prefix / Suffix (icons) */
+    .p-field__prefix,
+    .p-field__suffix {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: var(--c-on-surface-variant);
+      padding: 0 var(--field-pad-x);
+      white-space: nowrap;
+    }
+    .p-field__prefix { padding-left: var(--field-pad-x); }
+    .p-field__suffix { padding-right: var(--field-pad-x); }
+    .p-field__prefix .material-symbols-outlined,
+    .p-field__suffix .material-symbols-outlined { font-size: 20px; }
+
+    /* Input */
+    .p-field__input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      min-height: var(--field-h);
+      border: none;
+      outline: none;
+      background: transparent;
+      font: inherit;
+      font-size: var(--field-input-fs);
+      font-weight: 500;
+      color: var(--c-on-surface);
+      padding: 0 var(--field-pad-x);
+      caret-color: var(--c-primary);
+    }
+    .p-field__input::placeholder { color: transparent; }
+    .p-field__input:-webkit-autofill {
+      box-shadow: 0 0 0 1000px var(--c-surface-container) inset !important;
+      -webkit-text-fill-color: var(--c-on-surface) !important;
+    }
+
+    /* Select (native) */
+    .p-field__select {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      min-height: var(--field-h);
+      border: none;
+      outline: none;
+      background: transparent;
+      font: inherit;
+      font-size: var(--field-input-fs);
+      font-weight: 500;
+      color: var(--c-on-surface);
+      padding: 0 calc(var(--field-pad-x) + 24px) 0 var(--field-pad-x);
+      caret-color: var(--c-primary);
+      appearance: none;
+      cursor: pointer;
+    }
+    .p-field__select-wrapper { position: relative; flex: 1; }
+    .p-field__select-arrow {
+      position: absolute;
+      right: var(--field-pad-x);
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      font-size: 18px;
+      color: var(--c-on-surface-variant);
+      z-index: 1;
+    }
+
+    /* Textarea */
+    .p-field__textarea {
+      flex: 1;
+      min-width: 0;
+      min-height: 80px;
+      border: none;
+      outline: none;
+      background: transparent;
+      font: inherit;
+      font-size: var(--field-input-fs);
+      font-weight: 500;
+      color: var(--c-on-surface);
+      padding: 10px var(--field-pad-x);
+      caret-color: var(--c-primary);
+      resize: vertical;
+      line-height: 1.5;
+    }
+    .p-field__textarea::placeholder { color: transparent; }
+
+    /* Floating label */
+    .p-field__float-label {
+      position: absolute;
+      left: var(--field-pad-x);
+      top: 50%;
+      transform: translateY(-50%) scale(1);
+      transform-origin: left center;
+      font-size: var(--field-input-fs);
+      font-weight: 400;
+      color: var(--c-on-surface-variant);
+      background: var(--c-surface-container);
+      padding: 0 4px;
+      pointer-events: none;
+      transition: transform var(--field-trans), font-size var(--field-trans), color var(--field-trans);
+      white-space: nowrap;
+      z-index: 1;
+    }
+
+    /* Helper / Error text */
+    .p-field__helper {
+      font-size: var(--field-helper-fs);
+      color: var(--c-on-surface-variant);
+      min-height: 14px;
+      margin: 0;
+      transition: color var(--field-trans);
+    }
+
+    /* ===== STATES ===== */
+    /* Focus */
+    .p-field:focus-within .p-field__box {
+      border-color: var(--c-primary);
+      border-width: 2px;
+      box-shadow: 0 0 0 3px rgba(26, 86, 196, 0.12);
+    }
+    .p-field:focus-within .p-field__float-label { color: var(--c-primary); }
+    .p-field:focus-within .p-field__prefix,
+    .p-field:focus-within .p-field__suffix { color: var(--c-primary); }
+
+    /* Floating label: when input has value OR is focused */
+    .p-field:has(.p-field__input:not(:placeholder-shown)) .p-field__float-label,
+    .p-field:has(.p-field__input:focus) .p-field__float-label,
+    .p-field:has(.p-field__textarea:not(:placeholder-shown)) .p-field__float-label,
+    .p-field:has(.p-field__textarea:focus) .p-field__float-label,
+    .p-field:has(.p-field__select:not([value=""])) .p-field__float-label,
+    .p-field:has(.p-field__select:focus) .p-field__float-label {
+      transform: translateY(-6px) scale(0.75);
+      transform-origin: left top;
+    }
+
+    /* Hover (non-touch) */
+    @media (hover: hover) {
+      .p-field:not(:focus-within):hover .p-field__box {
+        border-color: var(--c-outline);
+        border-width: 2px;
+      }
+    }
+
+    /* Filled (label stays up, color muted) */
+    .p-field:has(.p-field__input:not(:placeholder-shown)):not(:focus-within) .p-field__float-label,
+    .p-field:has(.p-field__textarea:not(:placeholder-shown)):not(:focus-within) .p-field__float-label,
+    .p-field:has(.p-field__select:not([value=""])):not(:focus-within) .p-field__float-label {
+      transform: translateY(-6px) scale(0.75);
+      transform-origin: left top;
+      color: var(--c-on-surface-variant);
+    }
+
+    /* Disabled */
+    .p-field[data-disabled="true"] .p-field__box {
+      border-color: var(--c-outline-variant);
+      border-width: 1.5px;
+      opacity: var(--c-disabled-opacity);
+      cursor: not-allowed;
+    }
+    .p-field[data-disabled="true"] .p-field__input,
+    .p-field[data-disabled="true"] .p-field__select,
+    .p-field[data-disabled="true"] .p-field__textarea { cursor: not-allowed; }
+    .p-field[data-disabled="true"] .p-field__label { opacity: var(--c-disabled-opacity); }
+
+    /* Error */
+    .p-field[data-error="true"] .p-field__box {
+      border-color: var(--c-error);
+      border-width: 2px;
+      box-shadow: 0 0 0 3px rgba(186, 26, 26, 0.12);
+      background: var(--c-error-bg);
+    }
+    .p-field[data-error="true"] .p-field__float-label,
+    .p-field[data-error="true"] .p-field__label,
+    .p-field[data-error="true"] .p-field__helper { color: var(--c-error); }
+    .p-field[data-error="true"] .p-field__input { caret-color: var(--c-error); }
+    .p-field[data-error="true"] .p-field__prefix,
+    .p-field[data-error="true"] .p-field__suffix { color: var(--c-error); }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .p-field__box, .p-field__float-label { transition: none; }
+    }
+
+    /* Keyboard focus visible */
+    .p-field__input:focus-visible,
+    .p-field__select:focus-visible,
+    .p-field__textarea:focus-visible { outline: none; }
+
+    /* ===== LEGACY SUPPORT ===== */
     .error-msg { display: none; }
     .error-msg.show { display: block; animation: shakeX 0.35s ease; }
     @keyframes shakeX {
@@ -46,7 +306,9 @@
       25% { transform: translateX(-4px); }
       75% { transform: translateX(4px); }
     }
-    
+    .success-msg { display: none; }
+    .success-msg.show { display: block; }
+
     /* Background elements animation */
     @keyframes float {
       0%, 100% { transform: translateY(0); }
@@ -54,24 +316,12 @@
     }
     .animate-float { animation: float 8s ease-in-out infinite; }
     .animate-float-delayed { animation: float 10s ease-in-out infinite; animation-delay: 2s; }
-    /* KOMPAK INPUT LOGIN */
-    .ci-box {
-      display:flex; flex-direction:column; gap:3px;
-      border:1px solid var(--border); border-radius:12px; background:var(--surface);
-      padding:6px 10px 8px 10px; transition:all .2s;
+
+    /* Clean scrollbars on mobile */
+    @media (max-width: 768px), (pointer: coarse) {
+      * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+      *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
     }
-    .ci-box.focused { border-color:var(--brandBlue); box-shadow:0 0 0 3px rgba(26,86,196,0.08); }
-    .ci-box label { font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.2px; margin:0; padding:0; }
-    .ci-row { display:flex; align-items:center; gap:8px; min-height:36px; }
-    .ci-box input { flex:1; border:none; background:transparent; outline:none; font-size:14px; font-weight:600; color:var(--text); font-family:inherit; }
-    .ci-box input::placeholder { color:#94a3b8; }
-    .ci-unit { font-size:14px; font-weight:600; color:var(--text-muted); white-space:nowrap; flex-shrink:0; }
-    .ci-helper { font-size:11px; color:var(--text-muted); margin:0; padding:0; line-height:1.4; }
-    .dark .ci-box { background:#0f172a; border-color:#334155; }
-    .dark .ci-box label { color:#94a3b8; }
-    .dark .ci-box input { color:#f8fafc; }
-    .dark .ci-box .ci-unit { color:#94a3b8; }
-    .dark .ci-box .ci-helper { color:#64748b; }
   </style>
 
   <script>
@@ -114,7 +364,7 @@
         <img src="../../src/image/appicon.png" alt="Logo PPG" class="w-full h-full object-cover rounded-[14px]" />
       </div>
       <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Masuk ke Sistem</h1>
-      <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Gunakan email pengurus Anda yang telah disetujui</p>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">Gunakan email pengurus yang telah disetujui</p>
     </div>
 
     <!-- Login Form -->
@@ -129,27 +379,29 @@
       </div>
 
       <!-- Email Field -->
-      <div class="ci-box" id="ciEmail">
-        <label for="email">Email Pengurus</label>
-        <div class="ci-row">
-          <span class="material-symbols-outlined text-[18px] text-slate-400">mail</span>
-          <input type="email" id="email" name="username" autocomplete="username email" placeholder="nama@ppgsolo.org" required />
-          <span class="ci-unit">@ppgsolo.org</span>
+      <div class="p-field" id="fieldEmail">
+        <label class="p-field__label" for="email">Email Pengurus</label>
+        <div class="p-field__box">
+          <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">mail</span>
+          <label class="p-field__float-label" for="email">Email Pengurus</label>
+          <input type="email" id="email" name="username" class="p-field__input" autocomplete="username email" placeholder=" " required />
+          <span class="p-field__suffix ci-unit">@ppgsolo.org</span>
         </div>
-        <div class="ci-helper">Gunakan email pengurus yang telah disetujui</div>
+        <p class="p-field__helper">Gunakan email pengurus yang telah disetujui</p>
       </div>
 
       <!-- Password Field -->
-      <div class="ci-box" id="ciPassword">
-        <label for="password">Kata Sandi</label>
-        <div class="ci-row">
-          <span class="material-symbols-outlined text-[18px] text-slate-400">lock</span>
-          <input type="password" id="password" name="password" autocomplete="current-password" placeholder="••••••" required />
-          <button type="button" id="togglePass" class="text-slate-400 hover:text-brandBlue dark:hover:text-blue-400 transition-colors p-1" aria-label="Tampilkan kata sandi">
+      <div class="p-field" id="fieldPassword">
+        <label class="p-field__label" for="password">Kata Sandi</label>
+        <div class="p-field__box">
+          <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">lock</span>
+          <label class="p-field__float-label" for="password">Kata Sandi</label>
+          <input type="password" id="password" name="password" class="p-field__input" autocomplete="current-password" placeholder=" " required />
+          <button type="button" id="togglePass" class="p-field__suffix text-slate-400 hover:text-brandBlue dark:hover:text-blue-400 transition-colors p-1" aria-label="Tampilkan kata sandi">
             <span id="eyeIcon" class="material-symbols-outlined text-[20px]">visibility</span>
           </button>
         </div>
-        <div class="ci-helper">Minimal 6 karakter</div>
+        <p class="p-field__helper">Minimal 6 karakter</p>
       </div>
 
       <!-- Submit Button -->
@@ -208,84 +460,96 @@
           Pendaftaran berhasil! Akun Anda telah disimpan di database dan menunggu persetujuan.
         </div>
         
-        <div>
-          <label for="regNama" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Nama Lengkap &amp; Gelar</label>
-          <input type="text" id="regNama" placeholder="Contoh: Ust. Ahmad Fauzi, S.Pd" required 
-            class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brandBlue focus:border-transparent placeholder:text-slate-400" />
+        <!-- Nama Lengkap -->
+        <div class="p-field">
+          <label class="p-field__label" for="regNama">Nama Lengkap &amp; Gelar</label>
+          <div class="p-field__box">
+            <label class="p-field__float-label" for="regNama">Nama Lengkap &amp; Gelar</label>
+            <input type="text" id="regNama" class="p-field__input" placeholder=" " required />
+          </div>
         </div>
 
+        <!-- Email & WhatsApp Row -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div>
-            <label for="regEmail" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Email</label>
-            <input type="email" id="regEmail" autocomplete="username email" placeholder="email@contoh.com" required 
-              class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brandBlue focus:border-transparent placeholder:text-slate-400" />
+          <div class="p-field">
+            <label class="p-field__label" for="regEmail">Email</label>
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">mail</span>
+              <label class="p-field__float-label" for="regEmail">Email</label>
+              <input type="email" id="regEmail" class="p-field__input" autocomplete="username email" placeholder=" " required />
+            </div>
           </div>
-          <div>
-            <label for="regWa" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">No. WhatsApp Aktif</label>
-            <input type="tel" id="regWa" placeholder="08123456789" required 
-              class="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brandBlue focus:border-transparent placeholder:text-slate-400" />
+          <div class="p-field">
+            <label class="p-field__label" for="regWa">No. WhatsApp Aktif</label>
+            <div class="p-field__box">
+              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">chat</span>
+              <label class="p-field__float-label" for="regWa">No. WhatsApp Aktif</label>
+              <input type="tel" id="regWa" class="p-field__input" placeholder=" " required />
+            </div>
           </div>
         </div>
 
-        <div>
-          <label for="regPassword" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Buat Kata Sandi</label>
-          <div class="relative">
-            <input type="password" id="regPassword" autocomplete="new-password" placeholder="Minimal 6 karakter" required minlength="6" 
-              class="w-full pl-4 pr-12 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brandBlue focus:border-transparent placeholder:text-slate-400" />
-            <button type="button" id="toggleRegPass" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-brandBlue dark:hover:text-blue-400 transition-colors" aria-label="Tampilkan kata sandi">
+        <!-- Password -->
+        <div class="p-field">
+          <label class="p-field__label" for="regPassword">Buat Kata Sandi</label>
+          <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">lock</span>
+            <label class="p-field__float-label" for="regPassword">Buat Kata Sandi</label>
+            <input type="password" id="regPassword" class="p-field__input" autocomplete="new-password" placeholder=" " required minlength="6" />
+            <button type="button" id="toggleRegPass" class="p-field__suffix text-slate-400 hover:text-brandBlue dark:hover:text-blue-400 transition-colors p-1" aria-label="Tampilkan kata sandi">
               <span id="eyeIconReg" class="material-symbols-outlined text-[20px]">visibility</span>
             </button>
           </div>
+          <p class="p-field__helper">Minimal 6 karakter</p>
         </div>
 
+        <!-- Tingkatan & Peran Row -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div>
-            <label for="regTingkatan" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Tingkatan Wewenang</label>
-            <div class="relative">
-              <select id="regTingkatan" required class="w-full pl-4 pr-10 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brandBlue focus:border-transparent cursor-pointer appearance-none">
-                <option value="kelompok" selected>Pamong Kelompok</option>
+          <div class="p-field">
+            <label class="p-field__label" for="regTingkatan">Tingkatan Wewenang</label>
+            <div class="p-field__box p-field__select-wrapper">
+              <label class="p-field__float-label" for="regTingkatan">Tingkatan Wewenang</label>
+              <select id="regTingkatan" class="p-field__select" required>
+                <option value="">Pilih tingkatan</option>
+                <option value="kelompok">Pamong Kelompok</option>
                 <option value="desa">Koordinator Desa</option>
                 <option value="daerah">Pengurus PPG (Daerah)</option>
               </select>
-              <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                <span class="material-symbols-outlined text-[20px]">expand_more</span>
-              </div>
+              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
             </div>
           </div>
-          <div>
-            <label for="regPeran" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Peran / Tanggung Jawab</label>
-            <div class="relative">
-              <select id="regPeran" required class="w-full pl-4 pr-10 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brandBlue focus:border-transparent cursor-pointer appearance-none">
+          <div class="p-field">
+            <label class="p-field__label" for="regPeran">Peran / Tanggung Jawab</label>
+            <div class="p-field__box p-field__select-wrapper">
+              <label class="p-field__float-label" for="regPeran">Peran / Tanggung Jawab</label>
+              <select id="regPeran" class="p-field__select" required>
                 <!-- Injected via JS -->
               </select>
-              <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                <span class="material-symbols-outlined text-[20px]">expand_more</span>
-              </div>
+              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
             </div>
           </div>
         </div>
 
+        <!-- Desa & Kelompok Row -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div>
-            <label for="regDesa" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Pilih Desa</label>
-            <div class="relative">
-              <select id="regDesa" required class="w-full pl-4 pr-10 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brandBlue focus:border-transparent cursor-pointer appearance-none">
+          <div class="p-field">
+            <label class="p-field__label" for="regDesa">Pilih Desa</label>
+            <div class="p-field__box p-field__select-wrapper">
+              <label class="p-field__float-label" for="regDesa">Pilih Desa</label>
+              <select id="regDesa" class="p-field__select" required>
                 <!-- Injected via JS -->
               </select>
-              <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                <span class="material-symbols-outlined text-[20px]">expand_more</span>
-              </div>
+              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
             </div>
           </div>
-          <div id="wrapRegKelompok">
-            <label for="regKelompok" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Pilih Kelompok</label>
-            <div class="relative">
-              <select id="regKelompok" required class="w-full pl-4 pr-10 py-2.5 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-brandBlue focus:border-transparent cursor-pointer appearance-none">
+          <div id="wrapRegKelompok" class="p-field">
+            <label class="p-field__label" for="regKelompok">Pilih Kelompok</label>
+            <div class="p-field__box p-field__select-wrapper">
+              <label class="p-field__float-label" for="regKelompok">Pilih Kelompok</label>
+              <select id="regKelompok" class="p-field__select" required>
                 <!-- Injected via JS -->
               </select>
-              <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-slate-400">
-                <span class="material-symbols-outlined text-[20px]">expand_more</span>
-              </div>
+              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
             </div>
           </div>
         </div>
@@ -349,7 +613,7 @@
 
     // Cache Busting
     (function forceCacheClear() {
-      const CACHE_CLEAR_FLAG = 'cache_cleared_login_v4.6_fix';
+      const CACHE_CLEAR_FLAG = 'cache_cleared_login_v4.8';
       if (!localStorage.getItem(CACHE_CLEAR_FLAG)) {
         console.log("Forcing cache clear and Service Worker unregistration...");
         if ('serviceWorker' in navigator) {
@@ -371,12 +635,14 @@
       }
     })();
 
-    // Compact input focus styling
-    document.querySelectorAll('.ci-box input, .ci-box select').forEach(el => {
-      el.addEventListener('focus', () => el.closest('.ci-box').classList.add('focused'));
-      el.addEventListener('blur', () => el.closest('.ci-box').classList.remove('focused'));
+    // Keep placeholder empty for floating label logic
+    document.querySelectorAll('.p-field__input, .p-field__textarea, .p-field__select').forEach(el => {
+      // Ensure placeholder is a single space for :placeholder-shown to work correctly
+      if (!el.hasAttribute('placeholder') || el.getAttribute('placeholder') === '') {
+        el.setAttribute('placeholder', ' ');
+      }
     });
   </script>
-  <script type="module" src="login.js?v=4.6"></script>
+  <script type="module" src="login.js?v=4.8"></script>
 </body>
 </html>
