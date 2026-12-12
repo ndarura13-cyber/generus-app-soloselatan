@@ -3099,17 +3099,16 @@ export function renderSiswaFormModal(existingData = null) {
             <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">calendar_today</span>
             <label class="p-field__float-label" for="sTglLahir">Tanggal Lahir</label>
             <input type="date" id="sTglLahir" class="p-field__input" value="${existingData ? (existingData.tanggal_lahir || '') : ''}" required style="flex:1;min-width:0;" />
-            <label class="p-field__checkbox-wrap" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;margin-left:auto;white-space:nowrap;flex-shrink:0;" title="Isi usia manual">
-              <input type="checkbox" id="usiaManualToggle" class="ui-checkbox" ${existingData && existingData.usia_manual ? 'checked' : ''} />
-              <span class="p-field__checkbox-text" style="font-size:11px;color:var(--c-on-surface-variant);font-weight:500;">Manual</span>
-            </label>
           </div>
           <p class="p-field__helper">Perhitungan usia otomatis</p>
         </div>
         <div class="p-field" id="usiaManualField" ${existingData && existingData.usia_manual ? '' : 'data-disabled="true"'}>
-          <div class="p-field__box">
-            <label class="p-field__float-label" for="sUsiaManual">Usia Manual</label>
-            <input type="number" id="sUsiaManual" class="p-field__input" value="${existingData && existingData.usia_manual ? existingData.usia_manual : ''}" placeholder=" " min="0" max="150" ${existingData && existingData.usia_manual ? '' : 'disabled'} />
+          <div class="p-field__box generus-usia-box">
+            <label class="p-field__checkbox-wrap" title="Isi usia manual">
+              <input type="checkbox" id="usiaManualToggle" class="ui-checkbox" ${existingData && existingData.usia_manual ? 'checked' : ''} />
+              </label>
+            <label class="p-field__float-label" for="sUsiaManual">Isi Manual</label>
+            <input type="number" id="sUsiaManual" class="p-field__input" value="${existingData && existingData.usia_manual ? existingData.usia_manual : ''}" placeholder="${existingData && existingData.tanggal_lahir ? (parseInt(calculateUmur(existingData.tanggal_lahir), 10) || ' ') : ' '}" min="0" max="150" ${existingData && existingData.usia_manual ? '' : 'disabled'} />
           </div>
         </div>
       </div>
@@ -3304,9 +3303,20 @@ export function renderSiswaFormModal(existingData = null) {
       usiaManualField.setAttribute('data-disabled', 'true');
       sUsiaManual.value = '';
     }
+    syncUsiaPlaceholder();
+  }
+
+  function syncUsiaPlaceholder() {
+    if (!tglInput.value) {
+      sUsiaManual.placeholder = ' ';
+      return;
+    }
+    const age = parseInt(calculateUmur(tglInput.value), 10);
+    sUsiaManual.placeholder = isNaN(age) ? ' ' : String(age);
   }
 
   usiaManualToggle.addEventListener('change', updateUsiaDisplay);
+  tglInput.addEventListener('change', syncUsiaPlaceholder);
   updateUsiaDisplay();
 
   document.querySelector('.btn-cancel-siswa')?.addEventListener('click', () => {
