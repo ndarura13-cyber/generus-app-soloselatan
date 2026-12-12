@@ -3145,16 +3145,20 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       <div class="p-field">
         <div class="p-field__box">
           <label class="p-field__float-label">KATEGORI PROGRAM KERJA <span style="color:red">*</span></label>
-          <div class="p-field__radio-group" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
-            <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2 rounded-lg border-[1.5px] cursor-pointer font-bold text-xs transition-colors ${formKategori === 'PPG' ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
-              <input type="radio" name="prokerInputKategori" value="PPG" ${formKategori === 'PPG' ? 'checked' : ''} class="p-field__radio" />
-              <span class="material-symbols-outlined text-[16px]">assignment</span>
-              <span>Program PPG</span>
+          <div class="proker-radio-group">
+            <label class="proker-radio-option">
+              <input type="radio" name="prokerInputKategori" value="PPG" ${formKategori === 'PPG' ? 'checked' : ''} />
+              <span class="proker-radio-label">
+                <span class="material-symbols-outlined text-[16px]">assignment</span>
+                <span>Program PPG</span>
+              </span>
             </label>
-            <label class="proker-cat-card inline-flex items-center gap-2 px-3 py-2 rounded-lg border-[1.5px] cursor-pointer font-bold text-xs transition-colors ${formKategori === 'KMM' ? 'border-pink-600 dark:border-pink-500 bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
-              <input type="radio" name="prokerInputKategori" value="KMM" ${formKategori === 'KMM' ? 'checked' : ''} class="p-field__radio" />
-              <span class="material-symbols-outlined text-[16px]">diversity_3</span>
-              <span>Bidang KMM</span>
+            <label class="proker-radio-option">
+              <input type="radio" name="prokerInputKategori" value="KMM" ${formKategori === 'KMM' ? 'checked' : ''} />
+              <span class="proker-radio-label">
+                <span class="material-symbols-outlined text-[16px]">diversity_3</span>
+                <span>Bidang KMM</span>
+              </span>
             </label>
           </div>
         </div>
