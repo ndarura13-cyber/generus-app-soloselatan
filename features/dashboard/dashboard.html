@@ -760,6 +760,12 @@
       letter-spacing: 0.3px;
     }
 
+    /* Ensure textarea gets enough height for floating label */
+    .p-field__textarea {
+      min-height: 80px;
+      padding-top: 14px;
+    }
+
     /* Helper / Error text */
     .p-field__helper {
       font-size: var(--field-helper-fs);
@@ -787,13 +793,13 @@
     .p-field:has(.p-field__textarea:focus) .p-field__float-label,
     .p-field:has(.p-field__select:not([value=""])) .p-field__float-label,
     .p-field:has(.p-field__select:focus) .p-field__float-label {
-      transform: translateY(-34px) scale(0.75);
+      transform: translateY(-40px) scale(0.75);
       transform-origin: left center;
     }
 
     /* Floating label via JS class (more reliable) */
     .p-field--floating .p-field__float-label {
-      transform: translateY(-34px) scale(0.75);
+      transform: translateY(-40px) scale(0.75);
       transform-origin: left center;
     }
     .p-field--floating:not(:focus-within) .p-field__float-label {
@@ -853,11 +859,20 @@
       box-sizing: border-box;
       box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
       padding: 0.25rem;
+      width: 100%;
     }
 
     .proker-radio-group .proker-radio-option {
-      flex: 1 1 auto;
+      flex: 1 1 50%;
+      min-width: 140px;
       text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .proker-radio-group .proker-radio-option {
+        flex: 1 1 100%;
+        min-width: 100%;
+      }
     }
 
     .proker-radio-group .proker-radio-option input {
@@ -937,6 +952,87 @@
     .proker-radio-group .proker-radio-option input:checked + .proker-radio-label::after { --direction: 10px; }
 
     .proker-radio-group .proker-radio-label { position: relative; }
+
+    /* Custom Checkbox (ui-checkbox) for Usia Manual Toggle - ref: checkbox.html */
+    .ui-checkbox {
+      --checkbox-primary: var(--c-primary);
+      --checkbox-secondary: var(--c-surface-container);
+      --checkbox-primary-hover: var(--c-primary-hover);
+      --checkbox-diameter: 20px;
+      --checkbox-border-radius: 6px;
+      --checkbox-border-color: var(--c-outline-variant);
+      --checkbox-border-width: 1.5px;
+      --checkbox-border-style: solid;
+      --checkmark-size: 1.2;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      width: var(--checkbox-diameter);
+      height: var(--checkbox-diameter);
+      border-radius: var(--checkbox-border-radius);
+      background: var(--checkbox-secondary);
+      border: var(--checkbox-border-width) var(--checkbox-border-style) var(--checkbox-border-color);
+      transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .ui-checkbox::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      box-shadow: 0 0 0 calc(var(--checkbox-diameter) / 2.5) var(--checkbox-primary);
+      border-radius: inherit;
+      opacity: 0;
+      transition: all 0.5s cubic-bezier(0.12, 0.4, 0.29, 1.46);
+    }
+
+    .ui-checkbox::before {
+      top: 40%;
+      left: 50%;
+      content: "";
+      position: absolute;
+      width: 4px;
+      height: 7px;
+      border-right: 2px solid var(--checkbox-secondary);
+      border-bottom: 2px solid var(--checkbox-secondary);
+      transform: translate(-50%, -50%) rotate(45deg) scale(0);
+      opacity: 0;
+      transition: all 0.1s cubic-bezier(0.71, -0.46, 0.88, 0.6), opacity 0.1s;
+    }
+
+    .ui-checkbox:hover {
+      border-color: var(--checkbox-primary);
+    }
+
+    .ui-checkbox:checked {
+      background: var(--checkbox-primary);
+      border-color: transparent;
+    }
+
+    .ui-checkbox:checked::before {
+      opacity: 1;
+      transform: translate(-50%, -50%) rotate(45deg) scale(var(--checkmark-size));
+      transition: all 0.2s cubic-bezier(0.12, 0.4, 0.29, 1.46) 0.1s;
+    }
+
+    .ui-checkbox:active:not(:checked)::after {
+      transition: none;
+      box-shadow: none;
+      opacity: 1;
+    }
+
+    .p-field__checkbox-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .p-field__checkbox-wrap .ui-checkbox {
+      margin-top: -2px; /* slight vertical alignment */
+    }
   </style>
 
 
