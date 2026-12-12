@@ -2991,15 +2991,13 @@ export function renderLaporRealisasiModal(p) {
   function initModalFloatingLabels() {
     modalBody.querySelectorAll('.p-field').forEach(field => {
       const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
-      if (!input) return;
       
       function update() {
-        const hasValue = input.tagName === 'SELECT' 
-          ? input.value !== '' 
-          : input.value !== '';
-        const isFocused = document.activeElement === input;
+        const hasInputValue = input ? (input.tagName === 'SELECT' ? input.value !== '' : input.value !== '') : false;
+        const hasRadioValue = field.querySelector('.proker-radio-group input:checked') !== null;
+        const isFocused = input ? document.activeElement === input : false;
         
-        if (hasValue || isFocused) {
+        if (hasInputValue || hasRadioValue || isFocused) {
           field.classList.add('p-field--floating');
         } else {
           field.classList.remove('p-field--floating');
@@ -3007,10 +3005,15 @@ export function renderLaporRealisasiModal(p) {
       }
       
       update();
-      input.addEventListener('input', update);
-      input.addEventListener('focus', update);
-      input.addEventListener('blur', update);
-      input.addEventListener('change', update);
+      if (input) {
+        input.addEventListener('input', update);
+        input.addEventListener('focus', update);
+        input.addEventListener('blur', update);
+        input.addEventListener('change', update);
+      }
+      field.querySelectorAll('.proker-radio-group input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', update);
+      });
     });
   }
 
@@ -3288,15 +3291,13 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
   function initModalFloatingLabels() {
     modalBody.querySelectorAll('.p-field').forEach(field => {
       const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
-      if (!input) return;
       
       function update() {
-        const hasValue = input.tagName === 'SELECT' 
-          ? input.value !== '' 
-          : input.value !== '';
-        const isFocused = document.activeElement === input;
+        const hasInputValue = input ? (input.tagName === 'SELECT' ? input.value !== '' : input.value !== '') : false;
+        const hasRadioValue = field.querySelector('.proker-radio-group input:checked') !== null;
+        const isFocused = input ? document.activeElement === input : false;
         
-        if (hasValue || isFocused) {
+        if (hasInputValue || hasRadioValue || isFocused) {
           field.classList.add('p-field--floating');
         } else {
           field.classList.remove('p-field--floating');
@@ -3304,10 +3305,15 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       }
       
       update();
-      input.addEventListener('input', update);
-      input.addEventListener('focus', update);
-      input.addEventListener('blur', update);
-      input.addEventListener('change', update);
+      if (input) {
+        input.addEventListener('input', update);
+        input.addEventListener('focus', update);
+        input.addEventListener('blur', update);
+        input.addEventListener('change', update);
+      }
+      field.querySelectorAll('.proker-radio-group input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', update);
+      });
     });
   }
 

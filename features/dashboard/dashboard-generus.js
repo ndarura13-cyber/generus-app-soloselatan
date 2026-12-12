@@ -3085,8 +3085,8 @@ export function renderSiswaFormModal(existingData = null) {
         <p class="p-field__helper">Nama lengkap sesuai akta / dokumen identitas</p>
       </div>
 
-      <!-- Tempat & Tgl Lahir + Usia Manual Toggle -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <!-- Tempat & Tgl Lahir + Usia Manual Toggle (same row on desktop, stacked on mobile) -->
+      <div class="p-field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <div class="p-field">
           <div class="p-field__box">
             <label class="p-field__float-label" for="sTempatLahir">Tempat Lahir</label>
@@ -3094,35 +3094,27 @@ export function renderSiswaFormModal(existingData = null) {
           </div>
         </div>
         <div class="p-field">
-          <div class="p-field__box" style="display:flex;align-items:center;gap:8px;">
+          <div class="p-field__box" style="display:flex;align-items:center;gap:6px;">
             <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">calendar_today</span>
             <label class="p-field__float-label" for="sTglLahir">Tanggal Lahir</label>
-            <input type="date" id="sTglLahir" class="p-field__input" value="${existingData ? (existingData.tanggal_lahir || '') : ''}" required style="flex:1;" />
-            <!-- Custom Checkbox (ui-checkbox style) -->
-            <label class="p-field__checkbox-wrap" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin-left:auto;white-space:nowrap;" title="Isi usia manual">
-              <input type="checkbox" id="usiaManualToggle" class="ui-checkbox" ${existingData && existingData.usia_manual ? 'checked' : ''} style="width:20px;height:20px;flex-shrink:0;" />
-              <span style="font-size:11px;color:var(--c-on-surface-variant);font-weight:500;">Isi manual</span>
+            <input type="date" id="sTglLahir" class="p-field__input" value="${existingData ? (existingData.tanggal_lahir || '') : ''}" required style="flex:1;min-width:0;" />
+            <!-- Custom Checkbox inline -->
+            <label class="p-field__checkbox-wrap" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;margin-left:auto;white-space:nowrap;flex-shrink:0;" title="Isi usia manual">
+              <input type="checkbox" id="usiaManualToggle" class="ui-checkbox" ${existingData && existingData.usia_manual ? 'checked' : ''} />
+              <span style="font-size:11px;color:var(--c-on-surface-variant);font-weight:500;">Manual</span>
             </label>
           </div>
           <p class="p-field__helper">Digunakan untuk perhitungan usia otomatis</p>
         </div>
       </div>
 
-      <!-- Usia Manual Input (conditionally shown) -->
+      <!-- Usia Manual Input (inline with date picker when checked) -->
       <div class="p-field" id="usiaManualField" style="${existingData && existingData.usia_manual ? '' : 'display:none;'}">
         <div class="p-field__box">
-          <label class="p-field__float-label" for="sUsiaManual">Usia Manual</label>
+          <label class="p-field__float-label" for="sUsiaManual">Usia (tahun)</label>
           <input type="number" id="sUsiaManual" class="p-field__input" value="${existingData && existingData.usia_manual ? existingData.usia_manual : ''}" placeholder=" " min="0" max="150" />
         </div>
-        <p class="p-field__helper">Isi usia dalam tahun (otomatis dinonaktifkan jika checkbox tidak dicentang)</p>
-      </div>
-
-      <!-- Usia Auto Display (shown when manual is OFF) -->
-      <div class="p-field" id="usiaAutoDisplay" style="${existingData && existingData.usia_manual ? 'display:none;' : ''}">
-        <div class="p-field__box" style="background:var(--surface-2);border-color:var(--c-outline-variant);">
-          <span class="p-field__prefix material-symbols-outlined" aria-hidden="true" style="color:var(--c-primary);">auto_awesome</span>
-          <span style="color:var(--c-on-surface-variant);font-size:13px;">Usia dihitung otomatis dari Tanggal Lahir</span>
-        </div>
+        <p class="p-field__helper">Isi usia dalam tahun</p>
       </div>
 
       <!-- Wilayah: Multi-Level Dropdown (Desa -> Kelompok) -->
@@ -3255,15 +3247,12 @@ export function renderSiswaFormModal(existingData = null) {
   function initModalFloatingLabels() {
     modalBody.querySelectorAll('.p-field').forEach(field => {
       const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
-      if (!input) return;
       
       function update() {
-        const hasValue = input.tagName === 'SELECT' 
-          ? input.value !== '' 
-          : input.value !== '';
-        const isFocused = document.activeElement === input;
+        const hasInputValue = input ? (input.tagName === 'SELECT' ? input.value !== '' : input.value !== '') : false;
+        const isFocused = input ? document.activeElement === input : false;
         
-        if (hasValue || isFocused) {
+        if (hasInputValue || isFocused) {
           field.classList.add('p-field--floating');
         } else {
           field.classList.remove('p-field--floating');
@@ -3271,10 +3260,12 @@ export function renderSiswaFormModal(existingData = null) {
       }
       
       update();
-      input.addEventListener('input', update);
-      input.addEventListener('focus', update);
-      input.addEventListener('blur', update);
-      input.addEventListener('change', update);
+      if (input) {
+        input.addEventListener('input', update);
+        input.addEventListener('focus', update);
+        input.addEventListener('blur', update);
+        input.addEventListener('change', update);
+      }
     });
   }
 
@@ -3305,25 +3296,17 @@ export function renderSiswaFormModal(existingData = null) {
   const tglInput = document.getElementById('sTglLahir');
   const usiaManualToggle = document.getElementById('usiaManualToggle');
   const usiaManualField = document.getElementById('usiaManualField');
-  const usiaAutoDisplay = document.getElementById('usiaAutoDisplay');
   const sUsiaManual = document.getElementById('sUsiaManual');
 
   function updateUsiaDisplay() {
     const isManual = usiaManualToggle.checked;
     if (isManual) {
-      usiaAutoDisplay.style.display = 'none';
       usiaManualField.style.display = 'block';
       sUsiaManual.required = true;
     } else {
       usiaManualField.style.display = 'none';
-      usiaAutoDisplay.style.display = 'block';
       sUsiaManual.required = false;
       sUsiaManual.value = '';
-      if (tglInput.value) {
-        usiaAutoDisplay.querySelector('.p-field__box span:last-child').textContent = calculateUmur(tglInput.value) + ' tahun';
-      } else {
-        usiaAutoDisplay.querySelector('.p-field__box span:last-child').textContent = 'Usia dihitung otomatis dari Tanggal Lahir';
-      }
     }
   }
 

@@ -789,17 +789,34 @@
     /* Floating label: when input has value OR is focused (CSS fallback) */
     .p-field:has(.p-field__input:not(:placeholder-shown)) .p-field__float-label,
     .p-field:has(.p-field__input:focus) .p-field__float-label,
-    .p-field:has(.p-field__textarea:not(:placeholder-shown)) .p-field__float-label,
-    .p-field:has(.p-field__textarea:focus) .p-field__float-label,
     .p-field:has(.p-field__select:not([value=""])) .p-field__float-label,
     .p-field:has(.p-field__select:focus) .p-field__float-label {
-      transform: translateY(-40px) scale(0.75);
+      transform: translateY(-34px) scale(0.75);
+      transform-origin: left center;
+    }
+
+    /* Textarea needs label higher because textarea has more height */
+    .p-field:has(.p-field__textarea:not(:placeholder-shown)) .p-field__float-label,
+    .p-field:has(.p-field__textarea:focus) .p-field__float-label {
+      transform: translateY(-52px) scale(0.75);
+      transform-origin: left center;
+    }
+
+    /* Radio group inside p-field: float label only when checked or focused */
+    .p-field:has(.proker-radio-group input:checked) .p-field__float-label,
+    .p-field:has(.proker-radio-group:focus-within) .p-field__float-label {
+      transform: translateY(-52px) scale(0.75);
       transform-origin: left center;
     }
 
     /* Floating label via JS class (more reliable) */
     .p-field--floating .p-field__float-label {
-      transform: translateY(-40px) scale(0.75);
+      transform: translateY(-34px) scale(0.75);
+      transform-origin: left center;
+    }
+    .p-field--floating:has(.p-field__textarea) .p-field__float-label,
+    .p-field--floating:has(.proker-radio-group) .p-field__float-label {
+      transform: translateY(-52px) scale(0.75);
       transform-origin: left center;
     }
     .p-field--floating:not(:focus-within) .p-field__float-label {
