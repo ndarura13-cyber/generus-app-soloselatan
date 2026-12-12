@@ -81,6 +81,8 @@
       gap: 4px;
       width: 100%;
       position: relative;
+      /* Definite spacer: floating label sits on top border, needs room above box */
+      padding-top: 16px;
     }
 
     .p-field__box {
@@ -199,7 +201,7 @@
       background: var(--c-surface-container);
       padding: 0 4px;
       pointer-events: none;
-      transition: transform var(--field-trans), color var(--field-trans);
+      transition: transform var(--field-trans), top var(--field-trans), color var(--field-trans);
       white-space: nowrap;
       z-index: 1;
       text-transform: uppercase;
@@ -226,20 +228,18 @@
     .p-field:focus-within .p-field__prefix,
     .p-field:focus-within .p-field__suffix { color: var(--c-primary); }
 
-    /* Floating label: when input has value OR is focused (CSS fallback) */
+    /* Floating label: anchor to top border (top:0) instead of px offset from center.
+       Excursion above box is fixed at half label height, so padding-top on .p-field
+       gives definite clearance and label never reaches field above. */
     .p-field:has(.p-field__input:not(:placeholder-shown)) .p-field__float-label,
     .p-field:has(.p-field__input:focus) .p-field__float-label,
     .p-field:has(.p-field__textarea:not(:placeholder-shown)) .p-field__float-label,
     .p-field:has(.p-field__textarea:focus) .p-field__float-label,
     .p-field:has(.p-field__select:not([value=""])) .p-field__float-label,
-    .p-field:has(.p-field__select:focus) .p-field__float-label {
-      transform: translateY(-30px) scale(0.75);
-      transform-origin: left center;
-    }
-
-    /* Floating label via JS class (more reliable) */
+    .p-field:has(.p-field__select:focus) .p-field__float-label,
     .p-field--floating .p-field__float-label {
-      transform: translateY(-30px) scale(0.75);
+      top: 0;
+      transform: translateY(-50%) scale(0.75);
       transform-origin: left center;
     }
     .p-field--floating:not(:focus-within) .p-field__float-label {

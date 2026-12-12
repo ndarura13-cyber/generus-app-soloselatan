@@ -3073,7 +3073,7 @@ export function renderSiswaFormModal(existingData = null) {
     : '<option value="">-- Pilih Kategori Jenjang Terlebih Dahulu --</option>';
 
   const formHtml = `
-    <form id="formSiswa" style="display:flex;flex-direction:column;gap:8px;font-size:13px;max-height:70vh;overflow-y:auto;padding-right:4px;">
+    <form id="formSiswa" style="display:flex;flex-direction:column;gap:8px;font-size:13px;width:100%;">
 
       <!-- Nama Lengkap -->
       <div class="p-field">
@@ -3085,10 +3085,11 @@ export function renderSiswaFormModal(existingData = null) {
         <p class="p-field__helper">Nama lengkap sesuai akta / dokumen identitas</p>
       </div>
 
-      <!-- Tempat & Tgl Lahir + Usia Manual Toggle (same row on desktop, stacked on mobile) -->
-      <div class="p-field" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <!-- Baris 2: Tempat Lahir | Tanggal Lahir (+checkbox Manual) | Usia Manual (selalu terlihat, muted bila checkbox mati) -->
+      <div class="generus-birth-row">
         <div class="p-field">
           <div class="p-field__box">
+            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">location_on</span>
             <label class="p-field__float-label" for="sTempatLahir">Tempat Lahir</label>
             <input type="text" id="sTempatLahir" class="p-field__input" value="${existingData ? (existingData.tempat_lahir || '') : ''}" placeholder=" " />
           </div>
@@ -3098,23 +3099,19 @@ export function renderSiswaFormModal(existingData = null) {
             <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">calendar_today</span>
             <label class="p-field__float-label" for="sTglLahir">Tanggal Lahir</label>
             <input type="date" id="sTglLahir" class="p-field__input" value="${existingData ? (existingData.tanggal_lahir || '') : ''}" required style="flex:1;min-width:0;" />
-            <!-- Custom Checkbox inline -->
             <label class="p-field__checkbox-wrap" style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;margin-left:auto;white-space:nowrap;flex-shrink:0;" title="Isi usia manual">
               <input type="checkbox" id="usiaManualToggle" class="ui-checkbox" ${existingData && existingData.usia_manual ? 'checked' : ''} />
-              <span style="font-size:11px;color:var(--c-on-surface-variant);font-weight:500;">Manual</span>
+              <span class="p-field__checkbox-text" style="font-size:11px;color:var(--c-on-surface-variant);font-weight:500;">Manual</span>
             </label>
           </div>
-          <p class="p-field__helper">Digunakan untuk perhitungan usia otomatis</p>
+          <p class="p-field__helper">Perhitungan usia otomatis</p>
         </div>
-      </div>
-
-      <!-- Usia Manual Input (inline with date picker when checked) -->
-      <div class="p-field" id="usiaManualField" style="${existingData && existingData.usia_manual ? '' : 'display:none;'}">
-        <div class="p-field__box">
-          <label class="p-field__float-label" for="sUsiaManual">Usia (tahun)</label>
-          <input type="number" id="sUsiaManual" class="p-field__input" value="${existingData && existingData.usia_manual ? existingData.usia_manual : ''}" placeholder=" " min="0" max="150" />
+        <div class="p-field" id="usiaManualField" ${existingData && existingData.usia_manual ? '' : 'data-disabled="true"'}>
+          <div class="p-field__box">
+            <label class="p-field__float-label" for="sUsiaManual">Usia Manual</label>
+            <input type="number" id="sUsiaManual" class="p-field__input" value="${existingData && existingData.usia_manual ? existingData.usia_manual : ''}" placeholder=" " min="0" max="150" ${existingData && existingData.usia_manual ? '' : 'disabled'} />
+          </div>
         </div>
-        <p class="p-field__helper">Isi usia dalam tahun</p>
       </div>
 
       <!-- Wilayah: Multi-Level Dropdown (Desa -> Kelompok) -->
@@ -3188,7 +3185,6 @@ export function renderSiswaFormModal(existingData = null) {
             <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">phone</span>
             <label class="p-field__float-label" for="sNoHp">Nomor HP / WA</label>
             <input type="tel" id="sNoHp" class="p-field__input" value="${existingData ? (existingData.no_hp || '') : ''}" placeholder=" " />
-            <span class="p-field__suffix">08xx</span>
           </div>
           <p class="p-field__helper">Nomor WhatsApp aktif untuk koordinasi</p>
         </div>
@@ -3241,7 +3237,7 @@ export function renderSiswaFormModal(existingData = null) {
     </form>
   `;
 
-  openModal(title, isEdit ? 'edit_note' : 'person_add', formHtml, 'default');
+  openModal(title, isEdit ? 'edit_note' : 'person_add', formHtml, 'large');
 
   // Floating label handler for modal content
   function initModalFloatingLabels() {
@@ -3292,7 +3288,7 @@ export function renderSiswaFormModal(existingData = null) {
     sKelasEl.innerHTML = getKelasOptionsForJenjang(selectedKat);
   });
 
-  // Toggle usia manual/auto
+  // Toggle usia manual: field sits beside Tanggal Lahir, muted+disabled when off, enabled when on
   const tglInput = document.getElementById('sTglLahir');
   const usiaManualToggle = document.getElementById('usiaManualToggle');
   const usiaManualField = document.getElementById('usiaManualField');
@@ -3300,18 +3296,17 @@ export function renderSiswaFormModal(existingData = null) {
 
   function updateUsiaDisplay() {
     const isManual = usiaManualToggle.checked;
+    sUsiaManual.disabled = !isManual;
+    sUsiaManual.required = isManual;
     if (isManual) {
-      usiaManualField.style.display = 'block';
-      sUsiaManual.required = true;
+      usiaManualField.removeAttribute('data-disabled');
     } else {
-      usiaManualField.style.display = 'none';
-      sUsiaManual.required = false;
+      usiaManualField.setAttribute('data-disabled', 'true');
       sUsiaManual.value = '';
     }
   }
 
   usiaManualToggle.addEventListener('change', updateUsiaDisplay);
-  tglInput.addEventListener('change', updateUsiaDisplay);
   updateUsiaDisplay();
 
   document.querySelector('.btn-cancel-siswa')?.addEventListener('click', () => {

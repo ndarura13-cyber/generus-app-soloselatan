@@ -635,6 +635,8 @@
       gap: 4px;
       width: 100%;
       position: relative;
+      /* Definite spacer: floating label sits on top border, needs room above box */
+      padding-top: 16px;
     }
 
     .p-field__box {
@@ -645,6 +647,7 @@
       border-radius: var(--field-radius);
       border: 1.5px solid var(--c-outline-variant);
       background: var(--c-surface-container);
+      overflow: visible;
       transition: border-color var(--field-trans), border-width var(--field-trans), box-shadow var(--field-trans), background var(--field-trans);
     }
 
@@ -753,7 +756,7 @@
       background: var(--c-surface-container);
       padding: 0 6px;
       pointer-events: none;
-      transition: transform var(--field-trans), color var(--field-trans);
+      transition: transform var(--field-trans), top var(--field-trans), color var(--field-trans);
       white-space: nowrap;
       z-index: 2;
       text-transform: uppercase;
@@ -786,37 +789,20 @@
     .p-field:focus-within .p-field__prefix,
     .p-field:focus-within .p-field__suffix { color: var(--c-primary); }
 
-    /* Floating label: when input has value OR is focused (CSS fallback) */
+    /* Floating label: anchor to top border (top:0) instead of px offset from center.
+       Excursion above box is fixed at half label height, so padding-top on .p-field
+       gives definite clearance and label never reaches field above. */
     .p-field:has(.p-field__input:not(:placeholder-shown)) .p-field__float-label,
     .p-field:has(.p-field__input:focus) .p-field__float-label,
     .p-field:has(.p-field__select:not([value=""])) .p-field__float-label,
-    .p-field:has(.p-field__select:focus) .p-field__float-label {
-      transform: translateY(-34px) scale(0.75);
-      transform-origin: left center;
-    }
-
-    /* Textarea needs label higher because textarea has more height */
+    .p-field:has(.p-field__select:focus) .p-field__float-label,
     .p-field:has(.p-field__textarea:not(:placeholder-shown)) .p-field__float-label,
-    .p-field:has(.p-field__textarea:focus) .p-field__float-label {
-      transform: translateY(-52px) scale(0.75);
-      transform-origin: left center;
-    }
-
-    /* Radio group inside p-field: float label only when checked or focused */
+    .p-field:has(.p-field__textarea:focus) .p-field__float-label,
     .p-field:has(.proker-radio-group input:checked) .p-field__float-label,
-    .p-field:has(.proker-radio-group:focus-within) .p-field__float-label {
-      transform: translateY(-52px) scale(0.75);
-      transform-origin: left center;
-    }
-
-    /* Floating label via JS class (more reliable) */
+    .p-field:has(.proker-radio-group:focus-within) .p-field__float-label,
     .p-field--floating .p-field__float-label {
-      transform: translateY(-34px) scale(0.75);
-      transform-origin: left center;
-    }
-    .p-field--floating:has(.p-field__textarea) .p-field__float-label,
-    .p-field--floating:has(.proker-radio-group) .p-field__float-label {
-      transform: translateY(-52px) scale(0.75);
+      top: 0;
+      transform: translateY(-50%) scale(0.75);
       transform-origin: left center;
     }
     .p-field--floating:not(:focus-within) .p-field__float-label {
@@ -865,6 +851,26 @@
     .p-field__input:focus-visible,
     .p-field__select:focus-visible,
     .p-field__textarea:focus-visible { outline: none; }
+
+    /* Label must not sit under prefix icon: shift right past icon (icon 20px + padding 12px x2) */
+    .p-field__box:has(> .p-field__prefix) > .p-field__float-label {
+      left: calc(var(--field-pad-x) + 44px);
+    }
+
+    /* Generus form: birth row = Tempat Lahir | Tanggal Lahir | Usia Manual, always 3 across */
+    .generus-birth-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 0.85fr);
+      gap: 8px;
+      width: 100%;
+    }
+    .generus-birth-row > * { min-width: 0; }
+    @media (max-width: 640px) {
+      .generus-birth-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr); }
+      .generus-birth-row .p-field__prefix { display: none; }
+      .generus-birth-row .p-field__checkbox-text { display: none; }
+      .generus-birth-row .p-field__box:has(> .p-field__prefix) > .p-field__float-label { left: var(--field-pad-x); }
+    }
 
     /* Radio group for Proker Kategori Switcher - Material UI Style (ref: radio.html) */
     .proker-radio-group {
