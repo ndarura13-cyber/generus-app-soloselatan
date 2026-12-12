@@ -64,7 +64,7 @@ export function renderSupabaseModal(onDataSynced = null) {
           <div class="p-field__box">
             <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">web</span>
             <label class="p-field__float-label" for="sbProjectUrl">Project URL Supabase</label>
-            <input type="url" id="sbProjectUrl" class="p-field__input" value="${cfg.url || ''}" required />
+            <input type="url" id="sbProjectUrl" class="p-field__input" value="${cfg.url || ''}" required placeholder=" " />
           </div>
           <p class="p-field__helper">Ditemukan di dashboard Supabase: Project Settings &gt; API &gt; Project URL</p>
         </div>
@@ -73,7 +73,7 @@ export function renderSupabaseModal(onDataSynced = null) {
           <div class="p-field__box">
             <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">vpn_key</span>
             <label class="p-field__float-label" for="sbAnonKey">Project API Anon Key (Public Key)</label>
-            <textarea id="sbAnonKey" class="p-field__textarea" rows="3" required>${cfg.anonKey || ''}</textarea>
+            <textarea id="sbAnonKey" class="p-field__textarea" rows="3" required placeholder=" ">${cfg.anonKey || ''}</textarea>
           </div>
           <p class="p-field__helper">Ditemukan di dashboard Supabase: Project Settings &gt; API &gt; Project API Keys (anon public)</p>
         </div>

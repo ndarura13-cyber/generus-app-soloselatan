@@ -262,7 +262,7 @@ export function renderSelfProfileModal() {
           <div class="p-field__box">
             <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">person</span>
             <label class="p-field__float-label" for="profNama">Nama Lengkap</label>
-            <input type="text" id="profNama" class="p-field__input" value="${currentUser.nama}" required />
+            <input type="text" id="profNama" class="p-field__input" value="${currentUser.nama}" required placeholder=" " />
           </div>
         </div>
 
@@ -271,7 +271,7 @@ export function renderSelfProfileModal() {
             <div class="p-field__box">
               <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">mail</span>
               <label class="p-field__float-label" for="profEmail">Email Akun</label>
-              <input type="email" id="profEmail" class="p-field__input" value="${currentUser.email}" required />
+              <input type="email" id="profEmail" class="p-field__input" value="${currentUser.email}" required placeholder=" " />
             </div>
           </div>
           <div class="p-field">

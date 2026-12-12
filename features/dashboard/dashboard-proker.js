@@ -3184,7 +3184,7 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
         <div class="p-field__box">
           <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">event_note</span>
           <label class="p-field__float-label" for="prokerInputKegiatan">Nama / Judul Kegiatan</label>
-          <input type="text" id="prokerInputKegiatan" class="p-field__input" value="${isEdit ? p.kegiatan : ''}" required />
+          <input type="text" id="prokerInputKegiatan" class="p-field__input" value="${isEdit ? p.kegiatan : ''}" required placeholder=" " />
         </div>
         <p class="p-field__helper">Judul singkat dan jelas kegiatan</p>
       </div>
@@ -3192,8 +3192,9 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       <!-- 3. Waktu Pelaksanaan -->
       <div class="p-field">
         <div class="p-field__box">
+          <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">schedule</span>
           <label class="p-field__float-label" for="prokerInputWaktu">Waktu Pelaksanaan</label>
-          <input type="text" id="prokerInputWaktu" class="p-field__input" value="${isEdit ? p.waktu : ''}" required />
+          <input type="text" id="prokerInputWaktu" class="p-field__input" value="${isEdit ? p.waktu : ''}" required placeholder=" " />
         </div>
         <p class="p-field__helper">Format teks bebas, otomatis terdeteksi tahun</p>
       </div>
@@ -3220,14 +3221,14 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
           <div class="p-field__box">
             <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">location_on</span>
             <label class="p-field__float-label" for="prokerInputTempat">Tempat Pelaksanaan</label>
-            <input type="text" id="prokerInputTempat" class="p-field__input" value="${isEdit ? p.tempat : ''}" required />
+            <input type="text" id="prokerInputTempat" class="p-field__input" value="${isEdit ? p.tempat : ''}" required placeholder=" " />
           </div>
         </div>
         <div class="p-field">
           <div class="p-field__box">
             <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">people</span>
             <label class="p-field__float-label" for="prokerInputSasaran">Sasaran / Peserta</label>
-            <input type="text" id="prokerInputSasaran" class="p-field__input" value="${isEdit ? p.sasaran : ''}" required />
+            <input type="text" id="prokerInputSasaran" class="p-field__input" value="${isEdit ? p.sasaran : ''}" required placeholder=" " />
           </div>
         </div>
       </div>

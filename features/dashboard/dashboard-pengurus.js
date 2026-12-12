@@ -1084,7 +1084,7 @@ export function renderEditPengurusModal(pengurusId, returnFilter = 'all', source
         <div class="p-field__box">
           <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">person</span>
           <label class="p-field__float-label" for="editNama">Nama Lengkap</label>
-          <input type="text" id="editNama" class="p-field__input" value="${p.nama}" required />
+          <input type="text" id="editNama" class="p-field__input" value="${p.nama}" required placeholder=" " />
         </div>
       </div>
 
@@ -1093,7 +1093,7 @@ export function renderEditPengurusModal(pengurusId, returnFilter = 'all', source
           <div class="p-field__box">
             <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">mail</span>
             <label class="p-field__float-label" for="editEmail">Email Akun</label>
-            <input type="email" id="editEmail" class="p-field__input" value="${p.email}" required />
+            <input type="email" id="editEmail" class="p-field__input" value="${p.email}" required placeholder=" " />
           </div>
         </div>
         <div class="p-field">
