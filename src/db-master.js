@@ -1217,6 +1217,11 @@ export function updateProker(id, updateData) {
     targetWilayah: updateData.targetWilayah || list[idx].targetWilayah,
     penanggungJawab: updateData.penanggungJawab || list[idx].penanggungJawab,
     tahun: updateData.tahun !== undefined && updateData.tahun !== '' ? String(updateData.tahun) : (list[idx].tahun || getProkerYear({ waktu: updateData.waktu || list[idx].waktu })),
+    // Tahun kini/ Depan → cabut pengecualian arsip; tahun lampau → pertahankan
+    archiveExempt: (() => {
+      const y = parseInt(updateData.tahun !== undefined && updateData.tahun !== '' ? updateData.tahun : (list[idx].tahun || getProkerYear({ waktu: updateData.waktu || list[idx].waktu })), 10);
+      return y && y < new Date().getFullYear() ? Boolean(list[idx].archiveExempt) : false;
+    })(),
     semester: updateData.semester ? parseInt(updateData.semester) : list[idx].semester,
     realisasiStatus: updateData.realisasiStatus !== undefined ? updateData.realisasiStatus : (list[idx].realisasiStatus || 'belum_terlaksana'),
     deskripsiRealisasi: updateData.deskripsiRealisasi !== undefined ? updateData.deskripsiRealisasi : (list[idx].deskripsiRealisasi || ''),
@@ -1272,7 +1277,8 @@ export function archiveProker(id) {
   list[idx] = {
     ...list[idx],
     is_archived: true,
-    archived_at: new Date().toISOString()
+    archived_at: new Date().toISOString(),
+    archiveExempt: false
   };
 
   saveProkerList(list);
@@ -1292,7 +1298,9 @@ export function restoreProker(id) {
   list[idx] = {
     ...list[idx],
     is_archived: false,
-    archived_at: null
+    archived_at: null,
+    // Dikembalikan manual: jangan di-auto-arsip ulang oleh normalisasi tahun
+    archiveExempt: true
   };
 
   saveProkerList(list);
@@ -1328,8 +1336,15 @@ export function deleteProker(id) {
   return { success: true, message: `Program kerja "${item.kegiatan}" berhasil dihapus.` };
 }
 
-export function getProkerStats(filterKategori = 'ALL') {
-  const list = getProkerList();
+export function getProkerStats(filterKategori = 'ALL', options = {}) {
+  const { tahun = 'all', includeArchived = true } = options || {};
+  let list = getProkerList();
+  if (tahun !== 'all') {
+    list = list.filter(p => getProkerYear(p) === String(tahun));
+  }
+  if (!includeArchived) {
+    list = list.filter(p => !p.is_archived);
+  }
   
   const ppgList = list.filter(p => (p.kategori || 'PPG') === 'PPG');
   const kmmList = list.filter(p => p.kategori === 'KMM');
@@ -2357,8 +2372,18 @@ export async function syncProkerFromSupabase() {
     const res = await fetchProkerFromSupabase();
     const remoteList = Array.isArray(res) ? res : (res && Array.isArray(res.data) ? res.data : null);
     if (remoteList && remoteList.length > 0) {
-      const normalized = normalizeProkerByYear(remoteList).list;
+      const { list: normalized, changed } = normalizeProkerByYear(remoteList);
       saveProkerList(normalized);
+      if (changed) {
+        // Push balik item ternormalisasi (auto-done/arsip) agar server tidak stale
+        const beforeById = new Map(remoteList.map(p => [p.id, p]));
+        normalized.forEach(p => {
+          const before = beforeById.get(p.id);
+          if (before && (before.status !== p.status || Boolean(before.is_archived) !== Boolean(p.is_archived))) {
+            upsertProkerToSupabase(p).catch(err => console.warn("Supabase normalize pushback:", err));
+          }
+        });
+      }
       return normalized;
     }
   } catch (e) {

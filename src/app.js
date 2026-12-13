@@ -222,7 +222,7 @@ function renderProker() {
 
   updateFilterButtonsUI();
 
-  const allProker = getProkerList();
+  const allProker = getProkerList().filter(p => !p.is_archived);
   const routineList = allProker.filter(isProkerRoutine);
   const eventList = allProker.filter(p => !isProkerRoutine(p));
 

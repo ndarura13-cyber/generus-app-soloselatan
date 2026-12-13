@@ -58,6 +58,18 @@ let appHooks = {
 };
 
 let prokerShowArchived = false;
+// Tahun filter terakhir di modal — dipakai export CSV & print agar ikut tahun aktif
+let prokerActiveYearFilter = String(new Date().getFullYear());
+
+function prokerListForReport() {
+  const year = prokerActiveYearFilter;
+  const isPastYear = year !== 'all' && parseInt(year, 10) < new Date().getFullYear();
+  return getProkerList().filter(p => {
+    if (year !== 'all' && getProkerYear(p) !== String(year)) return false;
+    if (!isPastYear && p.is_archived) return false;
+    return true;
+  });
+}
 let prokerSelectedIds = new Set();
 
 export function setProkerHooks(hooks) {
@@ -108,8 +120,8 @@ export function setCurrentActiveKategori(cat) {
 
 export async function exportProkerCsv(kategori = currentActiveKategori) {
   const isKmm = (kategori || currentActiveKategori) === 'KMM';
-  const prokerList = getProkerList().filter(p => isKmm ? p.kategori === 'KMM' : (p.kategori || 'PPG') === 'PPG');
-  const stats = getProkerStats(isKmm ? 'KMM' : 'PPG');
+  const prokerList = prokerListForReport().filter(p => isKmm ? p.kategori === 'KMM' : (p.kategori || 'PPG') === 'PPG');
+  const stats = getProkerStats(isKmm ? 'KMM' : 'PPG', { tahun: prokerActiveYearFilter, includeArchived: parseInt(prokerActiveYearFilter, 10) < new Date().getFullYear() });
   let csvContent = "\uFEFF"; // UTF-8 BOM
 
   if (isKmm) {
@@ -117,7 +129,7 @@ export async function exportProkerCsv(kategori = currentActiveKategori) {
   } else {
     csvContent += "LAPORAN REALISASI & RAB TAHUNAN PROGRAM KERJA PPG SOLO SELATAN\n";
   }
-  csvContent += "NO;KEGIATAN;WAKTU;SASARAN/ PESERTA;TUJUAN KEGIATAN;RINCIAN BIAYA;EST. BIAYA;TEMPAT PELAKSANAAN;REALISASI PROKER;DESKRIPSI REALISASI PROKER;REALISASI PENGGUNAAN DANA\n";
+  csvContent += `NO;KEGIATAN;WAKTU;TAHUN;SASARAN/ PESERTA;TUJUAN KEGIATAN;RINCIAN BIAYA;EST. BIAYA;TEMPAT PELAKSANAAN;REALISASI PROKER;DESKRIPSI REALISASI PROKER;REALISASI PENGGUNAAN DANA\n`;
 
   // Group by PIC or Sub-Bidang
   const grouped = prokerList.reduce((acc, curr) => {
@@ -146,7 +158,7 @@ export async function exportProkerCsv(kategori = currentActiveKategori) {
     let subtotalEst = 0;
     let subtotalReal = 0;
 
-    csvContent += `\n"${letter}.";"${pic.toUpperCase()}";;;;;;;;;\n`;
+    csvContent += `\n"${letter}.";"${pic.toUpperCase()}";;;;;;;;;;\n`;
 
     grouped[pic].forEach((p, idx) => {
       const no = p.no || (idx + 1);
@@ -164,20 +176,20 @@ export async function exportProkerCsv(kategori = currentActiveKategori) {
       subtotalEst += estBiaya;
       subtotalReal += realisasiBiaya;
 
-      csvContent += `${no};${kegiatan};${waktu};${sasaran};${tujuan};${rincianBiaya};${estBiaya};${tempat};${realisasiStatus};${deskripsiRealisasi};${realisasiBiaya}\n`;
+      csvContent += `${no};${kegiatan};${waktu};${getProkerYear(p)};${sasaran};${tujuan};${rincianBiaya};${estBiaya};${tempat};${realisasiStatus};${deskripsiRealisasi};${realisasiBiaya}\n`;
     });
 
-    csvContent += `;"SUB TOTAL ${pic.toUpperCase()}";;;;;${subtotalEst};;;;${subtotalReal}\n`;
+    csvContent += `;"SUB TOTAL ${pic.toUpperCase()}";;;;;;${subtotalEst};;;;${subtotalReal}\n`;
   });
 
   const totalLabel = isKmm ? "TOTAL KESELURUHAN BIDANG KMM" : "TOTAL KESELURUHAN (PPG KONSOLIDASI)";
-  csvContent += `\n;"${totalLabel}";;;;;${stats.totalAnggaran};;;;${stats.totalRealisasiDana}\n`;
+  csvContent += `\n;"${totalLabel}";;;;;;${stats.totalAnggaran};;;;${stats.totalRealisasiDana}\n`;
 
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.setAttribute('href', url);
-  const filePrefix = isKmm ? 'Laporan_RAB_LPJ_KMM_Solo_Selatan_2026_' : 'Laporan_Realisasi_RAB_PPG_Solo_Selatan_2026_';
+  const filePrefix = isKmm ? `Laporan_RAB_LPJ_KMM_Solo_Selatan_${prokerActiveYearFilter}_` : `Laporan_Realisasi_RAB_PPG_Solo_Selatan_${prokerActiveYearFilter}_`;
   link.setAttribute('download', `${filePrefix}${new Date().toISOString().slice(0, 10)}.csv`);
   document.body.appendChild(link);
   link.click();
@@ -251,7 +263,7 @@ export function generateKmmRekapanUmumTableHtml(kmmItems = []) {
           </tr>
           <tr style="background:#cfe2f3;color:#0b386b;">
             <td colspan="8" style="padding:7px 10px;border:1px solid #94a3b8;font-weight:900;font-size:12px;letter-spacing:0.5px;color:#0b386b;">
-              G. KEGIATAN MUDA MUDI (2026)
+              G. KEGIATAN MUDA MUDI (${prokerActiveYearFilter})
             </td>
           </tr>
         </thead>
@@ -370,10 +382,10 @@ function generatePrintRows(items, isKmm) {
 
 export async function printProkerTable(kategori = currentActiveKategori) {
   const isKmm = (kategori || currentActiveKategori) === 'KMM';
-  const allProker = getProkerList();
+  const allProker = prokerListForReport();
   const prokerList = allProker.filter(p => isKmm ? p.kategori === 'KMM' : (p.kategori || 'PPG') === 'PPG');
   const kmmList = allProker.filter(p => p.kategori === 'KMM');
-  const stats = getProkerStats(isKmm ? 'KMM' : 'PPG');
+  const stats = getProkerStats(isKmm ? 'KMM' : 'PPG', { tahun: prokerActiveYearFilter, includeArchived: parseInt(prokerActiveYearFilter, 10) < new Date().getFullYear() });
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
 
@@ -385,15 +397,15 @@ export async function printProkerTable(kategori = currentActiveKategori) {
     ? 'PROGRAM KERJA & LAPORAN REALISASI ANGGARAN BIDANG KEGIATAN MUDA-MUDI (KMM)'
     : 'PROGRAM KERJA & LAPORAN REALISASI ANGGARAN PPG SOLO SELATAN';
   const subtitleText = isKmm
-    ? '9 Sub-Bidang / Divisi Resmi KMM &bull; Tahun Anggaran 2026 &bull; Format Resmi LPJ'
-    : 'Bidang-Bidang Pengurus Daerah &bull; Tahun Anggaran 2026 &bull; Format Resmi LPJ';
+    ? `9 Sub-Bidang / Divisi Resmi KMM &bull; Tahun Anggaran ${prokerActiveYearFilter} &bull; Format Resmi LPJ`
+    : `Bidang-Bidang Pengurus Daerah &bull; Tahun Anggaran ${prokerActiveYearFilter} &bull; Format Resmi LPJ`;
   const totalLabel = isKmm ? 'TOTAL KESELURUHAN BIDANG KMM' : 'SUB TOTAL PROGRAM BIDANG PPG';
 
   printWindow.document.write(`
     <!DOCTYPE html>
     <html>
     <head>
-      <title>${titleText} 2026</title>
+      <title>${titleText} ${prokerActiveYearFilter}</title>
       <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; margin: 16px; color:#1e293b; }
         h2 { margin: 0 0 2px 0; color: #0b386b; font-size: 16px; font-weight: 800; }
@@ -470,7 +482,7 @@ export async function printProkerTable(kategori = currentActiveKategori) {
           BAGIAN II: REKAPAN UMUM BIDANG KEGIATAN MUDA-MUDI (KMM - 9 DIVISI)
         </h3>
         <p style="margin:2px 0 8px 0; font-size:11px; color:#64748b;">
-          Rekapan pagu alokasi anggaran 9 divisi KMM Daerah Solo Selatan tahun 2026 (Detail rincian lampiran program kerja terlampir pada dokumen pleno tersendiri).
+          Rekapan pagu alokasi anggaran 9 divisi KMM Daerah Solo Selatan tahun ${prokerActiveYearFilter} (Detail rincian lampiran program kerja terlampir pada dokumen pleno tersendiri).
         </p>
         ${rekapanUmumHtml}
 
@@ -488,10 +500,10 @@ export async function printProkerTable(kategori = currentActiveKategori) {
 }
 
 export async function printProkerBukuPlenoLengkap() {
-  const allProker = getProkerList();
+  const allProker = prokerListForReport();
   const ppgList = allProker.filter(p => (p.kategori || 'PPG') === 'PPG');
   const kmmList = allProker.filter(p => p.kategori === 'KMM');
-  const statsConsolidated = getProkerStats('ALL');
+  const statsConsolidated = getProkerStats('ALL', { tahun: prokerActiveYearFilter, includeArchived: parseInt(prokerActiveYearFilter, 10) < new Date().getFullYear() });
 
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
@@ -506,7 +518,7 @@ export async function printProkerBukuPlenoLengkap() {
     <!DOCTYPE html>
     <html>
     <head>
-      <title>Buku Pleno Lengkap Program Kerja & LPJ PPG Solo Selatan 2026</title>
+      <title>Buku Pleno Lengkap Program Kerja & LPJ PPG Solo Selatan ${prokerActiveYearFilter}</title>
       <style>
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; margin: 16px; color:#1e293b; }
         h2 { margin: 0 0 2px 0; color: #0b386b; font-size: 17px; font-weight: 900; }
@@ -525,7 +537,7 @@ export async function printProkerBukuPlenoLengkap() {
     </head>
     <body>
       <h2>BUKU PLENO GABUNGAN: PROGRAM KERJA &amp; LAPORAN REALISASI DANA (LPJ)</h2>
-      <p>PENGURUS DAERAH PPG SOLO SELATAN &amp; BIDANG KEGIATAN MUDA-MUDI (KMM) &bull; TAHUN ANGGARAN 2026 &bull; Dicetak: ${new Date().toLocaleDateString('id-ID', { dateStyle: 'full' })}</p>
+      <p>PENGURUS DAERAH PPG SOLO SELATAN &amp; BIDANG KEGIATAN MUDA-MUDI (KMM) &bull; TAHUN ANGGARAN ${prokerActiveYearFilter} &bull; Dicetak: ${new Date().toLocaleDateString('id-ID', { dateStyle: 'full' })}</p>
 
       <div class="summary-box">
         <div><strong>Total Program Se-Daerah:</strong> ${allProker.length} Program (${ppgList.length} PPG + ${kmmList.length} KMM)</div>
@@ -794,7 +806,7 @@ function buildProkerDrawerContentHtml(prefix, filterTahun, filterStatus, filterB
   `;
 }
 
-export async function renderProkerModal(filterBidang = 'all', filterStatus = 'all', searchQuery = '', activeTab = 'timeline', currentPage = 1, shouldSync = true, activeKategori = currentActiveKategori, filterTahun = 'all', showArchived = prokerShowArchived) {
+export async function renderProkerModal(filterBidang = 'all', filterStatus = 'all', searchQuery = '', activeTab = 'timeline', currentPage = 1, shouldSync = true, activeKategori = currentActiveKategori, filterTahun = String(new Date().getFullYear()), showArchived = prokerShowArchived) {
   // Update state kategori aktif
   currentActiveKategori = activeKategori === 'KMM' ? 'KMM' : 'PPG';
   const isKmmActive = currentActiveKategori === 'KMM';
@@ -813,21 +825,27 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
 
   const isSuper = Boolean(currentUser && (currentUser.isSuperadmin || currentUser.tingkatan === 'daerah'));
   let prokerList = getProkerList();
-  const stats = getProkerStats(currentActiveKategori);
 
-  const ppgCount = prokerList.filter(p => (p.kategori || 'PPG') === 'PPG').length;
-  const kmmCount = prokerList.filter(p => p.kategori === 'KMM').length;
+  // Tahun lampau: pemanggil (drawer apply) memaksa showArchived=true agar 2026 tetap bisa dilihat
+  const effectiveShowArchived = showArchived;
+  prokerActiveYearFilter = String(filterTahun);
+
+  const stats = getProkerStats(currentActiveKategori, { tahun: filterTahun, includeArchived: effectiveShowArchived });
+
+  const archivedCount = prokerList.filter(p => p.is_archived).length;
+  const ppgCount = prokerList.filter(p => (p.kategori || 'PPG') === 'PPG' && !p.is_archived).length;
+  const kmmCount = prokerList.filter(p => p.kategori === 'KMM' && !p.is_archived).length;
 
   // Sinkronkan state arsip ke variabel modul agar tombol global sinkron
   prokerShowArchived = showArchived;
 
+  // Daftar tahun dari SELURUH data (sebelum filter arsip)
+  const availableYears = getProkerAvailableYears(prokerList);
+
   // Filter arsip: default sembunyikan yang diarsipkan
-  if (!showArchived) {
+  if (!effectiveShowArchived) {
     prokerList = prokerList.filter(p => !p.is_archived);
   }
-
-  // Daftar tahun unik dari data + tahun berjalan & tahun depan (dinamis)
-  const availableYears = getProkerAvailableYears(prokerList);
 
   // Filter proker berdasarkan kategori aktif (PPG vs KMM)
   const categoryItems = prokerList.filter(p => isKmmActive ? p.kategori === 'KMM' : (p.kategori || 'PPG') === 'PPG');
@@ -1208,10 +1226,10 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
 
       <!-- GLOBAL ARCHIVE TOGGLE -->
       <div class="flex items-center gap-2 w-full xl:w-auto">
-        <button type="button" id="btnToggleProkerArchive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all ${prokerShowArchived ? 'bg-amber-100 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}">
-          <span class="material-symbols-outlined" style="font-size:16px;color:${prokerShowArchived ? '#ca8a04' : '#64748b'};">${prokerShowArchived ? 'unarchive' : 'archive'}</span>
-          <span class="text-xs font-bold">${prokerShowArchived ? 'Sembunyikan Arsip' : 'Tampilkan Arsip'}</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${prokerShowArchived ? 'bg-amber-200 text-amber-800' : 'bg-slate-200 text-slate-600'}" id="prokerArchiveCountBadge">${prokerList.filter(p => p.is_archived).length}</span>
+        <button type="button" id="btnToggleProkerArchive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all ${effectiveShowArchived ? 'bg-amber-100 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}">
+          <span class="material-symbols-outlined" style="font-size:16px;color:${effectiveShowArchived ? '#ca8a04' : '#64748b'};">${effectiveShowArchived ? 'unarchive' : 'archive'}</span>
+          <span class="text-xs font-bold">${effectiveShowArchived ? 'Sembunyikan Arsip' : 'Tampilkan Arsip'}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${effectiveShowArchived ? 'bg-amber-200 text-amber-800' : 'bg-slate-200 text-slate-600'}" id="prokerArchiveCountBadge">${archivedCount}</span>
         </button>
       </div>
 
@@ -1823,7 +1841,8 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
       if (fType === 'tahun') newTahun = 'all';
       if (fType === 'status') newStatus = 'all';
       if (fType === 'bidang') newBidang = 'all';
-      renderProkerModal(newBidang, newStatus, searchQuery, activeTab, 1, false, currentActiveKategori, newTahun);
+      const showArchArg = fType === 'tahun' ? false : prokerShowArchived;
+      renderProkerModal(newBidang, newStatus, searchQuery, activeTab, 1, false, currentActiveKategori, newTahun, showArchArg);
     });
   });
 
@@ -1881,7 +1900,8 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
   document.querySelectorAll('.btnApplyFilterProkerDrawer').forEach(btn => {
     btn.addEventListener('click', () => {
       toggleProkerFilterDrawer(false);
-      renderProkerModal(draftBidang, draftStatus, searchQuery, activeTab, 1, false, draftKategori, draftTahun);
+      const showArchArg = (draftTahun !== 'all' && parseInt(draftTahun, 10) < new Date().getFullYear()) ? true : prokerShowArchived;
+      renderProkerModal(draftBidang, draftStatus, searchQuery, activeTab, 1, false, draftKategori, draftTahun, showArchArg);
     });
   });
 
@@ -3118,8 +3138,9 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
 
   const initialPicOptions = getPicOptionsHtml(formKategori, p?.subBidang || p?.penanggungJawab || '');
 
-  // Field Tahun wajib: acuan status sadar-tahun & filter tahun
-  const formTahun = isEdit ? getProkerYear(p) : String(new Date().getFullYear());
+  // Field Tahun wajib: acuan status sadar-tahun & filter tahun.
+  // Tambah baru di bulan Desember → default tahun depan (persiapan tahun berikutnya)
+  const formTahun = isEdit ? getProkerYear(p) : String(new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0));
   const currentFormYear = new Date().getFullYear();
   const tahunOptions = Array.from({ length: 7 }, (_, i) => currentFormYear - 2 + i)
     .map(y => `<option value="${y}" ${String(y) === String(formTahun) ? 'selected' : ''}>${y}</option>`).join('');
@@ -3387,8 +3408,8 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
 
   if (!isEdit) {
     document.getElementById('btnDownloadFormatExcel')?.addEventListener('click', () => {
-      const csvHeader = 'KEGIATAN;WAKTU;SASARAN/PESERTA;TUJUAN KEGIATAN;RINCIAN BIAYA;EST. BIAYA (RP);TEMPAT PELAKSANAAN;PENANGGUNG JAWAB (PIC)\n';
-      const sampleRow = `"Rapat Tahunan";"Agustus ${new Date().getFullYear()}";"Pengurus";"Konsolidasi";"Konsumsi dll";150000;"Aula PPG";"Ketua"\n`;
+      const csvHeader = 'KEGIATAN;WAKTU;SASARAN/PESERTA;TUJUAN KEGIATAN;RINCIAN BIAYA;EST. BIAYA (RP);TEMPAT PELAKSANAAN;PENANGGUNG JAWAB (PIC);TAHUN\n';
+      const sampleRow = `"Rapat Tahunan";"Agustus ${new Date().getFullYear()}";"Pengurus";"Konsolidasi";"Konsumsi dll";150000;"Aula PPG";"Ketua";${new Date().getFullYear()}\n`;
       const blob = new Blob(['\uFEFF' + csvHeader + sampleRow], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -3425,7 +3446,7 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
               await addProker({
                 kegiatan: clean(cols[0]),
                 waktu: clean(cols[1]),
-                tahun: getProkerYear({ waktu: clean(cols[1]) }),
+                tahun: (/^20\d\d$/.test(clean(cols[8] || ''))) ? clean(cols[8]) : getProkerYear({ waktu: clean(cols[1]) }),
                 sasaran: clean(cols[2]),
                 tujuan: clean(cols[3]),
                 rincianBiaya: clean(cols[4]),
@@ -3575,7 +3596,7 @@ export function renderInlineProkerWidget() {
     }
   });
 
-  const allProker = getProkerList();
+  const allProker = getProkerList().filter(p => !p.is_archived);
   const routineList = allProker.filter(isProkerRoutine);
   const eventList = allProker.filter(p => !isProkerRoutine(p));
 

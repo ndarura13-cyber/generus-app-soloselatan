@@ -1078,6 +1078,9 @@ export async function fetchProkerFromSupabase() {
         deskripsiRealisasi: row.deskripsi_realisasi || '',
         realisasiBiaya: Number(row.realisasi_biaya) || 0,
         tglRealisasi: row.tgl_realisasi || null,
+        tahun: row.tahun !== null && row.tahun !== undefined ? String(row.tahun) : '',
+        is_archived: Boolean(row.is_archived),
+        archived_at: row.archived_at || null,
         desaId: row.desa_id,
         kelompokId: row.kelompok_id
       };
@@ -1125,7 +1128,10 @@ export async function upsertProkerToSupabase(proker) {
       realisasi_status: proker.realisasiStatus || (proker.status === 'done' ? 'terlaksana' : 'belum_terlaksana'),
       deskripsi_realisasi: proker.deskripsiRealisasi || null,
       realisasi_biaya: Number(proker.realisasiBiaya) || 0,
-      tgl_realisasi: proker.tglRealisasi || null
+      tgl_realisasi: proker.tglRealisasi || null,
+      tahun: parseInt(proker.tahun, 10) || null,
+      is_archived: Boolean(proker.is_archived),
+      archived_at: proker.archived_at || null
     };
 
     if (isUuid) record.id = proker.id;
@@ -1145,6 +1151,9 @@ export async function upsertProkerToSupabase(proker) {
       delete fallbackRecord.deskripsi_realisasi;
       delete fallbackRecord.realisasi_biaya;
       delete fallbackRecord.tgl_realisasi;
+      delete fallbackRecord.tahun;
+      delete fallbackRecord.is_archived;
+      delete fallbackRecord.archived_at;
       const res = await client.from("program_kerja").upsert(fallbackRecord).select().single();
       if (res.error) throw res.error;
       data = res.data;
