@@ -5,6 +5,13 @@
 'use strict';
 
 import { getProkerList, syncProkerFromSupabase } from './db-master.js';
+import {
+  isProkerRoutine,
+  isProkerMatchingMonth,
+  isProkerMatchingCurrentMonth,
+  getEffectiveProkerStatus,
+  getNextMonthPeriod
+} from './proker-status.js';
 
 /* ── 0. SPLASH LOADING SCREEN ─────────────────────────────── */
 (function setupLoadingScreen() {
@@ -175,46 +182,6 @@ function getStatusClass(status) {
   return 'planned';
 }
 
-function isProkerRoutine(item) {
-  if (!item) return false;
-  const waktu = String(item.waktu || item.waktuPelaksanaan || '').toLowerCase();
-  const kegiatan = String(item.kegiatan || item.judulProgram || '').toLowerCase();
-  const routinePatterns = [
-    'tiap bulan', 'setiap bulan', '1x / bulan', '1x/bulan', '1x /bln',
-    '1 bulan 1 kali', '1 bln 1 kali', 'per bulan', 'perbulan', 'bulanan',
-    'tiap kegiatan', 'setiap kegiatan', 'rutin', 'tiap minggu', 'setiap minggu'
-  ];
-  return routinePatterns.some(pattern => waktu.includes(pattern) || kegiatan.includes(pattern));
-}
-
-const DASH_MONTH_KEYWORDS = [
-  ['jan', 'januari'],
-  ['feb', 'februari'],
-  ['mar', 'maret', 'romadhon', 'ramadhan'],
-  ['apr', 'april', 'romadhon', 'ramadhan'],
-  ['mei', 'may'],
-  ['jun', 'juni'],
-  ['jul', 'juli'],
-  ['agu', 'agust', 'agustus'],
-  ['sep', 'sept', 'september'],
-  ['okt', 'oktober'],
-  ['nov', 'november'],
-  ['des', 'desember']
-];
-
-function isProkerMatchingMonth(item, monthIdx) {
-  if (!item) return false;
-  const waktu = String(item.waktu || item.waktuPelaksanaan || '').toLowerCase();
-  const keywords = DASH_MONTH_KEYWORDS[monthIdx] || [];
-  return keywords.some(kw => waktu.includes(kw));
-}
-
-function isProkerMatchingCurrentMonth(item, monthIdx, yearVal) {
-  if (!item) return false;
-  if (isProkerRoutine(item)) return true;
-  return isProkerMatchingMonth(item, monthIdx);
-}
-
 let currentProkerFilter = 'ongoing'; // Default filter: Berjalan (bulan ini)
 let currentProkerSegment = 'event'; // 'event' (Agenda Utama) atau 'routine' (Rutin Bulanan)
 let currentProkerPage = 1;
@@ -264,24 +231,14 @@ function renderProker() {
 
   const baseList = currentProkerSegment === 'routine' ? routineList : eventList;
 
-  // Otomatis aktifkan status Berjalan (bulan kalender saat ini) atau Akan Datang (1 bulan di depannya)
-  const nextMonthIdx = (currentMonthIdx + 1) % 12;
+  // Status efektif sadar-tahun (bulan depan ikut naik tahunnya saat Des → Jan)
+  const nextPeriod = getNextMonthPeriod(now);
 
   const enrichedList = baseList.map(item => {
-    const isDone = item.status === 'done' || item.status === 'selesai' || item.realisasiStatus === 'terlaksana';
-    const isMatchedMonth = isProkerMatchingCurrentMonth(item, currentMonthIdx, currentYearVal);
-    const isNextMonth = !isMatchedMonth && isProkerMatchingMonth(item, nextMonthIdx);
-    let effectiveStatus = item.status || 'planned';
-
-    if (isDone) {
-      effectiveStatus = 'done';
-    } else if (isMatchedMonth || item.status === 'ongoing' || item.status === 'berjalan' || item.status === 'sedang_berlangsung') {
-      effectiveStatus = 'ongoing';
-    } else if (isNextMonth || item.status === 'upcoming' || item.status === 'akan_datang') {
-      effectiveStatus = 'upcoming';
-    } else {
-      effectiveStatus = 'planned';
-    }
+    const effectiveStatus = getEffectiveProkerStatus(item, now);
+    const isDone = effectiveStatus === 'done';
+    const isMatchedMonth = !isDone && isProkerMatchingCurrentMonth(item, currentMonthIdx, currentYearVal);
+    const isNextMonth = !isDone && !isMatchedMonth && isProkerMatchingMonth(item, nextPeriod.monthIdx, nextPeriod.year);
 
     return {
       ...item,

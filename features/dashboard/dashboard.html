@@ -866,7 +866,9 @@
     }
     .generus-birth-row > * { min-width: 0; }
     @media (max-width: 640px) {
-      .generus-birth-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.8fr); }
+      /* Mobile: row 1 = Tempat Lahir full width, row 2 = Tanggal Lahir | Usia Manual */
+      .generus-birth-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .generus-birth-row > :first-child { grid-column: 1 / -1; }
       .generus-birth-row .p-field__prefix { display: none; }
       .generus-birth-row .p-field__checkbox-text { display: none; }
       .generus-birth-row .p-field__box:has(> .p-field__prefix) > .p-field__float-label { left: var(--field-pad-x); }
@@ -1774,7 +1776,7 @@
     class="md:hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 opacity-0 pointer-events-none transition-opacity duration-300">
   </div>
 
-  <script type="module" src="dashboard.js?v=10.4"></script>
+  <script type="module" src="dashboard.js?v=10.7"></script>
 </body>
 
 </html>

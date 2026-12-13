@@ -14,3 +14,8 @@ _pgbackup/
 _pginfo/
 pinegrow.json
 
+
+# Node JS
+node_modules/
+package-lock.json
+package.json

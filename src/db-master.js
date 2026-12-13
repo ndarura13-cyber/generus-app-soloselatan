@@ -29,6 +29,8 @@ import {
   getSupabase,
 } from "./supabase.js";
 
+import { normalizeProkerByYear, getEffectiveProkerStatus, getProkerYear } from "./proker-status.js";
+
 export { isSupabaseConfigured };
 
 export let MASTER_WILAYAH = {
@@ -1037,13 +1039,15 @@ export function getProkerList() {
   try {
     const raw = localStorage.getItem(PROKER_STORAGE_KEY);
     if (!raw) {
-      localStorage.setItem(PROKER_STORAGE_KEY, JSON.stringify(DEFAULT_PROKER_LIST));
-      return DEFAULT_PROKER_LIST;
+      const seeded = normalizeProkerByYear(DEFAULT_PROKER_LIST).list;
+      localStorage.setItem(PROKER_STORAGE_KEY, JSON.stringify(seeded));
+      return seeded;
     }
     let parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      localStorage.setItem(PROKER_STORAGE_KEY, JSON.stringify(DEFAULT_PROKER_LIST));
-      return DEFAULT_PROKER_LIST;
+      const seeded = normalizeProkerByYear(DEFAULT_PROKER_LIST).list;
+      localStorage.setItem(PROKER_STORAGE_KEY, JSON.stringify(seeded));
+      return seeded;
     }
 
     // Bersihkan mock dummy local proker KMM lama (hanya gunakan data nyata dari Supabase)
@@ -1086,6 +1090,15 @@ export function getProkerList() {
         isArchived = false;
         isChanged = true;
       }
+      // Isi field tahun dari teks waktu bila belum ada & tahunnya eksplisit
+      let tahun = item.tahun;
+      if (!tahun) {
+        const inferred = getProkerYear(item);
+        if (String(inferred) !== String(new Date().getFullYear()) || /\b20\d\d\b/.test(String(item.waktu || ''))) {
+          tahun = inferred;
+          isChanged = true;
+        }
+      }
 
       if (isChanged) hasMigration = true;
 
@@ -1093,6 +1106,7 @@ export function getProkerList() {
         ...item,
         kategori,
         subBidang: subBidang || '',
+        tahun: tahun || item.tahun || '',
         realisasiStatus,
         realisasiBiaya: Number(realisasiBiaya) || 0,
         deskripsiRealisasi,
@@ -1100,6 +1114,13 @@ export function getProkerList() {
         is_archived: isArchived
       };
     });
+
+    // Auto-selesai: proker periode lampau (bertahun eksplisit) yang belum selesai
+    const normalized = normalizeProkerByYear(parsed);
+    if (normalized.changed) {
+      parsed = normalized.list;
+      hasMigration = true;
+    }
 
     if (hasMigration) {
       localStorage.setItem(PROKER_STORAGE_KEY, JSON.stringify(parsed));
@@ -1135,7 +1156,8 @@ export function addProker(data) {
     subBidang,
     no: data.no ? parseInt(data.no) : nextNo,
     kegiatan: data.kegiatan || "Kegiatan Baru",
-    waktu: data.waktu || "Periode 2026",
+    waktu: data.waktu || `Periode ${data.tahun || new Date().getFullYear()}`,
+    tahun: data.tahun ? String(data.tahun) : getProkerYear({ waktu: data.waktu || '' }),
     sasaran: data.sasaran || "Semua Jenjang",
     tujuan: data.tujuan || "-",
     rincianBiaya: data.rincianBiaya || "-",
@@ -1194,6 +1216,7 @@ export function updateProker(id, updateData) {
     status: updateData.status || list[idx].status,
     targetWilayah: updateData.targetWilayah || list[idx].targetWilayah,
     penanggungJawab: updateData.penanggungJawab || list[idx].penanggungJawab,
+    tahun: updateData.tahun !== undefined && updateData.tahun !== '' ? String(updateData.tahun) : (list[idx].tahun || getProkerYear({ waktu: updateData.waktu || list[idx].waktu })),
     semester: updateData.semester ? parseInt(updateData.semester) : list[idx].semester,
     realisasiStatus: updateData.realisasiStatus !== undefined ? updateData.realisasiStatus : (list[idx].realisasiStatus || 'belum_terlaksana'),
     deskripsiRealisasi: updateData.deskripsiRealisasi !== undefined ? updateData.deskripsiRealisasi : (list[idx].deskripsiRealisasi || ''),
@@ -1340,10 +1363,11 @@ export function getProkerStats(filterKategori = 'ALL') {
   }
 
   const total = targetList.length;
-  const ongoing = targetList.filter(p => p.status === 'ongoing').length;
-  const done = targetList.filter(p => p.status === 'done').length;
-  const upcoming = targetList.filter(p => p.status === 'upcoming').length;
-  const planned = targetList.filter(p => p.status === 'planned').length;
+  const effOf = (p) => getEffectiveProkerStatus(p);
+  const ongoing = targetList.filter(p => effOf(p) === 'ongoing').length;
+  const done = targetList.filter(p => effOf(p) === 'done').length;
+  const upcoming = targetList.filter(p => effOf(p) === 'upcoming').length;
+  const planned = targetList.filter(p => effOf(p) === 'planned').length;
 
   const totalTerlaksana = targetList.filter(p => p.realisasiStatus === 'terlaksana').length;
   const totalBelumTerlaksana = targetList.filter(p => p.realisasiStatus === 'belum_terlaksana').length;
@@ -2333,8 +2357,9 @@ export async function syncProkerFromSupabase() {
     const res = await fetchProkerFromSupabase();
     const remoteList = Array.isArray(res) ? res : (res && Array.isArray(res.data) ? res.data : null);
     if (remoteList && remoteList.length > 0) {
-      saveProkerList(remoteList);
-      return remoteList;
+      const normalized = normalizeProkerByYear(remoteList).list;
+      saveProkerList(normalized);
+      return normalized;
     }
   } catch (e) {
     console.warn("syncProkerFromSupabase error:", e);

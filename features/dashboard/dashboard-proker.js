@@ -18,6 +18,27 @@ import {
 } from '../../src/db-master.js';
 
 import {
+  isProkerRoutine,
+  isProkerMatchingMonth,
+  isProkerMatchingCurrentMonth,
+  getProkerYear,
+  getEffectiveProkerStatus,
+  getNextMonthPeriod,
+  getProkerAvailableYears
+} from '../../src/proker-status.js';
+
+// API lama tetap diekspor (implementasi kini di src/proker-status.js)
+export {
+  isProkerRoutine,
+  isProkerMatchingMonth,
+  isProkerMatchingCurrentMonth,
+  getProkerYear,
+  getEffectiveProkerStatus,
+  getNextMonthPeriod,
+  getProkerAvailableYears
+};
+
+import {
   currentUser,
   openModal,
   closeModal,
@@ -647,19 +668,6 @@ export function formatDateRange(startDateStr, endDateStr) {
 
 let prokerModalPageSize = 10;
 
-export function getProkerYear(p) {
-  if (p.tahun) return String(p.tahun);
-  if (p.waktu) {
-    const m = String(p.waktu).match(/\b(20\d\d)\b/);
-    if (m) return m[1];
-  }
-  if (p.tglRealisasi) {
-    const m = String(p.tglRealisasi).match(/\b(20\d\d)\b/);
-    if (m) return m[1];
-  }
-  return '2026';
-}
-
 export function toggleProkerFilterDrawer(open) {
   const desktopDrawer = document.getElementById('filterProkerDesktopDrawer');
   const mobileSheet = document.getElementById('filterProkerMobileBottomSheet');
@@ -818,14 +826,8 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
     prokerList = prokerList.filter(p => !p.is_archived);
   }
 
-  // Daftar tahun unik yang tersedia dari proker
-  const availableYearsSet = new Set();
-  prokerList.forEach(p => {
-    availableYearsSet.add(getProkerYear(p));
-  });
-  if (!availableYearsSet.has('2026')) availableYearsSet.add('2026');
-  if (!availableYearsSet.has('2027')) availableYearsSet.add('2027');
-  const availableYears = Array.from(availableYearsSet).sort().reverse();
+  // Daftar tahun unik dari data + tahun berjalan & tahun depan (dinamis)
+  const availableYears = getProkerAvailableYears(prokerList);
 
   // Filter proker berdasarkan kategori aktif (PPG vs KMM)
   const categoryItems = prokerList.filter(p => isKmmActive ? p.kategori === 'KMM' : (p.kategori || 'PPG') === 'PPG');
@@ -851,29 +853,17 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
       }
     }
 
-    // 3. Filter Status Proker Presisi
+    // 3. Filter Status Proker Presisi — pakai status efektif sadar-tahun
     if (filterStatus !== 'all') {
-      const rawStatus = (p.status || 'planned').toLowerCase();
-      const isDone = rawStatus === 'done' || rawStatus === 'selesai' || p.realisasiStatus === 'terlaksana';
-      const isOngoing = rawStatus === 'ongoing' || rawStatus === 'berjalan' || rawStatus === 'sedang_berlangsung';
-      const isUpcoming = rawStatus === 'upcoming' || rawStatus === 'akan_datang';
-      const isPlanned = rawStatus === 'planned' || rawStatus === 'direncanakan';
-
-      const now = new Date();
-      const curM = now.getMonth();
-      const nxtM = (curM + 1) % 12;
-      const matchesCurMonth = isProkerMatchingCurrentMonth(p, curM, now.getFullYear());
-      const matchesNxtMonth = isProkerMatchingMonth(p, nxtM);
-
+      const effStatus = getEffectiveProkerStatus(p);
       if (filterStatus === 'ongoing') {
-        if (!isOngoing && !(matchesCurMonth && !isDone)) return false;
+        if (effStatus !== 'ongoing') return false;
       } else if (filterStatus === 'upcoming') {
-        if (!isUpcoming && !(matchesNxtMonth && !isDone && !isOngoing)) return false;
+        if (effStatus !== 'upcoming') return false;
       } else if (filterStatus === 'planned') {
-        if (!isPlanned && rawStatus !== 'planned') return false;
-        if (isDone) return false;
+        if (effStatus !== 'planned') return false;
       } else if (filterStatus === 'done') {
-        if (!isDone) return false;
+        if (effStatus !== 'done') return false;
       } else if (filterStatus === 'terlaksana') {
         if (p.realisasiStatus !== 'terlaksana') return false;
       } else if (filterStatus === 'belum_terlaksana') {
@@ -1507,7 +1497,7 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
           </div>
           <div style="display:flex;flex-direction:column;gap:12px;">
             ${paginatedItems.map((p, idx) => {
-      let statusClass = p.status || 'planned';
+      let statusClass = getEffectiveProkerStatus(p);
       let statusLabel = 'Direncanakan';
       if (statusClass === 'done') statusLabel = 'Selesai';
       else if (statusClass === 'ongoing') statusLabel = 'Berlangsung';
@@ -3128,6 +3118,12 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
 
   const initialPicOptions = getPicOptionsHtml(formKategori, p?.subBidang || p?.penanggungJawab || '');
 
+  // Field Tahun wajib: acuan status sadar-tahun & filter tahun
+  const formTahun = isEdit ? getProkerYear(p) : String(new Date().getFullYear());
+  const currentFormYear = new Date().getFullYear();
+  const tahunOptions = Array.from({ length: 7 }, (_, i) => currentFormYear - 2 + i)
+    .map(y => `<option value="${y}" ${String(y) === String(formTahun) ? 'selected' : ''}>${y}</option>`).join('');
+
   openModal(modalTitleText, isEdit ? 'edit_note' : 'add_task', `
     ${!isEdit ? `
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px;background:var(--bg);padding:10px;border-radius:8px;border:1px dashed var(--border);">
@@ -3196,22 +3192,30 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
           <label class="p-field__float-label" for="prokerInputWaktu">Waktu Pelaksanaan</label>
           <input type="text" id="prokerInputWaktu" class="p-field__input" value="${isEdit ? p.waktu : ''}" required placeholder=" " />
         </div>
-        <p class="p-field__helper">Format teks bebas, otomatis terdeteksi tahun</p>
+        <p class="p-field__helper">Format teks bebas — sertakan tahun, mis. "Desember 2026"</p>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 0.7fr;gap:8px;">
         <div class="p-field">
           <div class="p-field__box">
-            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">calendar_today</span>
             <label class="p-field__float-label" for="prokerPickerStart">Tanggal Mulai</label>
             <input type="date" id="prokerPickerStart" class="p-field__input" style="border:none;background:transparent;padding:0;" />
           </div>
         </div>
         <div class="p-field">
           <div class="p-field__box">
-            <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">calendar_month</span>
             <label class="p-field__float-label" for="prokerPickerEnd">Tanggal Selesai</label>
             <input type="date" id="prokerPickerEnd" class="p-field__input" style="border:none;background:transparent;padding:0;" />
           </div>
+        </div>
+        <div class="p-field">
+          <div class="p-field__box p-field__select-wrapper">
+            <label class="p-field__float-label" for="prokerInputTahun">Tahun *</label>
+            <select id="prokerInputTahun" class="p-field__select" required>
+              ${tahunOptions}
+            </select>
+            <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
+          </div>
+          <p class="p-field__helper">Acuan status & filter</p>
         </div>
       </div>
 
@@ -3352,6 +3356,13 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       const eVal = pEnd.value || sVal;
       const formatted = formatDateRange(sVal, eVal);
       if (formatted) pWaktu.value = formatted;
+      // Tahun ikut tanggal mulai
+      const pTahun = document.getElementById('prokerInputTahun');
+      const y = (sVal || eVal).slice(0, 4);
+      if (pTahun && y && !Array.from(pTahun.options).some(o => o.value === y)) {
+        pTahun.add(new Option(y, y));
+      }
+      if (pTahun && y) pTahun.value = y;
     }
   }
 
@@ -3377,7 +3388,7 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
   if (!isEdit) {
     document.getElementById('btnDownloadFormatExcel')?.addEventListener('click', () => {
       const csvHeader = 'KEGIATAN;WAKTU;SASARAN/PESERTA;TUJUAN KEGIATAN;RINCIAN BIAYA;EST. BIAYA (RP);TEMPAT PELAKSANAAN;PENANGGUNG JAWAB (PIC)\n';
-      const sampleRow = '"Rapat Tahunan";"Agustus 2026";"Pengurus";"Konsolidasi";"Konsumsi dll";150000;"Aula PPG";"Ketua"\n';
+      const sampleRow = `"Rapat Tahunan";"Agustus ${new Date().getFullYear()}";"Pengurus";"Konsolidasi";"Konsumsi dll";150000;"Aula PPG";"Ketua"\n`;
       const blob = new Blob(['\uFEFF' + csvHeader + sampleRow], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -3414,6 +3425,7 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
               await addProker({
                 kegiatan: clean(cols[0]),
                 waktu: clean(cols[1]),
+                tahun: getProkerYear({ waktu: clean(cols[1]) }),
                 sasaran: clean(cols[2]),
                 tujuan: clean(cols[3]),
                 rincianBiaya: clean(cols[4]),
@@ -3459,6 +3471,7 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       penanggungJawab,
       kegiatan: document.getElementById('prokerInputKegiatan').value.trim(),
       waktu: document.getElementById('prokerInputWaktu').value.trim(),
+      tahun: document.getElementById('prokerInputTahun')?.value || getProkerYear({ waktu: document.getElementById('prokerInputWaktu').value }),
       tempat: document.getElementById('prokerInputTempat').value.trim(),
       sasaran: document.getElementById('prokerInputSasaran').value.trim(),
       tujuan: document.getElementById('prokerInputTujuan').value.trim(),
@@ -3500,46 +3513,6 @@ let dashProkerItemsPerPage = 4;
 
 const dashShortMonthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MEI', 'JUN', 'JUL', 'AGU', 'SEP', 'OKT', 'NOV', 'DES'];
 const dashFullMonthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-
-export function isProkerRoutine(item) {
-  if (!item) return false;
-  const waktu = String(item.waktu || item.waktuPelaksanaan || '').toLowerCase();
-  const kegiatan = String(item.kegiatan || item.judulProgram || '').toLowerCase();
-  const routinePatterns = [
-    'tiap bulan', 'setiap bulan', '1x / bulan', '1x/bulan', '1x /bln',
-    '1 bulan 1 kali', '1 bln 1 kali', 'per bulan', 'perbulan', 'bulanan',
-    'tiap kegiatan', 'setiap kegiatan', 'rutin', 'tiap minggu', 'setiap minggu'
-  ];
-  return routinePatterns.some(pattern => waktu.includes(pattern) || kegiatan.includes(pattern));
-}
-
-const DASH_MONTH_KEYWORDS = [
-  ['jan', 'januari'],
-  ['feb', 'februari'],
-  ['mar', 'maret', 'romadhon', 'ramadhan'],
-  ['apr', 'april', 'romadhon', 'ramadhan'],
-  ['mei', 'may'],
-  ['jun', 'juni'],
-  ['jul', 'juli'],
-  ['agu', 'agust', 'agustus'],
-  ['sep', 'sept', 'september'],
-  ['okt', 'oktober'],
-  ['nov', 'november'],
-  ['des', 'desember']
-];
-
-export function isProkerMatchingMonth(item, monthIdx) {
-  if (!item) return false;
-  const waktu = String(item.waktu || item.waktuPelaksanaan || '').toLowerCase();
-  const keywords = DASH_MONTH_KEYWORDS[monthIdx] || [];
-  return keywords.some(kw => waktu.includes(kw));
-}
-
-export function isProkerMatchingCurrentMonth(item, monthIdx, yearVal) {
-  if (!item) return false;
-  if (isProkerRoutine(item)) return true; // Routine prokers run every month
-  return isProkerMatchingMonth(item, monthIdx);
-}
 
 function getProkerStatusLabel(status) {
   if (status === 'done' || status === 'selesai') return 'Selesai';
@@ -3611,24 +3584,14 @@ export function renderInlineProkerWidget() {
 
   const baseList = currentDashProkerSegment === 'routine' ? routineList : eventList;
 
-  // Otomatis aktifkan status Berjalan (bulan kalender saat ini) atau Akan Datang (1 bulan di depannya)
-  const nextMonthIdx = (currentMonthIdx + 1) % 12;
+  // Status efektif sadar-tahun (bulan depan ikut naik tahunnya saat Des → Jan)
+  const nextPeriod = getNextMonthPeriod(now);
 
   const enrichedList = baseList.map(item => {
-    const isDone = item.status === 'done' || item.status === 'selesai' || item.realisasiStatus === 'terlaksana';
-    const isMatchedMonth = isProkerMatchingCurrentMonth(item, currentMonthIdx, currentYearVal);
-    const isNextMonth = !isMatchedMonth && isProkerMatchingMonth(item, nextMonthIdx);
-    let effectiveStatus = item.status || 'planned';
-
-    if (isDone) {
-      effectiveStatus = 'done';
-    } else if (isMatchedMonth || item.status === 'ongoing' || item.status === 'berjalan' || item.status === 'sedang_berlangsung') {
-      effectiveStatus = 'ongoing';
-    } else if (isNextMonth || item.status === 'upcoming' || item.status === 'akan_datang') {
-      effectiveStatus = 'upcoming';
-    } else {
-      effectiveStatus = 'planned';
-    }
+    const effectiveStatus = getEffectiveProkerStatus(item, now);
+    const isDone = effectiveStatus === 'done';
+    const isMatchedMonth = !isDone && isProkerMatchingCurrentMonth(item, currentMonthIdx, currentYearVal);
+    const isNextMonth = !isDone && !isMatchedMonth && isProkerMatchingMonth(item, nextPeriod.monthIdx, nextPeriod.year);
 
     return {
       ...item,

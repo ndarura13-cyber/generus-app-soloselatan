@@ -3108,7 +3108,7 @@ export function renderSiswaFormModal(existingData = null) {
               <input type="checkbox" id="usiaManualToggle" class="ui-checkbox" ${existingData && existingData.usia_manual ? 'checked' : ''} />
               </label>
             <label class="p-field__float-label" for="sUsiaManual">Isi Manual</label>
-            <input type="number" id="sUsiaManual" class="p-field__input" value="${existingData && existingData.usia_manual ? existingData.usia_manual : ''}" placeholder="${existingData && existingData.tanggal_lahir ? (parseInt(calculateUmur(existingData.tanggal_lahir), 10) || ' ') : ' '}" min="0" max="150" ${existingData && existingData.usia_manual ? '' : 'disabled'} />
+            <input type="number" id="sUsiaManual" class="p-field__input" value="${existingData && existingData.usia_manual ? existingData.usia_manual : (existingData && existingData.tanggal_lahir ? (parseInt(calculateUmur(existingData.tanggal_lahir), 10) || '') : '')}" placeholder="${existingData && existingData.tanggal_lahir ? (parseInt(calculateUmur(existingData.tanggal_lahir), 10) || ' ') : ' '}" min="0" max="150" ${existingData && existingData.usia_manual ? '' : 'disabled'} />
           </div>
         </div>
       </div>
@@ -3301,22 +3301,29 @@ export function renderSiswaFormModal(existingData = null) {
       usiaManualField.removeAttribute('data-disabled');
     } else {
       usiaManualField.setAttribute('data-disabled', 'true');
-      sUsiaManual.value = '';
     }
-    syncUsiaPlaceholder();
+    syncUsiaAutoValue();
   }
 
-  function syncUsiaPlaceholder() {
+  // Field value mirrors auto age from Tanggal Lahir.
+  // Checkbox off: always auto value (muted, submit ignores it).
+  // Checkbox on: fill only when empty, never overwrite user typing.
+  function syncUsiaAutoValue() {
     if (!tglInput.value) {
       sUsiaManual.placeholder = ' ';
+      if (!usiaManualToggle.checked) sUsiaManual.value = '';
       return;
     }
     const age = parseInt(calculateUmur(tglInput.value), 10);
     sUsiaManual.placeholder = isNaN(age) ? ' ' : String(age);
+    if (isNaN(age)) return;
+    if (!usiaManualToggle.checked || sUsiaManual.value === '') {
+      sUsiaManual.value = String(age);
+    }
   }
 
   usiaManualToggle.addEventListener('change', updateUsiaDisplay);
-  tglInput.addEventListener('change', syncUsiaPlaceholder);
+  tglInput.addEventListener('change', syncUsiaAutoValue);
   updateUsiaDisplay();
 
   document.querySelector('.btn-cancel-siswa')?.addEventListener('click', () => {
