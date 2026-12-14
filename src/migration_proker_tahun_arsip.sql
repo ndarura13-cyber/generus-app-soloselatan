@@ -29,8 +29,8 @@ COMMENT ON COLUMN program_kerja.archived_at IS 'Waktu proker diarsipkan.';
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- OPSIONAL (silakan aktifkan bila ingin server langsung rapi tanpa menunggu
--- aplikasi menormalisasi sendiri): proker tahun lampau non-rutin yang belum
--- selesai → jadikan selesai + arsip. Realisasi/LPJ tidak diubah.
+-- aplikasi menormalisasi sendiri): proker tahun lampau yang belum selesai
+-- → jadikan selesai + arsip. Realisasi/LPJ tidak diubah.
 -- ═══════════════════════════════════════════════════════════════════════════
 -- UPDATE program_kerja
 -- SET status = 'selesai',
@@ -38,9 +38,6 @@ COMMENT ON COLUMN program_kerja.archived_at IS 'Waktu proker diarsipkan.';
 --     archived_at = COALESCE(archived_at, NOW())
 -- WHERE tahun < EXTRACT(YEAR FROM CURRENT_DATE)::int
 --   AND COALESCE(is_archived, FALSE) = FALSE
---   AND status <> 'selesai'
---   AND lower(waktu_pelaksanaan) NOT LIKE '%tiap bulan%'
---   AND lower(waktu_pelaksanaan) NOT LIKE '%setiap bulan%'
---   AND lower(waktu_pelaksanaan) NOT LIKE '%per bulan%'
---   AND lower(waktu_pelaksanaan) NOT LIKE '%tiap minggu%'
---   AND lower(waktu_pelaksanaan) NOT LIKE '%setiap minggu%';
+--   AND status <> 'selesai';
+-- Catatan: rutin bertahun (mis. "Tiap Bulan" tahun 2026) ikut diarsip —
+-- buat salinan tahun berikutnya lewat tombol "Duplikat" di aplikasi.

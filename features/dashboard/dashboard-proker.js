@@ -10,6 +10,7 @@ import {
   updateProker,
   updateRealisasiProker,
   deleteProker,
+  duplicateProkerToYear,
   archiveProker,
   restoreProker,
   getProkerStats,
@@ -24,7 +25,8 @@ import {
   getProkerYear,
   getEffectiveProkerStatus,
   getNextMonthPeriod,
-  getProkerAvailableYears
+  getProkerAvailableYears,
+  getDuplicateTargetYear
 } from '../../src/proker-status.js';
 
 // API lama tetap diekspor (implementasi kini di src/proker-status.js)
@@ -35,7 +37,8 @@ export {
   getProkerYear,
   getEffectiveProkerStatus,
   getNextMonthPeriod,
-  getProkerAvailableYears
+  getProkerAvailableYears,
+  getDuplicateTargetYear
 };
 
 import {
@@ -52,6 +55,27 @@ import {
   showDashboardHomePage,
   initCompactInputs
 } from './dashboard-common.js';
+
+import {
+  setProkerIoHooks,
+  exportProkerXlsx,
+  downloadProkerImportTemplate,
+  openProkerImportWizard
+} from './dashboard-proker-io.js';
+
+// Hook export/import Excel: sumber daftar laporan + refresh sesudah import
+setProkerIoHooks({
+  getReportList: (kategori) => {
+    const isKmm = kategori === 'KMM';
+    return prokerListForReport().filter(p => isKmm ? p.kategori === 'KMM' : (p.kategori || 'PPG') === 'PPG');
+  },
+  getActiveYear: () => prokerActiveYearFilter,
+  refreshAfterImport: (year) => {
+    renderProkerModal('all', 'all', '', 'timeline', 1, false, currentActiveKategori, String(year));
+    renderInlineProkerWidget();
+    appHooks.renderUserProfile();
+  }
+});
 
 let appHooks = {
   renderUserProfile: () => { }
@@ -116,6 +140,30 @@ export let currentActiveKategori = 'PPG';
 
 export function setCurrentActiveKategori(cat) {
   currentActiveKategori = cat === 'KMM' ? 'KMM' : 'PPG';
+}
+
+function confirmDuplicateProker(prokerItem) {
+  const targetYear = getDuplicateTargetYear(prokerItem);
+  showConfirmModal({
+    title: 'Duplikat Program Kerja',
+    message: `Salin "${prokerItem.kegiatan}" ke tahun ${targetYear} sebagai program baru? Status menjadi Direncanakan dan realisasi/LPJ dikosongkan. Program asal tidak berubah.`,
+    icon: 'content_copy',
+    iconBg: 'var(--blue-light, #dbeafe)',
+    iconColor: 'var(--blue)',
+    confirmText: `Ya, Duplikat ke ${targetYear}`,
+    confirmBtnColor: 'var(--blue)',
+    onConfirm: async () => {
+      const res = duplicateProkerToYear(prokerItem.id, targetYear);
+      if (res?.success === false) {
+        showToast(res.message || 'Gagal menduplikat program kerja.', 'danger');
+        return;
+      }
+      showToast(`Program kerja "${prokerItem.kegiatan}" berhasil diduplikat ke tahun ${targetYear}`, 'success');
+      renderProkerModal('all', 'all', '', 'timeline', 1, false, prokerItem.kategori || currentActiveKategori, String(targetYear));
+      renderInlineProkerWidget();
+      appHooks.renderUserProfile();
+    }
+  });
 }
 
 export async function exportProkerCsv(kategori = currentActiveKategori) {
@@ -1198,6 +1246,13 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
               <span class="material-symbols-outlined dropdown-arrow" style="font-size:16px;">expand_more</span>
             </button>
             <div id="prokerDownloadMenu" class="proker-dropdown-menu hidden">
+              <button type="button" id="btnExportXlsx" class="proker-dropdown-item">
+                <span class="material-symbols-outlined" style="color:#15803d;font-size:18px;">table_view</span>
+                <div class="dropdown-item-text">
+                  <div class="item-title">Unduh Excel (.xlsx)</div>
+                  <div class="item-desc">Laporan + Data Proker (${isKmmActive ? 'KMM' : 'PPG'}) — bisa diedit &amp; diimport balik</div>
+                </div>
+              </button>
               <button type="button" id="btnExportCsv" class="proker-dropdown-item">
                 <span class="material-symbols-outlined" style="color:#057a55;font-size:18px;">table_view</span>
                 <div class="dropdown-item-text">
@@ -1304,6 +1359,10 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
               <button type="button" class="btn-table-action-lpj" data-id="${p.id}" style="display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border-radius:6px;border:none;background:transparent;color:var(--text);font-size:12px;font-weight:600;cursor:pointer;text-align:left;">
                 <span class="material-symbols-outlined" style="font-size:16px;color:#059669;">fact_check</span>
                 <span>Lapor LPJ</span>
+              </button>
+              <button type="button" class="btn-table-action-duplicate" data-id="${p.id}" data-name="${p.kegiatan}" style="display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border-radius:6px;border:none;background:transparent;color:var(--text);font-size:12px;font-weight:600;cursor:pointer;text-align:left;">
+                <span class="material-symbols-outlined" style="font-size:16px;color:#4f46e5;">content_copy</span>
+                <span>Duplikat ke ${getDuplicateTargetYear(p)}</span>
               </button>
               <button type="button" class="btn-table-action-archive" data-id="${p.id}" data-archived="${p.is_archived}" style="display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border-radius:6px;border:none;background:transparent;color:${p.is_archived ? '#059669' : '#ca8a04'};font-size:12px;font-weight:600;cursor:pointer;text-align:left;">
                 <span class="material-symbols-outlined" style="font-size:16px;color:${p.is_archived ? '#059669' : '#ca8a04'};">${p.is_archived ? 'unarchive' : 'archive'}</span>
@@ -1718,6 +1777,10 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
 
         <!-- Sisi Kanan: Tombol Tambah Proker Ramping -->
         ${isSuper ? `
+          <button type="button" id="btnImportProkerWizard" class="shrink-0 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer" title="Import Program Kerja dari Excel (.xlsx)">
+            <span class="material-symbols-outlined text-[17px]">upload</span>
+            <span>Import</span>
+          </button>
           <button type="button" id="btnTambahProkerBaru" class="shrink-0 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer" title="${isKmmActive ? 'Tambah Program Kerja KMM' : 'Tambah Program Kerja'}">
             <span class="material-symbols-outlined text-[17px]">add_circle</span>
             <span>Tambah</span>
@@ -1743,7 +1806,11 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
     openModal('Program Kerja Tahunan PPG Solo Selatan', 'event_note', `
       <div style="display:flex;flex-direction:column;gap:16px;">
         ${isSuper ? `
-          <div class="flex justify-end">
+          <div class="flex justify-end gap-2">
+            <button type="button" id="btnImportProkerWizard" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer" title="Import Program Kerja dari Excel (.xlsx)">
+              <span class="material-symbols-outlined text-[17px]">upload</span>
+              <span>Import</span>
+            </button>
             <button type="button" id="btnTambahProkerBaru" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer" title="${isKmmActive ? 'Tambah Program Kerja KMM' : 'Tambah Program Kerja'}">
               <span class="material-symbols-outlined text-[17px]">add_circle</span>
               <span>Tambah</span>
@@ -1929,9 +1996,17 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
     });
   }
 
-  // 3. Tombol Ekspor CSV & Cetak Dokumen
+  // 3. Tombol Ekspor Excel/CSV, Import Wizard & Cetak Dokumen
+  document.getElementById('btnExportXlsx')?.addEventListener('click', () => {
+    exportProkerXlsx(currentActiveKategori);
+  });
+
   document.getElementById('btnExportCsv')?.addEventListener('click', () => {
     exportProkerCsv(currentActiveKategori);
+  });
+
+  document.getElementById('btnImportProkerWizard')?.addEventListener('click', () => {
+    openProkerImportWizard();
   });
 
   document.getElementById('btnPrintTable')?.addEventListener('click', () => {
@@ -2066,6 +2141,17 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
       const pId = btn.dataset.id;
       const prokerItem = prokerList.find(p => p.id === pId);
       if (prokerItem) renderLaporRealisasiModal(prokerItem);
+    });
+  });
+
+  // Aksi Tabel: Duplikat ke tahun berikutnya
+  prokerContainer.querySelectorAll('.btn-table-action-duplicate').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      prokerContainer.querySelectorAll('.proker-table-action-menu').forEach(m => m.classList.add('hidden'));
+      const pId = btn.dataset.id;
+      const prokerItem = prokerList.find(p => p.id === pId);
+      if (prokerItem) confirmDuplicateProker(prokerItem);
     });
   });
 
@@ -2311,6 +2397,10 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
           <span class="material-symbols-outlined text-[16px] text-emerald-600 dark:text-emerald-400">fact_check</span>
           <span>Lapor LPJ</span>
         </button>
+        <button type="button" data-act="duplicate" class="flex items-center gap-2 w-full px-2.5 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-left cursor-pointer">
+          <span class="material-symbols-outlined text-[16px] text-indigo-600 dark:text-indigo-400">content_copy</span>
+          <span>Duplikat ke ${getDuplicateTargetYear(prokerItem)}</span>
+        </button>
         <div class="h-px bg-slate-200 dark:bg-slate-700 my-0.5"></div>
         <button type="button" data-act="delete" class="flex items-center gap-2 w-full px-2.5 py-2 rounded-lg text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-left cursor-pointer">
           <span class="material-symbols-outlined text-[16px]">delete</span>
@@ -2337,6 +2427,11 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
         ev.stopPropagation();
         removeCardDotsMenu();
         renderLaporRealisasiModal(prokerItem);
+      });
+      menu.querySelector('[data-act="duplicate"]')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        removeCardDotsMenu();
+        confirmDuplicateProker(prokerItem);
       });
       menu.querySelector('[data-act="delete"]')?.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -3148,11 +3243,10 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
   openModal(modalTitleText, isEdit ? 'edit_note' : 'add_task', `
     ${!isEdit ? `
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:14px;background:var(--bg);padding:10px;border-radius:8px;border:1px dashed var(--border);">
-      <span style="font-size:11px;color:var(--text-muted);margin-right:auto;display:flex;align-items:center;">Punya banyak data? Gunakan format Excel (CSV).</span>
+      <span style="font-size:11px;color:var(--text-muted);margin-right:auto;display:flex;align-items:center;">Punya banyak data? Gunakan format Excel (.xlsx).</span>
       <button type="button" id="btnDownloadFormatExcel" style="padding:6px 12px;background:var(--surface);border:1px solid var(--border);color:var(--blue);border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
-        <span class="material-symbols-outlined" style="font-size:14px;">download</span> Unduh Format
+        <span class="material-symbols-outlined" style="font-size:14px;">download</span> Unduh Template Excel
       </button>
-      <input type="file" id="inputImportCsv" accept=".csv" style="display:none;" />
       <button type="button" id="btnTriggerImport" style="padding:6px 12px;background:var(--green-pastel);border:1px solid var(--green);color:var(--green-dark);border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
         <span class="material-symbols-outlined" style="font-size:14px;">upload</span> Import Data
       </button>
@@ -3407,69 +3501,9 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
   });
 
   if (!isEdit) {
-    document.getElementById('btnDownloadFormatExcel')?.addEventListener('click', () => {
-      const csvHeader = 'KEGIATAN;WAKTU;SASARAN/PESERTA;TUJUAN KEGIATAN;RINCIAN BIAYA;EST. BIAYA (RP);TEMPAT PELAKSANAAN;PENANGGUNG JAWAB (PIC);TAHUN\n';
-      const sampleRow = `"Rapat Tahunan";"Agustus ${new Date().getFullYear()}";"Pengurus";"Konsolidasi";"Konsumsi dll";150000;"Aula PPG";"Ketua";${new Date().getFullYear()}\n`;
-      const blob = new Blob(['\uFEFF' + csvHeader + sampleRow], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', 'Format_Import_Program_Kerja.csv');
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    });
+    document.getElementById('btnDownloadFormatExcel')?.addEventListener('click', downloadProkerImportTemplate);
 
-    const fileInput = document.getElementById('inputImportCsv');
-    document.getElementById('btnTriggerImport')?.addEventListener('click', () => {
-      fileInput?.click();
-    });
-
-    fileInput?.addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (evt) => {
-        const text = evt.target.result;
-        const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
-        if (lines.length > 1) {
-          let count = 0;
-          for (let i = 1; i < lines.length; i++) {
-            const cols = lines[i].split(';');
-            if (cols.length >= 8) {
-              const clean = (str) => str ? str.replace(/(^"|"$)/g, '').trim() : '';
-              const picVal = clean(cols[7]);
-              const isKmmRow = DAFTAR_SUB_BIDANG_KMM.some(sb => picVal.toLowerCase().includes(sb.toLowerCase())) || picVal.toLowerCase().includes('kmm');
-              const subB = isKmmRow ? (DAFTAR_SUB_BIDANG_KMM.find(sb => picVal.toLowerCase().includes(sb.toLowerCase())) || 'Umum') : '';
-
-              await addProker({
-                kegiatan: clean(cols[0]),
-                waktu: clean(cols[1]),
-                tahun: (/^20\d\d$/.test(clean(cols[8] || ''))) ? clean(cols[8]) : getProkerYear({ waktu: clean(cols[1]) }),
-                sasaran: clean(cols[2]),
-                tujuan: clean(cols[3]),
-                rincianBiaya: clean(cols[4]),
-                estBiaya: parseInt(clean(cols[5])) || 0,
-                tempat: clean(cols[6]),
-                penanggungJawab: isKmmRow ? `KMM - ${subB}` : picVal,
-                kategori: isKmmRow ? 'KMM' : 'PPG',
-                subBidang: subB,
-                status: 'planned',
-                targetWilayah: 'Daerah Solo Selatan'
-              });
-              count++;
-            }
-          }
-          alert('Berhasil mengimpor ' + count + ' program kerja!');
-          renderProkerModal('all', 'all', '', 'timeline', 1, false, currentActiveKategori);
-          appHooks.renderUserProfile();
-        } else {
-          alert('Format CSV kosong atau tidak valid.');
-        }
-      };
-      reader.readAsText(file);
-    });
+    document.getElementById('btnTriggerImport')?.addEventListener('click', openProkerImportWizard);
   }
 
   document.getElementById('formAddEditProker')?.addEventListener('submit', async (e) => {

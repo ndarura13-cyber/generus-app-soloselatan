@@ -43,10 +43,20 @@ const MONTH_TOKEN_MAP = {
   romadhon: [2, 3], ramadhan: [2, 3]
 };
 
+const ROUTINE_REGEXES = [
+  /\d+\s*x\s*\/\s*(bulan|bln)/,
+  /\d+\s*x\s+sebulan/,
+  /\d+\s*x\s*\/\s*(minggu|pekan)/,
+  /tiap\s+\d+\s*(bulan|minggu)/,
+  /setiap\s+\d+\s*(bulan|minggu)/
+];
+
 export function isProkerRoutine(item) {
   if (!item) return false;
   const waktu = String(item.waktu || item.waktuPelaksanaan || '').toLowerCase();
   const kegiatan = String(item.kegiatan || item.judulProgram || '').toLowerCase();
+  const haystack = `${waktu} ${kegiatan}`;
+  if (ROUTINE_REGEXES.some(re => re.test(haystack))) return true;
   return ROUTINE_PATTERNS.some(pattern => waktu.includes(pattern) || kegiatan.includes(pattern));
 }
 
@@ -147,16 +157,27 @@ export function hasExplicitProkerYear(item) {
   return parseExplicitYear(item.tglRealisasi) !== null;
 }
 
+/** Tahun eksplisit item (tanpa fallback), atau null bila teks/field tidak menyebut tahun. */
+export function getProkerExplicitYear(item) {
+  if (!item) return null;
+  const explicit = parseExplicitYear(item.tahun);
+  if (explicit !== null) return explicit;
+  const { years } = parseProkerPeriod(item);
+  if (years.length > 0) return Math.min(...years);
+  return parseExplicitYear(item.tglRealisasi);
+}
+
 /** Tahun acuan item: `tahun` → tahun di `waktu` → `tglRealisasi` → tahun berjalan. */
 export function getProkerYear(item, refYear = new Date().getFullYear()) {
-  if (!item) return String(refYear);
-  const explicit = parseExplicitYear(item.tahun);
-  if (explicit !== null) return String(explicit);
-  const { years } = parseProkerPeriod(item);
-  if (years.length > 0) return String(Math.min(...years));
-  const realisasiYear = parseExplicitYear(item.tglRealisasi);
-  if (realisasiYear !== null) return String(realisasiYear);
-  return String(refYear);
+  const explicit = getProkerExplicitYear(item);
+  return explicit !== null ? String(explicit) : String(refYear);
+}
+
+/** Tahun tujuan duplikasi: tahun eksplisit + 1; tanpa tahun → tahun berjalan (Desember → tahun depan). */
+export function getDuplicateTargetYear(item, refDate = new Date()) {
+  const explicit = getProkerExplicitYear(item);
+  if (explicit !== null) return explicit + 1;
+  return refDate.getFullYear() + (refDate.getMonth() === 11 ? 1 : 0);
 }
 
 /** Periode (bulan+tahun) dari sebuah Date. */
@@ -196,10 +217,11 @@ function isRawDone(item) {
 /**
  * True bila periode item sudah berakhir sebelum periode acuan
  * dan tahunnya eksplisit (field `tahun` / tertulis di `waktu`).
- * Item tanpa tahun & item rutin tidak pernah dianggap lewat.
+ * Rutin bertahun eksplisit ikut lewat (tiap tahun = item tersendiri, opsi C).
+ * Rutin tanpa tahun bebas tahun: tidak pernah dianggap lewat.
  */
 export function isProkerPastPeriod(item, refDate = new Date()) {
-  if (!item || isProkerRoutine(item)) return false;
+  if (!item) return false;
   const { segments } = parseProkerPeriod(item);
   const currentTotal = refDate.getFullYear() * 12 + refDate.getMonth();
   const explicitSegments = segments.filter(s => s.yearExplicit && s.year !== null);
@@ -214,7 +236,7 @@ export function isProkerPastPeriod(item, refDate = new Date()) {
   return year !== null && year < refDate.getFullYear();
 }
 
-/** Item non-rutin yang periodenya sudah lewat → auto Selesai. */
+/** Item yang periodenya sudah lewat → auto Selesai. */
 export function shouldAutoDoneProker(item, refDate = new Date()) {
   if (!item || isRawDone(item)) return false;
   return isProkerPastPeriod(item, refDate);
@@ -251,7 +273,7 @@ export function getEffectiveProkerStatus(item, refDate = new Date()) {
 export function normalizeProkerByYear(list, refDate = new Date()) {
   let changed = false;
   const normalized = (list || []).map(item => {
-    const past = !isProkerRoutine(item) && isProkerPastPeriod(item, refDate);
+    const past = isProkerPastPeriod(item, refDate);
     if (!past || item.archiveExempt) return item;
     const needsDone = shouldAutoDoneProker(item, refDate);
     const needsArchive = !item.is_archived;

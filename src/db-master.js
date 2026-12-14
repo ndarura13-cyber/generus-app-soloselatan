@@ -29,7 +29,7 @@ import {
   getSupabase,
 } from "./supabase.js";
 
-import { normalizeProkerByYear, getEffectiveProkerStatus, getProkerYear } from "./proker-status.js";
+import { normalizeProkerByYear, getEffectiveProkerStatus, getProkerYear, getDuplicateTargetYear } from "./proker-status.js";
 
 export { isSupabaseConfigured };
 
@@ -1136,6 +1136,15 @@ export function saveProkerList(list) {
   localStorage.setItem(PROKER_STORAGE_KEY, JSON.stringify(list));
 }
 
+const PROKER_IMPORT_BATCH_KEY = "ppg_proker_import_batch_v1";
+
+function makeProkerId() {
+  try {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  } catch (e) { /* fallback di bawah */ }
+  return `proker-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
 export function addProker(data) {
   const list = getProkerList();
   const kategori = data.kategori === 'KMM' ? 'KMM' : 'PPG';
@@ -1151,7 +1160,7 @@ export function addProker(data) {
   }
 
   const newProker = {
-    id: `proker-${Date.now()}`,
+    id: makeProkerId(),
     kategori,
     subBidang,
     no: data.no ? parseInt(data.no) : nextNo,
@@ -1183,6 +1192,66 @@ export function addProker(data) {
   }
 
   return { success: true, data: newProker, message: `Program kerja "${newProker.kegiatan}" berhasil ditambahkan!` };
+}
+
+/**
+ * Tambah banyak proker sekaligus (import wizard).
+ * Batch terakhir dicatat agar import bisa dibatalkan (undo) oleh UI.
+ */
+export function addProkerBatch(items) {
+  const list = Array.isArray(items) ? items : [];
+  const ids = [];
+  let failed = 0;
+  list.forEach(item => {
+    const res = addProker(item);
+    if (res && res.success !== false && res.data && res.data.id) ids.push(res.data.id);
+    else failed++;
+  });
+  if (ids.length > 0) {
+    try {
+      localStorage.setItem(PROKER_IMPORT_BATCH_KEY, JSON.stringify({
+        ids, at: new Date().toISOString(), count: ids.length
+      }));
+    } catch (e) { /* penyimpanan lokal penuh: undo tidak tersedia */ }
+  }
+  return { success: ids.length > 0, added: ids.length, failed, ids };
+}
+
+export function getLastProkerImportBatch() {
+  try {
+    const raw = localStorage.getItem(PROKER_IMPORT_BATCH_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && Array.isArray(parsed.ids) && parsed.ids.length ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** Hapus banyak proker sekaligus (undo import). Menghapus juga di Supabase bila ada. */
+export function deleteProkerBatch(ids) {
+  const idSet = new Set((ids || []).map(String));
+  if (!idSet.size) return { success: false, deleted: 0 };
+  const list = getProkerList();
+  const before = list.length;
+  const remaining = list.filter(p => !idSet.has(String(p.id)));
+  saveProkerList(remaining);
+  if (isSupabaseConfigured()) {
+    idSet.forEach(id => {
+      deleteProkerFromSupabase(id).catch(err => console.warn("Supabase deleteProkerBatch:", err));
+    });
+  }
+  const deleted = before - remaining.length;
+  if (deleted > 0) {
+    try {
+      const batch = getLastProkerImportBatch();
+      if (batch) {
+        const left = batch.ids.filter(id => !idSet.has(String(id)));
+        if (left.length) localStorage.setItem(PROKER_IMPORT_BATCH_KEY, JSON.stringify({ ...batch, ids: left, count: left.length }));
+        else localStorage.removeItem(PROKER_IMPORT_BATCH_KEY);
+      }
+    } catch (e) { /* abaikan */ }
+  }
+  return { success: deleted > 0, deleted };
 }
 
 export function updateProker(id, updateData) {
@@ -1237,6 +1306,37 @@ export function updateProker(id, updateData) {
   }
 
   return { success: true, data: list[idx], message: `Program kerja "${list[idx].kegiatan}" berhasil diperbarui!` };
+}
+
+/**
+ * Duplikat proker ke tahun berikutnya (opsi C: rutin/event tiap tahun tersendiri).
+ * Realisasi dikosongkan, status 'planned', tahun di teks waktu diganti ke tahun tujuan.
+ */
+export function duplicateProkerToYear(id, targetYear) {
+  const list = getProkerList();
+  const src = list.find(p => p.id === id);
+  if (!src) return { success: false, message: "Data program kerja tidak ditemukan." };
+  const year = parseInt(targetYear, 10) || getDuplicateTargetYear(src);
+  const srcYear = getProkerYear(src);
+  let waktu = src.waktu || '';
+  if (srcYear && String(year) !== String(srcYear)) {
+    waktu = waktu.split(String(srcYear)).join(String(year));
+  }
+  return addProker({
+    ...src,
+    id: undefined,
+    no: undefined,
+    waktu,
+    tahun: String(year),
+    status: 'planned',
+    realisasiStatus: 'belum_terlaksana',
+    deskripsiRealisasi: '',
+    realisasiBiaya: 0,
+    tglRealisasi: null,
+    is_archived: false,
+    archived_at: null,
+    archiveExempt: false
+  });
 }
 
 export function updateRealisasiProker(id, realisasiData) {
