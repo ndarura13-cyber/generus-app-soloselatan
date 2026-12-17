@@ -32,6 +32,7 @@ import {
   modalBody,
   initCompactInputs
 } from './dashboard-common.js';
+import { enhanceSelects } from '../../src/custom-select.js';
 
 const BULAN_NAMES = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -389,6 +390,9 @@ export function renderAbsensiBulananTab(container, options = {}) {
     </div>
   `;
 
+  // Fase 7: dropdown custom filter rekap (Desa / Kelompok / Tahun / Bulan)
+  enhanceSelects(container, '#selDesaAbsensi, #selKelompokAbsensi, #selTahunAbsensi, #selBulanAbsensi');
+
   // ── Bind Listeners ──
   container.querySelector('#selJenjangAbsensi')?.addEventListener('change', (e) => {
     renderAbsensiBulananTab(container, {
@@ -707,7 +711,7 @@ export function openFormAbsensiBulananModal(initialData = {}, onSavedCallback = 
             ${!initialData.id && isDaerah ? `
               <!-- Multi Dropdown Tingkat Superadmin (Pilih Desa -> Pilih Kelompok) -->
               <div class="compact-grid compact-grid-2 gap-2 mt-2 flex-wrap">
-                <div class="compact-input">
+                <div class="compact-input cselect-floating">
                   <label>Desa</label>
                   <div class="input-row">
                     <span class="material-symbols-outlined text-[16px] text-slate-400">location_city</span>
@@ -716,7 +720,7 @@ export function openFormAbsensiBulananModal(initialData = {}, onSavedCallback = 
                     </select>
                   </div>
                 </div>
-                <div class="compact-input">
+                <div class="compact-input cselect-floating">
                   <label>Kelompok</label>
                   <div class="input-row">
                     <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
@@ -730,7 +734,7 @@ export function openFormAbsensiBulananModal(initialData = {}, onSavedCallback = 
                 <span class="text-xs text-slate-500">&bull; Total <strong>${records.length} Santri</strong></span>
               </div>
             ` : (!initialData.id && isDesa ? `
-              <div class="compact-input gap-2 mt-1.5 flex-wrap">
+              <div class="compact-input cselect-floating gap-2 mt-1.5 flex-wrap">
                 <label class="text-xs text-slate-600 dark:text-slate-300 font-bold">Pilih Kelompok:</label>
                 <div class="input-row">
                   <span class="material-symbols-outlined text-[16px] text-slate-400">group</span>
@@ -836,6 +840,9 @@ export function openFormAbsensiBulananModal(initialData = {}, onSavedCallback = 
 
     openModal(`Input Rekap Absensi Bulanan (${jenjang === 'caberawit' ? 'Caberawit' : 'GP'})`, 'fact_check', contentHtml, 'wide');
     initCompactInputs(modalBody);
+
+    // Fase 10: pilihan Desa/Kelompok pada form input (select plain, bukan .p-field__select).
+    enhanceSelects(modalBody, '#selFormDesa, #selFormKelompok', { plain: true });
 
     // ── Attach Listeners ──
     // Tombol Batal: Kembali ke tab rekap absensi bulanan (bukan menutup modal)

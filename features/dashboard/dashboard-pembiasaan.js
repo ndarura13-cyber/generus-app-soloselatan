@@ -29,6 +29,7 @@ import {
   modalBody,
   initCompactInputs
 } from './dashboard-common.js';
+import { enhanceSelects, refreshSelect } from '../../src/custom-select.js';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    EVENT PEMBIASAAN MODULE
@@ -157,8 +158,7 @@ export async function renderEventPembiasaanModal(skipSync = false, targetPage = 
   }).join('');
 
   // 2. MOBILE ACCORDION CARDS (Hanya No, Nama, tombol aksi icon-only, dan dropdown chevron)
-  const eventMobileCards = pagedEvents.map((e, idx) => {
-    const globalIdx = startIdx + idx;
+  const eventMobileCards = pagedEvents.map((e) => {
     const habitMax = getEventHabitMax(e);
     const totalMax = habitMax.reduce((a, b) => a + b, 0);
 
@@ -177,7 +177,6 @@ export async function renderEventPembiasaanModal(skipSync = false, targetPage = 
       <div class="event-mobile-card" data-id="${e.id}">
         <div class="event-mobile-header">
           <div class="event-mobile-title-wrap btn-toggle-event-detail" data-id="${e.id}">
-            <span class="event-mobile-num">${globalIdx + 1}</span>
             <span class="event-mobile-title" title="${e.judul_periode}">${e.judul_periode}</span>
           </div>
           <div class="event-mobile-actions">
@@ -385,7 +384,6 @@ export function renderCreateEventForm(editEvent = null) {
     return hList.map((h, i) => `
       <div class="habit-item-row" data-row-idx="${i}" style="display:flex;flex-direction:column;gap:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:10px;">
         <div style="display:flex;gap:8px;align-items:center;">
-          <span style="background:var(--blue);color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;">${i + 1}</span>
           <div class="p-field" style="flex:1;">
             <div class="p-field__box">
               <label class="p-field__float-label" for="habitInput_${i}">Nama Pembiasaan</label>
@@ -397,27 +395,26 @@ export function renderCreateEventForm(editEvent = null) {
               <span class="material-symbols-outlined" style="font-size:18px;">delete</span>
             </button>
           ` : ''}
+          <button type="button" class="habit-weight-toggle" data-idx="${i}" title="Atur bobot dan jumlah poin" style="display:none;align-items:center;gap:3px;padding:5px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">
+            <span class="material-symbols-outlined" style="font-size:15px;">tune</span> Bobot
+          </button>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;padding-left:32px;flex-wrap:wrap;">
-          <label style="font-size:11.5px;font-weight:700;color:var(--text-muted);">Jenis Bobot:</label>
-          <div class="p-field" style="flex:0 0 auto;">
+        <div class="habit-weight-row" style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;">
+          <div class="p-field" style="flex:1 1 180px;min-width:150px;">
             <div class="p-field__box p-field__select-wrapper">
               <label class="p-field__float-label" for="habitType_${i}">Jenis Bobot</label>
               <select id="habitType_${i}" class="p-field__select habit-type-select" data-idx="${i}">
-                <option value="penting" ${h.type === 'penting' ? 'selected' : ''}>Penting (Maks 30 Poin)</option>
-                <option value="additional" ${h.type === 'additional' ? 'selected' : ''}>Additional (Maks 10 Poin)</option>
+                <option value="penting" ${h.type === 'penting' ? 'selected' : ''}>Penting (30 Poin)</option>
+                <option value="additional" ${h.type === 'additional' ? 'selected' : ''}>Additional (10 Poin)</option>
                 <option value="custom" ${h.type === 'custom' ? 'selected' : ''}>Kustom Angka...</option>
               </select>
               <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
             </div>
           </div>
-          <div style="display:inline-flex;align-items:center;gap:4px;">
-            <span style="font-size:11px;color:var(--text-muted);">Poin Maks:</span>
-            <div class="p-field" style="width:55px;">
-              <div class="p-field__box">
-                <label class="p-field__float-label" for="habitMax_${i}">Poin Maks</label>
-                <input type="number" id="habitMax_${i}" class="p-field__input habit-max-input" data-idx="${i}" value="${h.maxPoints || 30}" min="1" max="100" style="width:100%;text-align:center;font-weight:800;font-size:12px;" />
-              </div>
+          <div class="p-field" style="flex:0 0 96px;">
+            <div class="p-field__box">
+              <label class="p-field__float-label" for="habitMax_${i}">Jumlah Poin</label>
+              <input type="number" id="habitMax_${i}" class="p-field__input habit-max-input" data-idx="${i}" value="${h.maxPoints || 30}" min="1" max="100" placeholder=" " style="width:100%;text-align:center;font-weight:800;font-size:12px;" />
             </div>
           </div>
         </div>
@@ -457,7 +454,7 @@ export function renderCreateEventForm(editEvent = null) {
         <div class="p-field__box">
           <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">event</span>
           <label class="p-field__float-label" for="evtJudul">Judul Periode</label>
-          <input type="text" id="evtJudul" class="p-field__input" value="${isEdit ? editEvent.judul_periode : ''}" required />
+          <input type="text" id="evtJudul" class="p-field__input" value="${isEdit ? editEvent.judul_periode : ''}" required placeholder=" " />
         </div>
       </div>
 
@@ -519,31 +516,44 @@ export function renderCreateEventForm(editEvent = null) {
   function initModalFloatingLabels() {
     modalBody.querySelectorAll('.p-field').forEach(field => {
       const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
-      if (!input) return;
-      
+      const customTrigger = field.querySelector('.cselect-trigger');
+      if (!input && !customTrigger) return;
+
       function update() {
-        const hasValue = input.tagName === 'SELECT' 
-          ? input.value !== '' 
-          : input.value !== '';
-        const isFocused = document.activeElement === input;
-        
+        const hasValue = input ? (input.tagName === 'SELECT' ? input.value !== '' : input.value !== '') : false;
+        const isFocused = (input ? document.activeElement === input : false)
+          || (customTrigger ? (document.activeElement === customTrigger || field.classList.contains('cselect-open')) : false);
+
         if (hasValue || isFocused) {
           field.classList.add('p-field--floating');
         } else {
           field.classList.remove('p-field--floating');
         }
       }
-      
+
       update();
-      input.addEventListener('input', update);
-      input.addEventListener('focus', update);
-      input.addEventListener('blur', update);
-      input.addEventListener('change', update);
+      if (input) {
+        input.addEventListener('input', update);
+        input.addEventListener('focus', update);
+        input.addEventListener('blur', update);
+        input.addEventListener('change', update);
+      }
+      if (customTrigger) {
+        customTrigger.addEventListener('focus', update);
+        customTrigger.addEventListener('blur', update);
+        customTrigger.addEventListener('click', () => setTimeout(update, 0));
+      }
     });
   }
 
+  // Fase 8: dropdown custom form event (Status Periode + Jenis Bobot per baris)
+  enhanceSelects(modalBody, '#evtStatus');
+  enhanceSelects(modalBody, '[id^="habitType_"]');
   // Initialize floating labels after modal content is rendered
-  setTimeout(initModalFloatingLabels, 0);
+  setTimeout(() => {
+    enhanceSelects(modalBody, '[id^="habitType_"]');
+    initModalFloatingLabels();
+  }, 0);
 
   initCompactInputs(modalBody);
 
@@ -557,6 +567,9 @@ export function renderCreateEventForm(editEvent = null) {
   }
 
   function attachHabitRowEvents() {
+    // baris bisa di-rebuild (tambah/hapus/preset) → enhanse ulang select Jenis Bobot
+    enhanceSelects(container, '[id^="habitType_"]');
+
     container.querySelectorAll('.habit-input').forEach(inp => {
       inp.addEventListener('input', (e) => {
         const idx = parseInt(e.target.dataset.idx);
@@ -594,6 +607,7 @@ export function renderCreateEventForm(editEvent = null) {
           if (val === 30) typeSel.value = 'penting';
           else if (val === 10) typeSel.value = 'additional';
           else typeSel.value = 'custom';
+          refreshSelect(typeSel);
         }
         updateFormState();
       });
@@ -614,6 +628,14 @@ export function renderCreateEventForm(editEvent = null) {
   }
 
   attachHabitRowEvents();
+
+  // Di layar kecil, pengaturan bobot bersifat opsional dan dibuka lewat tombol "Bobot".
+  container?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.habit-weight-toggle');
+    if (!btn) return;
+    const weightRow = btn.closest('.habit-item-row')?.querySelector('.habit-weight-row');
+    weightRow?.classList.toggle('is-open');
+  });
 
   document.getElementById('btnAddHabitRow')?.addEventListener('click', () => {
     if (currentHabits.length >= 4) {
@@ -896,29 +918,38 @@ export async function openEditableGridEvent(eventId, skipSync = false) {
   function initModalFloatingLabels() {
     modalBody.querySelectorAll('.p-field').forEach(field => {
       const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
-      if (!input) return;
-      
+      const customTrigger = field.querySelector('.cselect-trigger');
+      if (!input && !customTrigger) return;
+
       function update() {
-        const hasValue = input.tagName === 'SELECT' 
-          ? input.value !== '' 
-          : input.value !== '';
-        const isFocused = document.activeElement === input;
-        
+        const hasValue = input ? (input.tagName === 'SELECT' ? input.value !== '' : input.value !== '') : false;
+        const isFocused = (input ? document.activeElement === input : false)
+          || (customTrigger ? (document.activeElement === customTrigger || field.classList.contains('cselect-open')) : false);
+
         if (hasValue || isFocused) {
           field.classList.add('p-field--floating');
         } else {
           field.classList.remove('p-field--floating');
         }
       }
-      
+
       update();
-      input.addEventListener('input', update);
-      input.addEventListener('focus', update);
-      input.addEventListener('blur', update);
-      input.addEventListener('change', update);
+      if (input) {
+        input.addEventListener('input', update);
+        input.addEventListener('focus', update);
+        input.addEventListener('blur', update);
+        input.addEventListener('change', update);
+      }
+      if (customTrigger) {
+        customTrigger.addEventListener('focus', update);
+        customTrigger.addEventListener('blur', update);
+        customTrigger.addEventListener('click', () => setTimeout(update, 0));
+      }
     });
   }
 
+  // Fase 8: dropdown custom filter grid (Desa / Kelompok)
+  enhanceSelects(modalBody, '#gridFilterDesa, #gridFilterKelompok');
   // Initialize floating labels after modal content is rendered
   setTimeout(initModalFloatingLabels, 0);
 
@@ -1069,8 +1100,7 @@ export function renderGridRows(event) {
   if (mobContainer) {
     mobContainer.innerHTML = `
       <div id="mobSummaryBanner"></div>
-      ${pageSiswa.map((s, idx) => {
-        const globalIdx = startIdx + idx;
+      ${pageSiswa.map((s) => {
         const nilaiObj = allNilai.find(n => n.siswa_id === s.id);
         const nilais = nilaiObj ? nilaiObj.nilai : new Array(event.habits.length).fill(0);
         const total = nilais.reduce((a, b) => a + parseInt(b || 0), 0);
@@ -1095,7 +1125,6 @@ export function renderGridRows(event) {
           <div class="pembiasaan-student-card" data-siswa="${s.id}">
             <div class="pembiasaan-card-header btn-toggle-student-card" data-siswa="${s.id}">
               <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
-                <span class="event-mobile-num">${globalIdx + 1}</span>
                 <div style="min-width:0;">
                   <div class="pembiasaan-card-title">${s.nama_lengkap}</div>
                   <div class="pembiasaan-card-sub">${s.jenjang_kelas} &bull; Kel. ${s.kelompok_nama || '-'}</div>

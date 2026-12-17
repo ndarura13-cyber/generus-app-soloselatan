@@ -127,7 +127,9 @@ export function renderUserProfile() {
   const elCardStrukturTotal = document.getElementById('cardStrukturTotal');
   if (elCardStrukturTotal) elCardStrukturTotal.textContent = totalPpgDaerah;
 
-  const pStats = getProkerStats();
+  const now = new Date();
+  const currentYear = String(now.getFullYear());
+  const pStats = getProkerStats('ALL', { tahun: currentYear, includeArchived: false });
   const elCardProkerTotal = document.getElementById('cardProkerTotal');
   if (elCardProkerTotal) elCardProkerTotal.textContent = pStats.total;
   const elCardProkerOngoing = document.getElementById('cardProkerOngoing');

@@ -31,6 +31,7 @@ import {
   renderPaginationBar,
   initCompactInputs
 } from './dashboard-common.js';
+import { enhanceSelects, refreshSelect } from '../../src/custom-select.js';
 
 let strukturPageSize = 9;
 
@@ -517,6 +518,9 @@ export function renderStrukturDaerahModal(activeTab = 'all', searchQuery = '', f
   }
 
   const container = viewContainer || modalBody;
+
+  // Fase 4a: dropdown custom filter Asal Desa
+  enhanceSelects(container, '#selectFilterDesa');
 
   // Attach Event Listeners
   // 1. Tab buttons
@@ -1195,31 +1199,42 @@ export function renderEditPengurusModal(pengurusId, returnFilter = 'all', source
   function initModalFloatingLabels() {
     modalBody.querySelectorAll('.p-field').forEach(field => {
       const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
-      if (!input) return;
-      
+      const customTrigger = field.querySelector('.cselect-trigger');
+      if (!input && !customTrigger) return;
+
       function update() {
-        const hasValue = input.tagName === 'SELECT' 
-          ? input.value !== '' 
-          : input.value !== '';
-        const isFocused = document.activeElement === input;
-        
+        const hasValue = input ? (input.tagName === 'SELECT' ? input.value !== '' : input.value !== '') : false;
+        const isFocused = (input ? document.activeElement === input : false)
+          || (customTrigger ? (document.activeElement === customTrigger || field.classList.contains('cselect-open')) : false);
+
         if (hasValue || isFocused) {
           field.classList.add('p-field--floating');
         } else {
           field.classList.remove('p-field--floating');
         }
       }
-      
+
       update();
-      input.addEventListener('input', update);
-      input.addEventListener('focus', update);
-      input.addEventListener('blur', update);
-      input.addEventListener('change', update);
+      if (input) {
+        input.addEventListener('input', update);
+        input.addEventListener('focus', update);
+        input.addEventListener('blur', update);
+        input.addEventListener('change', update);
+      }
+      if (customTrigger) {
+        customTrigger.addEventListener('focus', update);
+        customTrigger.addEventListener('blur', update);
+        customTrigger.addEventListener('click', () => setTimeout(update, 0));
+      }
     });
   }
 
+  function enhancePengurusFormSelects() {
+    enhanceSelects(modalBody, '#editTingkatan, #editPeran, #editDesa, #editKelompok, #editStatusActive');
+  }
+  enhancePengurusFormSelects();
   // Initialize floating labels after modal content is rendered
-  setTimeout(initModalFloatingLabels, 0);
+  setTimeout(() => { enhancePengurusFormSelects(); initModalFloatingLabels(); }, 0);
 
   const editTingkatan = document.getElementById('editTingkatan');
   const editPeran = document.getElementById('editPeran');
@@ -1229,15 +1244,21 @@ export function renderEditPengurusModal(pengurusId, returnFilter = 'all', source
   editTingkatan?.addEventListener('change', () => {
     const selectedTingkat = editTingkatan.value;
     const newRoles = getRolesByTingkatan(selectedTingkat);
-    editPeran.innerHTML = newRoles.map(r => `<option value="${r}">${r}</option>`).join('');
+    const prevRole = editPeran?.value || '';
+    editPeran.innerHTML = newRoles.map(r => `<option value="${r}" ${r === prevRole ? 'selected' : ''}>${r}</option>`).join('');
+    refreshSelect(editPeran);
+    initModalFloatingLabels();
   });
 
   editDesa?.addEventListener('change', () => {
     const selectedDesaId = editDesa.value;
     const foundDesa = MASTER_WILAYAH.desa.find(d => d.id === selectedDesaId);
     if (foundDesa) {
+      const prevKelId = editKelompok?.value || '';
       const sortedKels = [...foundDesa.kelompok].sort((a, b) => a.nama.localeCompare(b.nama));
-      editKelompok.innerHTML = sortedKels.map(k => `<option value="${k.id}" data-name="${k.nama}">${k.nama}</option>`).join('');
+      editKelompok.innerHTML = sortedKels.map(k => `<option value="${k.id}" data-name="${k.nama}" ${k.id === prevKelId ? 'selected' : ''}>${k.nama}</option>`).join('');
+      refreshSelect(editKelompok);
+      initModalFloatingLabels();
     }
   });
 
@@ -1251,6 +1272,20 @@ export function renderEditPengurusModal(pengurusId, returnFilter = 'all', source
 
   document.getElementById('formEditPengurus')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const requiredSelects = [
+      ['editTingkatan', editTingkatan, 'Pilih Tingkatan Hak Akses dulu ya.'],
+      ['editPeran', editPeran, 'Pilih Jabatan / Peran dulu ya.'],
+      ['editDesa', editDesa, 'Pilih Asal Desa dulu ya.'],
+      ['editKelompok', editKelompok, 'Pilih Asal Kelompok dulu ya.']
+    ];
+    for (const [id, el, message] of requiredSelects) {
+      if (el?.dataset.cselectRequired === 'true' && !el.value) {
+        showToast(message, 'error');
+        el.closest('.p-field')?.querySelector('.cselect-trigger')?.focus();
+        return;
+      }
+    }
+
     const tingkatanVal = editTingkatan.value;
     const selectedDesaOption = editDesa.options[editDesa.selectedIndex];
     const selectedKelOption = editKelompok.options[editKelompok.selectedIndex];

@@ -23,6 +23,7 @@ import {
   modalBody,
   initCompactInputs
 } from './dashboard-common.js';
+import { enhanceSelects, refreshSelect } from '../../src/custom-select.js';
 
 import {
   openRekapAbsensiBulananModal,
@@ -789,31 +790,50 @@ export function renderCetakAbsensiModal(activeTab = 'agenda', options = {}) {
   function initModalFloatingLabels() {
     modalBody.querySelectorAll('.p-field').forEach(field => {
       const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
-      if (!input) return;
-      
+      const customTrigger = field.querySelector('.cselect-trigger');
+      if (!input && !customTrigger) return;
+
       function update() {
-        const hasValue = input.tagName === 'SELECT' 
-          ? input.value !== '' 
-          : input.value !== '';
-        const isFocused = document.activeElement === input;
-        
+        const hasValue = input ? (input.tagName === 'SELECT' ? input.value !== '' : input.value !== '') : false;
+        const isFocused = (input ? document.activeElement === input : false)
+          || (customTrigger ? (document.activeElement === customTrigger || field.classList.contains('cselect-open')) : false);
+
         if (hasValue || isFocused) {
           field.classList.add('p-field--floating');
         } else {
           field.classList.remove('p-field--floating');
         }
       }
-      
+
       update();
-      input.addEventListener('input', update);
-      input.addEventListener('focus', update);
-      input.addEventListener('blur', update);
-      input.addEventListener('change', update);
+      if (input) {
+        input.addEventListener('input', update);
+        input.addEventListener('focus', update);
+        input.addEventListener('blur', update);
+        input.addEventListener('change', update);
+      }
+      if (customTrigger) {
+        customTrigger.addEventListener('focus', update);
+        customTrigger.addEventListener('blur', update);
+        customTrigger.addEventListener('click', () => setTimeout(update, 0));
+      }
     });
   }
 
+  // Fase 5: 5 select form pengaturan cetak / edit KBM
+  function enhanceKbmFormSelects() {
+    if (!isFormView) return;
+    enhanceSelects(modalBody, '#modalSelJenisKbm, #modalSelDesa, #modalSelKelompok, #modalSelGender, #modalSelBarisKosong');
+  }
+  // Fase 10: filter toolbar memakai select plain (.kbm-select), bukan .p-field__select.
+  function enhanceKbmFilterSelects() {
+    if (activeTab !== 'agenda') return;
+    enhanceSelects(modalBody, '#kbmFilterTingkat, #kbmFilterDesa, #kbmFilterKelompok, #kbmFilterFormat', { plain: true });
+  }
+  enhanceKbmFormSelects();
+  enhanceKbmFilterSelects();
   // Initialize floating labels after modal content is rendered
-  setTimeout(initModalFloatingLabels, 0);
+  setTimeout(() => { enhanceKbmFormSelects(); enhanceKbmFilterSelects(); initModalFloatingLabels(); }, 0);
 
   initCompactInputs(modalBody);
 
@@ -1049,6 +1069,8 @@ export function renderCetakAbsensiModal(activeTab = 'agenda', options = {}) {
     const selKelEl = document.getElementById('modalSelKelompok');
     selDesaEl?.addEventListener('change', () => {
       selKelEl.innerHTML = buildKelOptions(selDesaEl.value, 'all');
+      refreshSelect(selKelEl);
+      initModalFloatingLabels();
     });
 
     // Setup Date Picker sync with Hari, Tanggal Pelaksanaan
@@ -1116,6 +1138,15 @@ export function renderCetakAbsensiModal(activeTab = 'agenda', options = {}) {
     document.getElementById('formCetakAbsensi')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (isSavingEventKbm) return;
+
+      // required native dilepas oleh enhancer → validasi manual
+      const selJenisKbm = document.getElementById('modalSelJenisKbm');
+      if (selJenisKbm?.dataset.cselectRequired === 'true' && !selJenisKbm.value) {
+        showToast('Pilih Format KBM dulu ya.', 'error');
+        selJenisKbm.closest('.p-field')?.querySelector('.cselect-trigger')?.focus();
+        return;
+      }
+
       isSavingEventKbm = true;
 
       const btnSubmit = document.getElementById('btnSubmitEventKbm');

@@ -15,6 +15,7 @@ import {
   showDashboardView,
   showDashboardHomePage
 } from './dashboard-common.js';
+import { enhanceSelects } from '../../src/custom-select.js';
 
 import {
   renderCetakAbsensiModal
@@ -524,6 +525,9 @@ export function renderJurnalKbmPageView() {
 
     ${bodyHtml}
   `;
+
+  // Fase 9: dropdown custom filter Desa / Kelompok pada hub (3 variasi select)
+  enhanceSelects(container, '#hubSelDesa, #hubSelKelompok');
 
   attachJurnalKbmHubListeners();
 }

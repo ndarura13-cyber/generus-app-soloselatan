@@ -1196,7 +1196,8 @@ export function addProker(data) {
 
 /**
  * Tambah banyak proker sekaligus (import wizard).
- * Batch terakhir dicatat agar import bisa dibatalkan (undo) oleh UI.
+ * IDs ditambahkan ke batch yang sedang berjalan — potongan berikutnya
+ * tidak menimpa potongan sebelumnya, sehingga undo menghapus seluruh import.
  */
 export function addProkerBatch(items) {
   const list = Array.isArray(items) ? items : [];
@@ -1209,12 +1210,19 @@ export function addProkerBatch(items) {
   });
   if (ids.length > 0) {
     try {
+      const prev = getLastProkerImportBatch();
+      const merged = [...new Set([...(prev ? prev.ids : []), ...ids].map(String))];
       localStorage.setItem(PROKER_IMPORT_BATCH_KEY, JSON.stringify({
-        ids, at: new Date().toISOString(), count: ids.length
+        ids: merged, at: new Date().toISOString(), count: merged.length
       }));
     } catch (e) { /* penyimpanan lokal penuh: undo tidak tersedia */ }
   }
   return { success: ids.length > 0, added: ids.length, failed, ids };
+}
+
+/** Mulai batch import baru. Dipanggil sebelum menyimpan data baru. */
+export function resetProkerImportBatch() {
+  try { localStorage.removeItem(PROKER_IMPORT_BATCH_KEY); } catch (e) { /* abaikan */ }
 }
 
 export function getLastProkerImportBatch() {

@@ -32,6 +32,7 @@ import {
   showDashboardHomePage,
   initCompactInputs
 } from './dashboard-common.js';
+import { enhanceSelects, refreshSelect } from '../../src/custom-select.js';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    DATABASE GENERUS MODULE (SISWA)
@@ -692,6 +693,9 @@ export function bindSiswaDrawerEvents(prefix = 'dt') {
     });
   });
 
+  // Fase 10: filter desa/kelompok pada drawer memakai select plain.
+  enhanceSelects(container, `#selectDesa_${prefix}, #selectKelompok_${prefix}`, { plain: true });
+
   // Desa change -> reload Kelompok
   const selectDesa = container.querySelector(`#selectDesa_${prefix}`);
   const selectKel = container.querySelector(`#selectKelompok_${prefix}`);
@@ -704,6 +708,7 @@ export function bindSiswaDrawerEvents(prefix = 'dt') {
       }
       selectKel.innerHTML = '<option value="all">-- Semua Kelompok --</option>' +
         kels.map(k => `<option value="${k.id}">${k.nama}</option>`).join('');
+      refreshSelect(selectKel);
     });
   }
 
@@ -3242,18 +3247,20 @@ export function renderSiswaFormModal(existingData = null) {
   function initModalFloatingLabels() {
     modalBody.querySelectorAll('.p-field').forEach(field => {
       const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
-      
+      const customTrigger = field.querySelector('.cselect-trigger');
+
       function update() {
         const hasInputValue = input ? (input.tagName === 'SELECT' ? input.value !== '' : input.value !== '') : false;
-        const isFocused = input ? document.activeElement === input : false;
-        
+        const isFocused = (input ? document.activeElement === input : false)
+          || (customTrigger ? (document.activeElement === customTrigger || field.classList.contains('cselect-open')) : false);
+
         if (hasInputValue || isFocused) {
           field.classList.add('p-field--floating');
         } else {
           field.classList.remove('p-field--floating');
         }
       }
-      
+
       update();
       if (input) {
         input.addEventListener('input', update);
@@ -3261,11 +3268,21 @@ export function renderSiswaFormModal(existingData = null) {
         input.addEventListener('blur', update);
         input.addEventListener('change', update);
       }
+      if (customTrigger) {
+        customTrigger.addEventListener('focus', update);
+        customTrigger.addEventListener('blur', update);
+        customTrigger.addEventListener('click', () => setTimeout(update, 0));
+      }
     });
   }
 
+  // Fase 3: 7 select form Generus
+  function enhanceGenerusSelects() {
+    enhanceSelects(modalBody, '#sDesa, #sKelompok, #sKategoriJenjang, #sKelas, #sGender, #sDomisili, #sMutasi');
+  }
+  enhanceGenerusSelects();
   // Initialize floating labels after modal content is rendered
-  setTimeout(initModalFloatingLabels, 0);
+  setTimeout(() => { enhanceGenerusSelects(); initModalFloatingLabels(); }, 0);
 
   initCompactInputs(document.getElementById('modalBody'));
 
@@ -3275,7 +3292,10 @@ export function renderSiswaFormModal(existingData = null) {
 
   sDesaEl?.addEventListener('change', () => {
     const selectedDesaId = sDesaEl.value;
-    sKelompokEl.innerHTML = getKelompokOptionsForDesa(selectedDesaId);
+    const prevKelId = sKelompokEl?.value || '';
+    sKelompokEl.innerHTML = getKelompokOptionsForDesa(selectedDesaId, prevKelId);
+    refreshSelect(sKelompokEl);
+    initModalFloatingLabels();
   });
 
   // Multi-level Dropdown listener 2: Kategori Jenjang -> Kelas/Tingkat
@@ -3284,7 +3304,10 @@ export function renderSiswaFormModal(existingData = null) {
 
   sKatJenjangEl?.addEventListener('change', () => {
     const selectedKat = sKatJenjangEl.value;
-    sKelasEl.innerHTML = getKelasOptionsForJenjang(selectedKat);
+    const prevKelas = sKelasEl?.value || '';
+    sKelasEl.innerHTML = getKelasOptionsForJenjang(selectedKat, prevKelas);
+    refreshSelect(sKelasEl);
+    initModalFloatingLabels();
   });
 
   // Toggle usia manual: field sits beside Tanggal Lahir, muted+disabled when off, enabled when on

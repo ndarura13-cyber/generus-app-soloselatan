@@ -13,6 +13,7 @@ import {
   addProkerBatch,
   deleteProkerBatch,
   getLastProkerImportBatch,
+  resetProkerImportBatch,
   updateProker,
   DAFTAR_SUB_BIDANG_KMM
 } from '../../src/db-master.js';
@@ -88,7 +89,7 @@ const PETUNJUK_LINES = [
   ['1. Isi file ini di Microsoft Excel / Google Sheets. Satu baris = satu kegiatan.'],
   ['2. Jangan mengubah nama kolom di baris pertama, dan jangan menambah baris di atasnya.'],
   ['3. Hapus baris contoh yang diawali "[CONTOH]" sebelum memakai file ini.'],
-  ['4. Simpan sebagai .xlsx, lalu unggah lewat tombol Import di halaman Program Kerja.'],
+  ['4. Simpan sebagai .xlsx, lalu unggah lewat tombol "Import Data" di popup Tambah Program Kerja.'],
   [''],
   ['KOLOM WAJIB'],
   ['KEGIATAN   : Nama kegiatan.'],
@@ -258,7 +259,7 @@ function savableCount() {
     if (item.status === 'NEW') return true;
     if (item.status === 'DUPLICATE' && updateDuplicates && item.existingId) {
       const ex = byId.get(String(item.existingId));
-      return ex && getEffectiveProkerStatus(ex) !== 'done';
+      return ex && !ex.is_archived && getEffectiveProkerStatus(ex) !== 'done';
     }
     return false;
   }).length;
@@ -430,7 +431,7 @@ async function executeImport() {
   const dupUpdates = wizardState.evaluated.filter(i => {
     if (i.status !== 'DUPLICATE' || !i.existingId || !updateDuplicates) return false;
     const ex = byId.get(String(i.existingId));
-    return ex && getEffectiveProkerStatus(ex) !== 'done';
+    return ex && !ex.is_archived && getEffectiveProkerStatus(ex) !== 'done';
   });
   const skippedDup = wizardState.evaluated.filter(i => i.status === 'DUPLICATE').length - dupUpdates.length;
   const invalidCount = wizardState.evaluated.filter(i => i.status === 'INVALID').length;
@@ -459,6 +460,9 @@ async function executeImport() {
     if (res && res.success !== false) updated++; else failed++;
   });
 
+  // Batch baru: undo nanti menghapus seluruh import ini, bukan potongan terakhir saja.
+  if (newItems.length) resetProkerImportBatch();
+
   // Tambah data baru bertahap (per 10) agar ada progress
   const addedIds = [];
   let doneCount = dupUpdates.length;
@@ -472,7 +476,7 @@ async function executeImport() {
     await new Promise(resolve => setTimeout(resolve, 30));
   }
 
-  wizardState.batchIds = addedIds;
+  wizardState.batchIds = getLastProkerImportBatch()?.ids || addedIds;
   const targetYear = newItems.find(i => i.data?.tahun)?.data?.tahun
     || wizardSettings().defaultYear;
   wizardState.result = { added: addedIds.length, updated, failed, skippedDup, invalidCount, targetYear };
@@ -517,6 +521,10 @@ function undoImport() {
       const res = deleteProkerBatch(ids);
       wizardState.batchIds = [];
       if (wizardState.result) wizardState.result.added = 0;
+      const lastBar = document.getElementById('prokerLastBatchBar');
+      if (lastBar) lastBar.style.display = 'none';
+      const resultUndo = document.getElementById('prokerUndoImport');
+      if (resultUndo) resultUndo.style.display = 'none';
       showToast(res.success
         ? `Import dibatalkan: ${res.deleted} data dihapus.`
         : 'Tidak ada data yang terhapus (batch mungkin sudah dibatalkan).', 'success');
@@ -536,10 +544,12 @@ export function openProkerImportWizard() {
     showToast('Akses ditolak: Hanya Superadmin Daerah yang memiliki izin mengimpor program kerja.', 'danger');
     return;
   }
+  const lastBatch = getLastProkerImportBatch();
+
   wizardState.rawRows = null;
   wizardState.parsed = null;
   wizardState.evaluated = [];
-  wizardState.batchIds = [];
+  wizardState.batchIds = lastBatch ? [...lastBatch.ids] : [];
   wizardState.result = null;
 
   const activeYear = String(ioHooks.getActiveYear());
@@ -548,7 +558,7 @@ export function openProkerImportWizard() {
     : String(new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0));
 
   const modalHtml = `
-    <div class="import-wizard-wrapper" style="padding:4px 0;">
+    <div id="prokerImportWizardRoot" class="import-wizard-wrapper" style="padding:4px 0;">
       <div class="import-wizard-banner">
         <div class="flex flex-col gap-3">
           <div class="flex items-start gap-2.5">
@@ -568,6 +578,18 @@ export function openProkerImportWizard() {
         </div>
       </div>
 
+      ${lastBatch ? `
+      <div id="prokerLastBatchBar" class="import-options-box" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;padding:10px 12px;">
+        <span class="material-symbols-outlined" style="font-size:18px;color:#b91c1c;">history</span>
+        <span style="font-size:11.5px;color:var(--text);flex:1;min-width:180px;">
+          Masih ada <strong>${lastBatch.count || lastBatch.ids.length}</strong> data dari import terakhir.
+        </span>
+        <button type="button" id="prokerUndoLastImport" class="btn-browse-file" style="display:inline-flex;background:#fef2f2;border-color:#fca5a5;color:#b91c1c;">
+          <span class="material-symbols-outlined" style="font-size:15px;">undo</span>
+          <span>Batalkan Import Terakhir</span>
+        </button>
+      </div>` : '<div id="prokerLastBatchBar" style="display:none;"></div>'}
+
       <div id="prokerImportDropZone" class="import-dropzone">
         <input type="file" id="prokerImportFile" accept=".xlsx,.xls,.csv" style="display:none;" />
         <span class="material-symbols-outlined" style="font-size:44px;color:#3b82f6;margin-bottom:6px;">cloud_upload</span>
@@ -580,29 +602,32 @@ export function openProkerImportWizard() {
       </div>
 
       <div class="import-options-box" style="margin-top:14px;">
-        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;">
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--text);">
-            Tahun default
-            <input type="number" id="prokerImportDefaultYear" value="${esc(defaultYear)}" min="2000" max="2100"
-              style="padding:7px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-size:12px;width:110px;" />
-            <span style="font-size:10.5px;color:var(--text-muted);font-weight:500;">Dipakai bila tahun tidak tertulis di file</span>
-          </label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--text);">
-            Kategori default
-            <select id="prokerImportDefaultKategori" style="padding:7px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-size:12px;">
-              <option value="AUTO">Otomatis (dari PIC)</option>
-              <option value="PPG">PPG</option>
-              <option value="KMM">KMM</option>
-            </select>
+        <div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;">
+          <div class="p-field" style="flex:0 0 150px;">
+            <div class="p-field__box">
+              <label class="p-field__float-label" for="prokerImportDefaultYear">Tahun default</label>
+              <input type="number" id="prokerImportDefaultYear" class="p-field__input" value="${esc(defaultYear)}" min="2000" max="2100" placeholder=" " />
+            </div>
+            <p class="p-field__helper">Bila tahun tak tertulis</p>
+          </div>
+          <div class="p-field" style="flex:0 0 190px;">
+            <div class="p-field__box p-field__select-wrapper">
+              <label class="p-field__float-label" for="prokerImportDefaultKategori">Kategori default</label>
+              <select id="prokerImportDefaultKategori" class="p-field__select">
+                <option value="AUTO">Otomatis (dari PIC)</option>
+                <option value="PPG">PPG</option>
+                <option value="KMM">KMM</option>
+              </select>
+              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
+            </div>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--text);padding-bottom:6px;flex:1 1 280px;">
+            <input type="checkbox" id="prokerImportUpdateDup" style="width:16px;height:16px;accent-color:#2563eb;flex-shrink:0;" />
+            <span>Perbarui data duplikat yang belum selesai
+              <span style="display:block;font-weight:500;color:var(--text-muted);font-size:10.5px;">Realisasi/LPJ tidak diubah. Matikan = duplikat dilewati.</span>
+            </span>
           </label>
         </div>
-        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;font-weight:700;color:var(--text);margin-top:10px;">
-          <input type="checkbox" id="prokerImportUpdateDup" style="width:16px;height:16px;accent-color:#2563eb;" />
-          <span>Perbarui data duplikat yang belum selesai (realisasi/LPJ tidak diubah)</span>
-        </label>
-        <span style="font-size:11px;color:var(--text-muted);display:block;margin-left:24px;margin-top:2px;">
-          Jika dimatikan (bawaan), data yang sudah ada akan dilewati agar tidak ganda.
-        </span>
       </div>
 
       <div id="prokerColMapPanel" class="import-options-box" style="display:none;margin-top:14px;">
@@ -694,6 +719,12 @@ export function openProkerImportWizard() {
 
   openModal('Import Program Kerja (Excel / CSV)', 'upload_file', modalHtml, 'wide');
 
+  // Label floating untuk field Tahun/Kategori di wizard (modal dibuat dinamis).
+  const wizardRoot = document.getElementById('prokerImportWizardRoot');
+  if (wizardRoot && typeof window.initFloatingLabels === 'function') {
+    window.initFloatingLabels(wizardRoot);
+  }
+
   document.getElementById('btnProkerTemplate')?.addEventListener('click', downloadProkerImportTemplate);
   const fileInput = document.getElementById('prokerImportFile');
   const dropZone = document.getElementById('prokerImportDropZone');
@@ -717,5 +748,6 @@ export function openProkerImportWizard() {
   document.getElementById('prokerImportSubmit')?.addEventListener('click', executeImport);
   document.getElementById('prokerDownloadErrors')?.addEventListener('click', downloadProblemRows);
   document.getElementById('prokerUndoImport')?.addEventListener('click', undoImport);
+  document.getElementById('prokerUndoLastImport')?.addEventListener('click', undoImport);
   document.getElementById('prokerImportDone')?.addEventListener('click', finishWizard);
 }

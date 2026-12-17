@@ -4,7 +4,7 @@
              Cache-First for static assets (images, icons, styles, fonts)
    ═══════════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'ppg-generus-v10.30';
+const CACHE_NAME = 'ppg-generus-v10.47';
 
 const STATIC_ASSETS = [
   '/',
@@ -31,6 +31,7 @@ const STATIC_ASSETS = [
   '/features/laporan/cetak-absensi.html',
   '/features/laporan/laporan-kehadiran.html',
   '/features/laporan/laporan-generus.html',
+  '/src/custom-select.js',
   '/src/vendor/xlsx.full.min.js',
   '/src/style.css',
   '/src/app.js',

@@ -30,6 +30,7 @@ import {
   modalBody,
   initCompactInputs
 } from './dashboard-common.js';
+import { enhanceSelects, refreshSelect } from '../../src/custom-select.js';
 
 const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BULAN_ID = [
@@ -369,6 +370,9 @@ async function renderMusyawarah5UnsurList(container, options = {}) {
     ${listContentHtml}
   `;
 
+  // Fase 6a: dropdown custom filter daftar (Desa / Kelompok / Bulan)
+  enhanceSelects(container, '#sel5UnsurDesa, #sel5UnsurKelompok, #sel5UnsurBulan');
+
   // Listeners
   document.getElementById('sel5UnsurDesa')?.addEventListener('change', (e) => {
     renderMusyawarah5UnsurList(container, { ...options, desaId: e.target.value, kelompokId: 'all' });
@@ -654,31 +658,43 @@ export function openFormMusyawarah5UnsurModal(initialData = {}) {
   function initModalFloatingLabels() {
     modalBody.querySelectorAll('.p-field').forEach(field => {
       const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
-      if (!input) return;
-      
+      const customTrigger = field.querySelector('.cselect-trigger');
+      if (!input && !customTrigger) return;
+
       function update() {
-        const hasValue = input.tagName === 'SELECT' 
-          ? input.value !== '' 
-          : input.value !== '';
-        const isFocused = document.activeElement === input;
-        
+        const hasValue = input ? (input.tagName === 'SELECT' ? input.value !== '' : input.value !== '') : false;
+        const isFocused = (input ? document.activeElement === input : false)
+          || (customTrigger ? (document.activeElement === customTrigger || field.classList.contains('cselect-open')) : false);
+
         if (hasValue || isFocused) {
           field.classList.add('p-field--floating');
         } else {
           field.classList.remove('p-field--floating');
         }
       }
-      
+
       update();
-      input.addEventListener('input', update);
-      input.addEventListener('focus', update);
-      input.addEventListener('blur', update);
-      input.addEventListener('change', update);
+      if (input) {
+        input.addEventListener('input', update);
+        input.addEventListener('focus', update);
+        input.addEventListener('blur', update);
+        input.addEventListener('change', update);
+      }
+      if (customTrigger) {
+        customTrigger.addEventListener('focus', update);
+        customTrigger.addEventListener('blur', update);
+        customTrigger.addEventListener('click', () => setTimeout(update, 0));
+      }
     });
   }
 
+  // Fase 6b: dropdown custom form laporan (Desa / Kelompok)
+  function enhance5UnsurFormSelects() {
+    enhanceSelects(modalBody, '#f5Desa, #f5Kelompok');
+  }
+  enhance5UnsurFormSelects();
   // Initialize floating labels after modal content is rendered
-  setTimeout(initModalFloatingLabels, 0);
+  setTimeout(() => { enhance5UnsurFormSelects(); initModalFloatingLabels(); }, 0);
 
   initCompactInputs(modalBody);
 
@@ -691,6 +707,8 @@ export function openFormMusyawarah5UnsurModal(initialData = {}) {
     if (selKel) {
       selKel.innerHTML = filteredKels.map(k => `<option value="${k.id}">${escapeHtml(k.nama)}</option>`).join('');
       kelObj = filteredKels[0] || kelObj;
+      refreshSelect(selKel);
+      initModalFloatingLabels();
     }
   });
 

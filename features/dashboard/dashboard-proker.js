@@ -55,6 +55,7 @@ import {
   showDashboardHomePage,
   initCompactInputs
 } from './dashboard-common.js';
+import { enhanceSelects, refreshSelect } from '../../src/custom-select.js';
 
 import {
   setProkerIoHooks,
@@ -1777,10 +1778,6 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
 
         <!-- Sisi Kanan: Tombol Tambah Proker Ramping -->
         ${isSuper ? `
-          <button type="button" id="btnImportProkerWizard" class="shrink-0 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer" title="Import Program Kerja dari Excel (.xlsx)">
-            <span class="material-symbols-outlined text-[17px]">upload</span>
-            <span>Import</span>
-          </button>
           <button type="button" id="btnTambahProkerBaru" class="shrink-0 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer" title="${isKmmActive ? 'Tambah Program Kerja KMM' : 'Tambah Program Kerja'}">
             <span class="material-symbols-outlined text-[17px]">add_circle</span>
             <span>Tambah</span>
@@ -1807,10 +1804,6 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
       <div style="display:flex;flex-direction:column;gap:16px;">
         ${isSuper ? `
           <div class="flex justify-end gap-2">
-            <button type="button" id="btnImportProkerWizard" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer" title="Import Program Kerja dari Excel (.xlsx)">
-              <span class="material-symbols-outlined text-[17px]">upload</span>
-              <span>Import</span>
-            </button>
             <button type="button" id="btnTambahProkerBaru" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer" title="${isKmmActive ? 'Tambah Program Kerja KMM' : 'Tambah Program Kerja'}">
               <span class="material-symbols-outlined text-[17px]">add_circle</span>
               <span>Tambah</span>
@@ -1826,6 +1819,11 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
   }
 
   const prokerContainer = viewContainer || modalBody;
+
+  // Fase 2: dropdown custom pada filter drawer Bidang (desktop + mobile sheet)
+  if (prokerContainer?.querySelectorAll) {
+    enhanceSelects(prokerContainer, '[id^="selectProkerDrawerBidang_"]');
+  }
 
   // Event Listeners
   // 1. Kategori Switcher (PPG vs KMM)
@@ -1955,11 +1953,17 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
     });
   });
 
-  // Select Bidang
+  // Select Bidang (native + custom dropdown sinkron dua arah)
   document.querySelectorAll('[id^="selectProkerDrawerBidang_"]').forEach(sel => {
     sel.addEventListener('change', (e) => {
       draftBidang = e.target.value;
-      document.querySelectorAll('[id^="selectProkerDrawerBidang_"]').forEach(s => s.value = draftBidang);
+      document.querySelectorAll('[id^="selectProkerDrawerBidang_"]').forEach(s => {
+        if (s !== e.target) {
+          s.value = draftBidang;
+          refreshSelect(s);
+        }
+      });
+      refreshSelect(sel);
     });
   });
 
@@ -2003,10 +2007,6 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
 
   document.getElementById('btnExportCsv')?.addEventListener('click', () => {
     exportProkerCsv(currentActiveKategori);
-  });
-
-  document.getElementById('btnImportProkerWizard')?.addEventListener('click', () => {
-    openProkerImportWizard();
   });
 
   document.getElementById('btnPrintTable')?.addEventListener('click', () => {
@@ -2053,6 +2053,9 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
   document.getElementById('btnTambahProkerBaru')?.addEventListener('click', () => {
     renderAddEditProkerForm(null, currentActiveKategori);
   });
+
+  // Fase 10: quick select realisasi per baris tabel (select plain).
+  enhanceSelects(prokerContainer, '.proker-realisasi-quick-select', { plain: true });
 
   // Aksi Cepat Pergantian Realisasi Proker (Terlaksana / Belum Terlaksana) Langsung Tersimpan
   prokerContainer.querySelectorAll('.proker-realisasi-quick-select').forEach(select => {
@@ -3096,25 +3099,32 @@ export function renderLaporRealisasiModal(p) {
   function initModalFloatingLabels() {
     modalBody.querySelectorAll('.p-field').forEach(field => {
       const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
-      
+      const customTrigger = field.querySelector('.cselect-trigger');
+
       function update() {
         const hasInputValue = input ? (input.tagName === 'SELECT' ? input.value !== '' : input.value !== '') : false;
         const hasRadioValue = field.querySelector('.proker-radio-group input:checked') !== null;
-        const isFocused = input ? document.activeElement === input : false;
-        
+        const isFocused = (input ? document.activeElement === input : false)
+          || (customTrigger ? (document.activeElement === customTrigger || field.classList.contains('cselect-open')) : false);
+
         if (hasInputValue || hasRadioValue || isFocused) {
           field.classList.add('p-field--floating');
         } else {
           field.classList.remove('p-field--floating');
         }
       }
-      
+
       update();
       if (input) {
         input.addEventListener('input', update);
         input.addEventListener('focus', update);
         input.addEventListener('blur', update);
         input.addEventListener('change', update);
+      }
+      if (customTrigger) {
+        customTrigger.addEventListener('focus', update);
+        customTrigger.addEventListener('blur', update);
+        customTrigger.addEventListener('click', () => setTimeout(update, 0));
       }
       field.querySelectorAll('.proker-radio-group input[type="radio"]').forEach(radio => {
         radio.addEventListener('change', update);
@@ -3411,19 +3421,21 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
   function initModalFloatingLabels() {
     modalBody.querySelectorAll('.p-field').forEach(field => {
       const input = field.querySelector('.p-field__input, .p-field__textarea, .p-field__select');
-      
+      const customTrigger = field.querySelector('.cselect-trigger');
+
       function update() {
         const hasInputValue = input ? (input.tagName === 'SELECT' ? input.value !== '' : input.value !== '') : false;
         const hasRadioValue = field.querySelector('.proker-radio-group input:checked') !== null;
-        const isFocused = input ? document.activeElement === input : false;
-        
+        const isFocused = (input ? document.activeElement === input : false)
+          || (customTrigger ? (document.activeElement === customTrigger || field.classList.contains('cselect-open')) : false);
+
         if (hasInputValue || hasRadioValue || isFocused) {
           field.classList.add('p-field--floating');
         } else {
           field.classList.remove('p-field--floating');
         }
       }
-      
+
       update();
       if (input) {
         input.addEventListener('input', update);
@@ -3431,14 +3443,25 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
         input.addEventListener('blur', update);
         input.addEventListener('change', update);
       }
+      if (customTrigger) {
+        customTrigger.addEventListener('focus', update);
+        customTrigger.addEventListener('blur', update);
+        customTrigger.addEventListener('click', () => setTimeout(update, 0));
+      }
       field.querySelectorAll('.proker-radio-group input[type="radio"]').forEach(radio => {
         radio.addEventListener('change', update);
       });
     });
   }
 
+  function enhanceModalSelects() {
+    // Fase 1: hanya 3 select form Proker
+    enhanceSelects(modalBody, '#prokerInputPic, #prokerInputTahun, #prokerInputStatus');
+  }
+
+  enhanceModalSelects();
   // Initialize floating labels after modal content is rendered
-  setTimeout(initModalFloatingLabels, 0);
+  setTimeout(() => { enhanceModalSelects(); initModalFloatingLabels(); }, 0);
 
   // Dinamis: Ketika user mengubah kategori PPG / KMM di form modal
   const catRadios = modalBody.querySelectorAll('input[name="prokerInputKategori"]');
@@ -3452,11 +3475,13 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
       if (selectPic && lblPic) {
         lblPic.innerHTML = `<span class="material-symbols-outlined" style="font-size:16px;">badge</span> ${selectedCat === 'KMM' ? 'SUB-BIDANG / DIVISI KMM *' : 'BIDANG PENANGGUNG JAWAB (PIC) *'}`;
         selectPic.innerHTML = getPicOptionsHtml(selectedCat);
+        refreshSelect(selectPic);
       }
 
       if (!isEdit && inputNo) {
         inputNo.value = getNextNoForCat(selectedCat);
       }
+      initModalFloatingLabels();
     });
   });
 
@@ -3478,6 +3503,8 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
         pTahun.add(new Option(y, y));
       }
       if (pTahun && y) pTahun.value = y;
+      refreshSelect(pTahun);
+      initModalFloatingLabels();
     }
   }
 
@@ -3509,8 +3536,21 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
   document.getElementById('formAddEditProker')?.addEventListener('submit', async (e) => {
     e.preventDefault();
 
+    const selectPic = document.getElementById('prokerInputPic');
+    const selectTahun = document.getElementById('prokerInputTahun');
+    if (selectPic?.dataset.cselectRequired === 'true' && !selectPic.value) {
+      showToast('Pilih Bidang/PIC dulu ya.', 'error');
+      selectPic.closest('.p-field')?.querySelector('.cselect-trigger')?.focus();
+      return;
+    }
+    if (selectTahun?.dataset.cselectRequired === 'true' && !selectTahun.value) {
+      showToast('Pilih Tahun dulu ya.', 'error');
+      selectTahun.closest('.p-field')?.querySelector('.cselect-trigger')?.focus();
+      return;
+    }
+
     const selectedKategori = document.querySelector('input[name="prokerInputKategori"]:checked')?.value || formKategori;
-    const rawPic = document.getElementById('prokerInputPic').value.trim();
+    const rawPic = (selectPic?.value || '').trim();
     let subBidang = '';
     let penanggungJawab = rawPic;
 

@@ -46,7 +46,7 @@
     rel="stylesheet" />
 
   <!-- Restoring legacy CSS for dynamic JS components (modals, toasts, forms) -->
-  <link rel="stylesheet" href="dashboard.css?v=10.3" />
+  <link rel="stylesheet" href="dashboard.css?v=10.6" />
 
   <!-- SheetJS Pustaka Excel (.xlsx / .xls) Asli (Client-side) -->
   <script src="../../src/vendor/xlsx.full.min.js"></script>
@@ -722,6 +722,228 @@
       font-size: 18px;
       color: var(--c-on-surface-variant);
       z-index: 1;
+    }
+
+    /* ===== Custom Select (progressive enhancement, fase 1) ===== */
+    select.cselect-native {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 1px !important;
+      height: 1px !important;
+      min-height: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      flex: 0 0 1px !important;
+      overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important;
+    }
+    .p-field__select-arrow.cselect-old-arrow { display: none !important; }
+    .p-field__box.cselect-host { position: relative; }
+    .cselect {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+    }
+    .cselect-trigger {
+      width: 100%;
+      min-height: var(--field-h);
+      border: none;
+      outline: none;
+      background: transparent;
+      font: inherit;
+      font-size: var(--field-input-fs);
+      font-weight: 500;
+      color: var(--c-on-surface);
+      padding: 0 calc(var(--field-pad-x) + 24px) 0 var(--field-pad-x);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .cselect-value {
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cselect-value.is-placeholder { color: var(--c-on-surface-variant); font-weight: 500; }
+    .cselect-arrow {
+      position: absolute;
+      right: var(--field-pad-x);
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 18px;
+      color: var(--c-on-surface-variant);
+      pointer-events: none;
+      transition: transform 160ms ease, color 160ms ease;
+    }
+    .p-field.cselect-open .cselect-arrow,
+    .cselect-trigger[aria-expanded="true"] .cselect-arrow {
+      transform: translateY(-50%) rotate(180deg);
+      color: var(--c-primary);
+    }
+    .cselect-trigger:focus-visible {
+      outline: 2px solid rgba(26, 86, 196, 0.25);
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+    .cselect-panel {
+      display: none;
+      position: fixed;
+      z-index: 12000;
+      background: var(--c-surface-container);
+      border: 1px solid var(--c-outline-variant);
+      border-radius: 12px;
+      box-shadow: 0 16px 32px rgba(15, 23, 42, 0.18);
+      padding: 6px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      box-sizing: border-box;
+      margin: 0;
+      min-width: 0;
+      max-width: calc(100vw - 16px);
+    }
+    .cselect-panel.is-open { display: block; }
+    .cselect-option {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--c-on-surface);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      padding: 10px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: block;
+    }
+    .cselect-option:hover,
+    .cselect-option.is-focused { background: rgba(26, 86, 196, 0.08); }
+    .cselect-option.is-selected { color: var(--c-primary); font-weight: 700; background: rgba(26, 86, 196, 0.08); }
+    .cselect-option.is-placeholder { color: var(--c-on-surface-variant); }
+    .cselect-option:disabled { opacity: 0.5; cursor: not-allowed; }
+    .cselect-empty { padding: 10px; font-size: 13px; color: var(--c-on-surface-variant); }
+    .dark .cselect-panel {
+      background: #111d38;
+      border-color: #2b426b;
+      box-shadow: 0 18px 36px rgba(0,0,0,0.38);
+    }
+    .dark .cselect-option:hover,
+    .dark .cselect-option.is-focused,
+    .dark .cselect-option.is-selected { background: rgba(96, 165, 250, 0.14); }
+    .cselect.is-disabled .cselect-trigger { cursor: not-allowed; opacity: var(--c-disabled-opacity); }
+
+    /* ===== Custom Select Fase 10: select non-p-field ===== */
+    .cselect--plain { flex: 0 1 auto; min-width: 0; }
+    .cselect--plain.cselect-block { display: block; width: 100%; }
+    .cselect--plain.cselect-inline { display: inline-flex; width: auto; }
+
+    .cselect-trigger.cselect-trigger--plain {
+      min-height: 0;
+      height: auto;
+      line-height: 1.35;
+      padding: 7px 30px 7px 11px;
+      border: 1.5px solid var(--border, var(--c-outline-variant));
+      border-radius: 8px;
+      background: var(--bg, var(--c-surface));
+      color: var(--text, var(--c-on-surface));
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .cselect-trigger.cselect-trigger--plain .cselect-arrow { right: 9px; font-size: 16px; }
+    .cselect-trigger.cselect-trigger--plain:hover { filter: brightness(0.985); }
+
+    /* Pill realisasi Proker: jaga warna/status lama */
+    .cselect-trigger.cselect-trigger--plain.proker-realisasi-quick-select {
+      padding: 4px 26px 4px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      min-height: 0;
+    }
+    .cselect-trigger.cselect-trigger--plain.proker-realisasi-quick-select .cselect-arrow { color: currentColor; right: 7px; }
+
+    /* Filter drawer Generus: samakan control lama */
+    .cselect[data-cselect-for^="selectDesa_"] .cselect-trigger--plain,
+    .cselect[data-cselect-for^="selectKelompok_"] .cselect-trigger--plain {
+      width: 100%;
+      padding: 10px 32px 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      background: #ffffff;
+      color: #1e293b;
+      font-size: 12px;
+    }
+    .dark .cselect[data-cselect-for^="selectDesa_"] .cselect-trigger--plain,
+    .dark .cselect[data-cselect-for^="selectKelompok_"] .cselect-trigger--plain {
+      border-color: #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+    }
+
+    /* Floating label theme untuk select plain pada form Rekap Absensi Bulanan */
+    .compact-input.cselect-floating {
+      position: relative;
+      padding: 15px 10px 8px;
+      gap: 0;
+    }
+    .compact-input.cselect-floating > label {
+      position: absolute;
+      left: 10px;
+      top: 0;
+      transform: translateY(-50%) scale(0.75);
+      transform-origin: left center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      background: var(--surface);
+      padding: 0 6px;
+      margin: 0;
+      pointer-events: none;
+      z-index: 2;
+      transition: transform 180ms ease, top 180ms ease, color 180ms ease, font-size 180ms ease;
+    }
+    .compact-input.cselect-floating:not(.p-field--floating) > label {
+      top: 50%;
+      transform: translateY(-50%) scale(1);
+      font-size: 13px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .compact-input.cselect-floating:focus-within > label,
+    .compact-input.cselect-floating.cselect-open > label { color: var(--blue); }
+    .compact-input.cselect-floating .input-row { min-height: 32px; }
+    .compact-input.cselect-floating .cselect,
+    .compact-input.cselect-floating .cselect-trigger.cselect-trigger--plain {
+      width: 100%;
+      min-height: 32px;
+      padding: 0;
+      border: none !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .compact-input.cselect-floating .cselect-arrow { right: 0; font-size: 16px; }
+    .dark .compact-input.cselect-floating > label { background: #0f172a; }
+
+    /* Form Pembiasaan: pengaturan bobot opsional di layar kecil */
+    @media (max-width: 640px) {
+      .habit-weight-toggle { display: inline-flex !important; }
+      .habit-weight-row { display: none !important; }
+      .habit-weight-row.is-open { display: flex !important; }
     }
 
     /* Textarea */
@@ -1776,7 +1998,7 @@
     class="md:hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 opacity-0 pointer-events-none transition-opacity duration-300">
   </div>
 
-  <script type="module" src="dashboard.js?v=10.10"></script>
+  <script type="module" src="dashboard.js?v=10.27"></script>
 </body>
 
 </html>
