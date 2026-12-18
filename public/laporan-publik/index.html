@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a56c4">
+  <meta name="description" content="Laporan Publik Tahunan PPG Solo Selatan — Transparansi Program Kerja, Pembinaan, Kehadiran, dan Keuangan">
+  <title>Laporan Publik PPG Solo Selatan</title>
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Laporan Publik PPG Solo Selatan">
+  <meta property="og:description" content="Transparansi Program Kerja, Pembinaan, Kehadiran, dan Keuangan PPG Solo Selatan">
+  <meta property="og:image" content="/src/image/hero.jpg">
+  <meta property="og:url" content="https://ppg-soloselatan.org/laporan-publik/">
+
+  <!-- JSON-LD Dataset -->
+  <script type="application/ld+json" id="jsonld-dataset"></script>
+
+  <!-- Tema terang/gelap mengikuti preferensi tersimpan (sama seperti dashboard) -->
+  <script>
+    if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+    }
+  </script>
+
+  <!-- Material Symbols + Plus Jakarta Sans (ikon & font, sama seperti dashboard) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+
+  <!-- Dashboard CSS (tokens, components, dark mode) -->
+  <link rel="stylesheet" href="/features/dashboard/dashboard.css?v=10.7">
+
+  <!-- Laporan Publik CSS (extend tokens) -->
+  <link rel="stylesheet" href="laporan-publik.css?v=3">
+
+  <!-- Chart.js CDN (defer) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+
+  <!-- Favicon / PWA -->
+  <link rel="icon" type="image/png" href="/src/image/appicon.png" />
+  <link rel="shortcut icon" href="/src/image/appicon.png" />
+  <link rel="apple-touch-icon" href="/src/image/appicon.png" />
+  <link rel="manifest" href="/src/manifest.json">
+</head>
+<body>
+  <!-- Offline Banner (hidden by default) -->
+  <div class="offline-banner" id="offlineBanner" hidden>
+    <span class="material-symbols-outlined">cloud_off</span>
+    <span>Menampilkan data lokal (offline)</span>
+    <button type="button" class="btn-retry" id="btnRetrySync" aria-label="Coba sinkron ulang">
+      <span class="material-symbols-outlined">refresh</span> Coba Sinkron Ulang
+    </button>
+  </div>
+
+  <header class="public-header">
+    <div class="public-header__inner">
+      <div class="public-header__brand">
+        <span class="material-symbols-outlined public-header__icon">assignment</span>
+        <div>
+          <h1 class="public-header__title">Laporan Publik</h1>
+          <p class="public-header__subtitle">PPG Solo Selatan</p>
+        </div>
+      </div>
+      <div class="public-header__meta">
+        <span class="public-header__year" id="currentYearDisplay">Tahun Anggaran 2027</span>
+      </div>
+    </div>
+
+    <!-- Tab Tahun (dibangun dari tahun yang benar-benar ada datanya) -->
+    <nav class="tab-pills" id="tahunTabs" role="tablist" aria-label="Filter Tahun Anggaran"></nav>
+  </header>
+
+  <main class="public-main">
+    <!-- Skeleton Loader (shown while loading) -->
+    <div class="skeleton-layer" id="skeletonLayer" aria-busy="true" aria-live="polite">
+      <div class="skeleton-grid">
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
+      <div class="skeleton-chart"></div>
+      <div class="skeleton-chart"></div>
+      <div class="skeleton-table"></div>
+      <div class="skeleton-table"></div>
+      <div class="skeleton-table"></div>
+    </div>
+
+    <!-- Content (hidden until loaded) -->
+    <div class="public-content" id="publicContent" hidden>
+
+      <!-- KPI Cards -->
+      <section class="public-section" aria-labelledby="kpiTitle">
+        <h2 id="kpiTitle" class="visually-hidden">Indikator Kinerja Utama</h2>
+        <div class="public-kpi-grid" id="kpiGrid">
+          <!-- KPI 1: Total Program Kerja -->
+          <article class="public-kpi">
+            <span class="public-kpi__icon material-symbols-outlined" aria-hidden="true">event_note</span>
+            <div class="public-kpi__content">
+              <p class="public-kpi__label">Total Program Kerja</p>
+              <p class="public-kpi__value" id="kpiTotalProker">—</p>
+            </div>
+          </article>
+
+          <!-- KPI 2: Total Anggaran -->
+          <article class="public-kpi">
+            <span class="public-kpi__icon material-symbols-outlined" aria-hidden="true">account_balance</span>
+            <div class="public-kpi__content">
+              <p class="public-kpi__label">Total Anggaran (RAB)</p>
+              <p class="public-kpi__value" id="kpiTotalAnggaran">—</p>
+            </div>
+          </article>
+
+          <!-- KPI 3: Realisasi Dana -->
+          <article class="public-kpi">
+            <span class="public-kpi__icon material-symbols-outlined" aria-hidden="true">payments</span>
+            <div class="public-kpi__content">
+              <p class="public-kpi__label">Realisasi Dana</p>
+              <p class="public-kpi__value" id="kpiRealisasiDana">—</p>
+              <p class="public-kpi__sub" id="kpiPersenRealisasi">—</p>
+            </div>
+          </article>
+
+          <!-- KPI 4: Rata-rata Kehadiran -->
+          <article class="public-kpi">
+            <span class="public-kpi__icon material-symbols-outlined" aria-hidden="true">how_to_reg</span>
+            <div class="public-kpi__content">
+              <p class="public-kpi__label">Rata-rata Kehadiran</p>
+              <p class="public-kpi__value" id="kpiAvgKehadiran">—</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Chart 1: Anggaran vs Realisasi -->
+      <section class="public-section public-chart-section" aria-labelledby="chart1Title">
+        <header class="public-section__header">
+          <h2 id="chart1Title" class="public-section__title">Anggaran vs Realisasi per Bidang/Divisi</h2>
+          <p class="public-section__desc">Perbandingan RAB dan realisasi dana per bidang PPG dan divisi KMM</p>
+        </header>
+        <div class="public-chart-wrap">
+          <canvas id="chartAnggaranRealisasi" aria-label="Horizontal bar chart anggaran vs realisasi per bidang/divisi"></canvas>
+        </div>
+        <div class="public-chart__legend" id="chart1Legend" aria-hidden="true"></div>
+      </section>
+
+      <!-- Chart 2: Tren Kehadiran -->
+      <section class="public-section public-chart-section" aria-labelledby="chart2Title">
+        <header class="public-section__header">
+          <h2 id="chart2Title" class="public-section__title">Tren Kehadiran Bulanan</h2>
+          <p class="public-section__desc">Persentase kehadiran santri Caberawit dan GP Reguler per bulan</p>
+          <div class="public-chart__toggle">
+            <label class="toggle-switch" for="toggleDetailStatus">
+              <input type="checkbox" id="toggleDetailStatus" role="switch" aria-label="Tampilkan detail status kehadiran">
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Detail Status (H/S/I/A)</span>
+            </label>
+          </div>
+        </header>
+        <div class="public-chart-wrap">
+          <canvas id="chartKehadiran" aria-label="Line chart tren kehadiran bulanan"></canvas>
+        </div>
+      </section>
+
+      <!-- Table 1: Program Kerja -->
+      <section class="public-section public-table-section" aria-labelledby="table1Title">
+        <header class="public-section__header">
+          <h2 id="table1Title" class="public-section__title">Program Kerja</h2>
+          <p class="public-section__desc" id="descProker" data-base="Daftar program kerja tahun anggaran berjalan">Daftar program kerja tahun anggaran berjalan</p>
+        </header>
+        <div class="public-table-wrap" id="tableProkerWrap">
+          <table class="public-table" id="tableProker">
+            <thead>
+              <tr>
+                <th scope="col">No</th>
+                <th scope="col">Kategori</th>
+                <th scope="col">Bidang/Divisi</th>
+                <th scope="col">Judul Kegiatan</th>
+                <th scope="col">Waktu</th>
+                <th scope="col" class="text-center">Status</th>
+                <th scope="col" class="text-right">Anggaran</th>
+                <th scope="col" class="text-right">Realisasi</th>
+                <th scope="col" class="text-center">%</th>
+              </tr>
+            </thead>
+            <tbody id="tableProkerBody">
+              <!-- Placeholder rows -->
+              <tr class="placeholder-row"><td colspan="9">Memuat data...</td></tr>
+            </tbody>
+            <tfoot id="tableProkerFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- Table 2: Pembinaan (Pembiasaan) -->
+      <section class="public-section public-table-section" aria-labelledby="table2Title">
+        <header class="public-section__header">
+          <h2 id="table2Title" class="public-section__title">Pembinaan (Pembiasaan)</h2>
+          <p class="public-section__desc" id="descPembiasaan" data-base="Rekap kegiatan pembiasaan per event">Rekap kegiatan pembiasaan per event</p>
+        </header>
+        <div class="public-table-wrap" id="tablePembiasaanWrap">
+          <table class="public-table" id="tablePembiasaan">
+            <thead>
+              <tr>
+                <th scope="col">Judul Event</th>
+                <th scope="col">Jenjang</th>
+                <th scope="col">Tanggal</th>
+                <th scope="col" class="text-center">Jumlah Peserta</th>
+                <th scope="col" class="text-center">Rata-rata Poin</th>
+                <th scope="col" class="text-center">% Capaian Poin</th>
+              </tr>
+            </thead>
+            <tbody id="tablePembiasaanBody">
+              <tr class="placeholder-row"><td colspan="6">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Table 3: Absensi -->
+      <section class="public-section public-table-section" aria-labelledby="table3Title">
+        <header class="public-section__header">
+          <h2 id="table3Title" class="public-section__title">Absensi Bulanan</h2>
+          <p class="public-section__desc" id="descAbsensi" data-base="Rekap kehadiran per bulan per jenjang">Rekap kehadiran per bulan per jenjang</p>
+        </header>
+        <div class="public-table-wrap" id="tableAbsensiWrap">
+          <table class="public-table" id="tableAbsensi">
+            <thead>
+              <tr>
+                <th scope="col">Bulan</th>
+                <th scope="col">Jenjang</th>
+                <th scope="col" class="text-center">% Kehadiran</th>
+                <th scope="col" class="text-center">Hadir</th>
+                <th scope="col" class="text-center">Sakit</th>
+                <th scope="col" class="text-center">Izin</th>
+                <th scope="col" class="text-center">Alpa</th>
+              </tr>
+            </thead>
+            <tbody id="tableAbsensiBody">
+              <tr class="placeholder-row"><td colspan="7">Memuat data...</td></tr>
+            </tbody>
+            <tfoot id="tableAbsensiFoot"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- Download Section -->
+      <section class="public-section public-download-section" aria-labelledby="downloadTitle">
+        <header class="public-section__header">
+          <h2 id="downloadTitle" class="public-section__title">Unduh Dokumen Resmi</h2>
+          <p class="public-section__desc">Versi publik — rincian biaya &amp; deskripsi realisasi per kegiatan telah disembunyikan</p>
+        </header>
+        <div class="public-download-grid" id="downloadGrid">
+          <button type="button" class="public-download-btn" id="btnDownloadPleno" disabled>
+            <span class="material-symbols-outlined">picture_as_pdf</span>
+            <div>
+              <strong>Buku Pleno Lengkap</strong>
+              <span>PDF — Program Kerja & LPJ Konsolidasi</span>
+            </div>
+          </button>
+          <button type="button" class="public-download-btn" id="btnDownloadLPJ" disabled>
+            <span class="material-symbols-outlined">description</span>
+            <div>
+              <strong>LPJ Tahunan</strong>
+              <span>PDF — Laporan Pertanggungjawaban Ringkas</span>
+            </div>
+          </button>
+          <button type="button" class="public-download-btn" id="btnDownloadRAB" disabled>
+            <span class="material-symbols-outlined">table_view</span>
+            <div>
+              <strong>RAB Ringkas</strong>
+              <span>Excel — Anggaran & Realisasi per Bidang</span>
+            </div>
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer class="public-footer">
+    <p>PPG Solo Selatan &copy; 2027 — Laporan Publik Terbuka</p>
+    <p class="public-footer__update" id="lastUpdated">Terakhir diperbarui: —</p>
+  </footer>
+
+  <!-- Laporan Publik JS -->
+  <script type="module" src="laporan-publik.js?v=5"></script>
+</body>
+</html>
