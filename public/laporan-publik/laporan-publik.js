@@ -6,19 +6,20 @@
    Halaman ini READ-ONLY: tidak ada save/update data pengguna.
    â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 
+// Tanpa db-master/localStorage: ambil langsung dari Supabase ke memori halaman.
+// Gagal ambil data terbaru → error state, tidak pernah tampilkan cache lama.
 import {
-  getProkerList,
-  getProkerStats,
-  getEventPembiasaanList,
-  getNilaiPembiasaanList,
-  getAbsensiBulananList,
-  syncProkerFromSupabase,
-  syncPembiasaanFromSupabase,
-  syncAbsensiBulananFromSupabase
-} from '/src/db-master.js';
-import { isSupabaseConfigured } from '/src/supabase.js';
-import { getProkerYear } from '/src/proker-status.js';
-import { transformProkerPublic, eventYear, transformPembiasaanPublic, transformAbsensiPublic, avgKehadiranTahun, aggregateAnggaranPerBidang, buildKehadiranSeries } from './laporan-public-data.js';
+  isSupabaseConfigured,
+  fetchProkerFromSupabase,
+  fetchEventPembiasaanFromSupabase,
+  fetchNilaiPembiasaanFromSupabase,
+  fetchAbsensiBulananFromSupabase,
+  fetchKbmEventsFromSupabase,
+  fetchSiswaFromSupabase
+} from '/src/supabase.js';
+import { getProkerYear, normalizeProkerByYear } from '/src/proker-status.js';
+import { transformProkerPublic, eventYear, transformPembiasaanPublic, transformAbsensiPublic, avgKehadiranTahun, aggregateAnggaranPerBidang, buildKehadiranSeries, hitungStatsProker, hitungKbmPerTahun, ringkasanPembiasaan, hitungGenerusAktif } from './laporan-public-data.js';
+import { downloadPlenoPublik, downloadLPJPuplik, downloadRABPublik } from './laporan-public-export.js';
 
 // ===== State =====
 const state = {
@@ -28,7 +29,14 @@ const state = {
   absensi: [],
   stats: null,
   avgKehadiran: 0,
-  detailStatus: false
+  detailStatus: false,
+  chart1Kategori: 'PPG',
+  tableProkerKategori: 'PPG',
+  // Data mentah hasil fetch terbaru sesi ini (memori saja, bukan localStorage)
+  raw: null,
+  kbmCount: 0,
+  pembiasaanSummary: { totalEvent: 0, totalPeserta: 0, avgCapaian: 0 },
+  generusAktif: 0
 };
 const charts = { anggaran: null, kehadiran: null };
 
@@ -36,11 +44,14 @@ const charts = { anggaran: null, kehadiran: null };
 const el = {};
 function cacheEls() {
   [
-    'skeletonLayer','publicContent','offlineBanner','btnRetrySync','currentYearDisplay',
-    'tahunTabs','kpiTotalProker','kpiTotalAnggaran','kpiRealisasiDana','kpiPersenRealisasi',
-    'kpiAvgKehadiran','chartAnggaranRealisasi','chartKehadiran','toggleDetailStatus',
+    'skeletonLayer','publicContent','loadErrorBanner','loadErrorMsg','btnRetrySync','btnCloseLoadToast',
+    'tahunTabs','kpiTotalProker','kpiTotalProkerSub','kpiTotalAnggaran','kpiTotalAnggaranSub','kpiRealisasiDana','kpiPersenRealisasi',
+    'kpiAvgKehadiran','kpiAvgKehadiranSub','kpiJurnalKbm','kpiJurnalKbmSub','kpiPembiasaan','kpiPembiasaanSub','kpiGenerusAktif','kpiGenerusAktifSub',
+    'chartAnggaranRealisasi','chartKehadiran','toggleDetailStatus',
     'tableProkerBody','tablePembiasaanBody','tableAbsensiBody','lastUpdated','jsonld-dataset',
-    'descProker','descPembiasaan','descAbsensi','tableProkerFoot','tableAbsensiFoot'
+    'descProker','descPembiasaan','descAbsensi','tableProkerFoot','tableAbsensiFoot',
+    'btnDownloadPleno','btnDownloadLPJ','btnDownloadRAB',
+    'btnDownloadMenuToggle','downloadMenuList','chart1Tabs','tableProkerTabs','btnThemeToggle'
   ].forEach(id => { el[id] = document.getElementById(id); });
   el.tabsNav = el.tahunTabs;
 }
@@ -56,26 +67,30 @@ function showSkeleton(show) {
   el.publicContent.hidden = show;
   el.skeletonLayer.setAttribute('aria-busy', String(show));
 }
-function showOffline(show) {
-  el.offlineBanner.hidden = !show;
-  if (show) {
-    const msg = el.offlineBanner.querySelector('[data-offline-msg]') || el.offlineBanner.children[1];
-    if (msg) msg.textContent = 'Menampilkan data tersimpan terakhir (sinkronisasi gagal)';
+function showLoadError(show, detail = '') {
+  if (el.loadErrorBanner) el.loadErrorBanner.hidden = !show;
+  if (show && el.loadErrorMsg) {
+    const offline = detail === 'offline' || !navigator.onLine;
+    el.loadErrorMsg.textContent = offline
+      ? 'Anda sedang offline — data terbaru tidak dapat dimuat.'
+      : detail && detail !== 'offline'
+        ? `Gagal memuat data terbaru (${detail}).`
+        : 'Gagal memuat data terbaru dari server.';
   }
 }
 
-// ===== Tabs Tahun =====
-function availableYears() {
+// ===== Tabs Tahun (dari data fetch terbaru di memori, bukan localStorage) =====
+function availableYears(raw) {
   const years = new Set();
-  getProkerList().forEach(p => years.add(getProkerYear(p)));
-  getEventPembiasaanList().forEach(e => years.add(eventYear(e)));
-  (getAbsensiBulananList() || []).forEach(a => { if (a.tahun) years.add(String(a.tahun)); });
+  (raw?.proker || []).forEach(p => years.add(getProkerYear(p)));
+  (raw?.events || []).forEach(e => years.add(eventYear(e)));
+  (raw?.absensi || []).forEach(a => { if (a.tahun) years.add(String(a.tahun)); });
   const sorted = [...years].filter(y => /^\d{4}$/.test(y)).sort((a,b) => b - a);
   return sorted.length ? sorted : [String(new Date().getFullYear())];
 }
 
-function renderTabs() {
-  const years = availableYears();
+function renderTabs(years) {
+  years = years || availableYears(state.raw);
   if (!years.includes(state.tahun)) {
     state.tahun = years.includes(String(new Date().getFullYear())) ? String(new Date().getFullYear()) : years[0];
   }
@@ -86,7 +101,6 @@ function renderTabs() {
 }
 
 function updateYearDisplay() {
-  el.currentYearDisplay.textContent = `Tahun Anggaran ${state.tahun}`;
   document.title = `Laporan Publik PPG Solo Selatan ${state.tahun}`;
   const meta = document.querySelector('meta[name="description"]');
   if (meta) meta.setAttribute('content', `Laporan Publik Tahunan PPG Solo Selatan ${state.tahun} â€” Transparansi Program Kerja, Pembinaan, Kehadiran, dan Keuangan`);
@@ -104,9 +118,9 @@ function updateJsonLd() {
     temporalCoverage: `${state.tahun}/${state.tahun}`,
     spatialCoverage: { '@type': 'Place', name: 'Solo Selatan, Jawa Tengah, Indonesia' },
     distribution: [
-      { '@type': 'DataDownload', name: 'Buku Pleno Lengkap (PDF)', contentUrl: '#', encodingFormat: 'application/pdf' },
-      { '@type': 'DataDownload', name: 'LPJ Tahunan (PDF)', contentUrl: '#', encodingFormat: 'application/pdf' },
-      { '@type': 'DataDownload', name: 'RAB Ringkas (Excel)', contentUrl: '#', encodingFormat: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
+      { '@type': 'DataDownload', name: 'Buku Pleno Lengkap (PDF)', contentUrl: '#unduh-pleno', encodingFormat: 'application/pdf' },
+      { '@type': 'DataDownload', name: 'LPJ Tahunan (PDF)', contentUrl: '#unduh-lpj', encodingFormat: 'application/pdf' },
+      { '@type': 'DataDownload', name: 'RAB Ringkas (Excel)', contentUrl: '#unduh-rab', encodingFormat: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
     ],
     keywords: 'PPG, Solo Selatan, Program Kerja, Laporan Keuangan, Kehadiran, Pembinaan',
     license: 'https://creativecommons.org/licenses/by/4.0/',
@@ -118,9 +132,19 @@ function updateJsonLd() {
 function renderKPI() {
   const s = state.stats;
   el.kpiTotalProker.textContent = s.total.toLocaleString('id-ID');
+  if (el.kpiTotalProkerSub) el.kpiTotalProkerSub.textContent = `program kerja ${state.tahun}`;
   el.kpiTotalAnggaran.textContent = fmtRp(s.totalAnggaran);
+  if (el.kpiTotalAnggaranSub) el.kpiTotalAnggaranSub.textContent = `RAB ${state.tahun}`;
   el.kpiRealisasiDana.textContent = fmtRp(s.totalRealisasiDana);
   el.kpiPersenRealisasi.textContent = `${s.persenRealisasiDana}% Penyerapan`;
+  if (el.kpiJurnalKbm) el.kpiJurnalKbm.textContent = state.kbmCount.toLocaleString('id-ID');
+  if (el.kpiJurnalKbmSub) el.kpiJurnalKbmSub.textContent = `sesi Jurnal KBM ${state.tahun}`;
+  if (el.kpiAvgKehadiranSub) el.kpiAvgKehadiranSub.textContent = state.absensi.length ? `${state.absensi.length} rekap bulan × jenjang` : 'belum ada rekap';
+  const pb = state.pembiasaanSummary;
+  if (el.kpiPembiasaan) el.kpiPembiasaan.textContent = pb.totalEvent.toLocaleString('id-ID');
+  if (el.kpiPembiasaanSub) el.kpiPembiasaanSub.textContent = pb.totalEvent ? `${pb.totalEvent} event · ${pb.totalPeserta} peserta dinilai` : 'belum ada event';
+  if (el.kpiGenerusAktif) el.kpiGenerusAktif.textContent = state.generusAktif.toLocaleString('id-ID');
+  if (el.kpiGenerusAktifSub) el.kpiGenerusAktifSub.textContent = 'status Sambung • saat ini';
   el.kpiAvgKehadiran.textContent = state.avgKehadiran ? fmtPct(state.avgKehadiran) : 'â€”';
 }
 
@@ -147,12 +171,22 @@ function setDesc(elm, suffix) {
   elm.textContent = suffix ? `${base} — ${suffix}` : base;
 }
 
-function renderTableProker(rows) {
+function renderTableProker(allRows) {
   const body = el.tableProkerBody;
+  const kat = state.tableProkerKategori || 'PPG';
+  // Hitungan pada tab mengikuti tahun terpilih (dari data fresh sesi ini)
+  const countPpg = (allRows || []).filter(r => r.kategori === 'PPG').length;
+  const countKmm = (allRows || []).filter(r => r.kategori === 'KMM').length;
+  const cPpg = el.tableProkerTabs?.querySelector('[data-count-ppg]');
+  const cKmm = el.tableProkerTabs?.querySelector('[data-count-kmm]');
+  if (cPpg) cPpg.textContent = countPpg ? `(${countPpg})` : '';
+  if (cKmm) cKmm.textContent = countKmm ? `(${countKmm})` : '';
+
+  const rows = (allRows || []).filter(r => r.kategori === kat);
   if (!rows.length) {
-    body.innerHTML = '<tr class="placeholder-row"><td colspan="9">Tidak ada program kerja pada tahun ini.</td></tr>';
+    body.innerHTML = `<tr class="placeholder-row"><td colspan="9">Tidak ada program kerja kategori ${esc(kat)} pada tahun ini.</td></tr>`;
     el.tableProkerFoot.innerHTML = '';
-    setDesc(el.descProker, '0 program kerja');
+    setDesc(el.descProker, `0 program kerja ${kat}`);
     return;
   }
   body.innerHTML = rows.map((r,i) => `<tr>
@@ -167,11 +201,11 @@ function renderTableProker(rows) {
   const totReal = rows.reduce((a,r) => a + (Number(r.realisasi)||0), 0);
   const totPct = totAgg > 0 ? Number(((totReal/totAgg)*100).toFixed(1)) : 0;
   el.tableProkerFoot.innerHTML = `<tr>
-    <td colspan="6">TOTAL (${rows.length} program)</td>
+    <td colspan="6">TOTAL ${esc(kat)} (${rows.length} program)</td>
     <td class="text-right">${fmtRp(totAgg)}</td>
     <td class="text-right">${fmtRp(totReal)}</td>
     <td class="text-center">${fmtPct(totPct)}</td></tr>`;
-  setDesc(el.descProker, `${rows.length} program kerja`);
+  setDesc(el.descProker, `${rows.length} program kerja ${kat}`);
 }
 
 function renderTablePembiasaan(rows) {
@@ -256,12 +290,23 @@ function setChart1Placeholder(text) {
   p.textContent = text;
 }
 
+function clearChart1Placeholder() {
+  const canvas = el.chartAnggaranRealisasi;
+  const wrap = canvas?.parentElement;
+  if (!wrap) return;
+  wrap.querySelector('.chart-placeholder')?.remove();
+  wrap.style.height = '';
+  canvas.style.display = '';
+}
+
 async function renderChart1() {
-  const data = aggregateAnggaranPerBidang(state.proker);
-  state.chart1Data = data;
+  const allData = aggregateAnggaranPerBidang(state.proker);
+  state.chart1Data = allData;
+  const kat = state.chart1Kategori || 'PPG';
+  const data = allData.filter(d => d.kategori === kat);
   if (!data.length) {
     if (charts.anggaran) { charts.anggaran.destroy(); charts.anggaran = null; }
-    setChart1Placeholder('Tidak ada data program kerja pada tahun ini.');
+    setChart1Placeholder(`Tidak ada data program kerja kategori ${kat} pada tahun ini.`);
     return;
   }
   const ready = await ensureChartJs();
@@ -271,8 +316,7 @@ async function renderChart1() {
   }
   const canvas = el.chartAnggaranRealisasi;
   const wrap = canvas.parentElement;
-  wrap.querySelector('.chart-placeholder')?.remove();
-  canvas.style.display = '';
+  clearChart1Placeholder();
   // Tinggi mengikuti jumlah bidang/divisi agar bar tidak berdesakan.
   wrap.style.height = Math.max(350, data.length * 36 + 70) + 'px';
 
@@ -451,74 +495,143 @@ async function renderChart2() {
   });
 }
 
-// ===== Data Loading =====
-async function syncAll() {
-  if (!isSupabaseConfigured()) return { ok: true, localOnly: true };
-  const results = await Promise.allSettled([
-    syncProkerFromSupabase(),
-    syncPembiasaanFromSupabase(),
-    syncAbsensiBulananFromSupabase()
-  ]);
-  const failed = results.filter(r => r.status === 'rejected' || r.value?.success === false);
-  // syncProkerFromSupabase tidak selalu punya flag success; anggap gagal hanya jika reject.
-  const rejected = results.filter(r => r.status === 'rejected');
-  return { ok: rejected.length === 0, localOnly: false, failedCount: failed.length };
+// ===== Data Loading: fetch langsung dari Supabase (tanpa localStorage) =====
+// Semua modul WAJIB berhasil. Satu saja gagal → error state; data lama tidak ditampilkan.
+async function fetchAllFresh() {
+  if (!isSupabaseConfigured()) throw new Error('Supabase belum dikonfigurasi');
+  if (!navigator.onLine) throw new Error('offline');
+
+  const jobs = [
+    { name: 'Program Kerja', run: () => fetchProkerFromSupabase() },
+    { name: 'Pembiasaan (event)', run: () => fetchEventPembiasaanFromSupabase() },
+    { name: 'Pembiasaan (nilai)', run: () => fetchNilaiPembiasaanFromSupabase() },
+    { name: 'Absensi Bulanan', run: () => fetchAbsensiBulananFromSupabase() },
+    { name: 'Jurnal KBM', run: () => fetchKbmEventsFromSupabase() },
+    { name: 'Generus', run: () => fetchSiswaFromSupabase() }
+  ];
+  const results = await Promise.allSettled(jobs.map(j => j.run()));
+  const failedNames = [];
+  const values = results.map((r, i) => {
+    if (r.status === 'rejected') {
+      console.warn(`Fetch ${jobs[i].name} gagal:`, r.reason);
+      failedNames.push(jobs[i].name);
+      return null;
+    }
+    const v = r.value;
+    // fetchProker mengembalikan {success,data}; sisanya {success,data} juga.
+    if (v && v.success === false) {
+      console.warn(`Fetch ${jobs[i].name} gagal:`, v.error || v.message || v);
+      failedNames.push(jobs[i].name);
+      return null;
+    }
+    // Proker lama bisa berupa array langsung
+    const data = Array.isArray(v) ? v : (v && Array.isArray(v.data) ? v.data : null);
+    if (!data) {
+      failedNames.push(jobs[i].name);
+      return null;
+    }
+    return data;
+  });
+  if (failedNames.length) {
+    throw new Error(failedNames.join(', '));
+  }
+  const proker = normalizeProkerByYear(values[0]).list;
+  return {
+    proker,
+    events: values[1],
+    nilai: values[2],
+    absensi: values[3],
+    kbm: values[4],
+    siswa: values[5]
+  };
 }
 
-export async function fetchPublicData(tahun) {
+// Transform dari data mentah di memori untuk tahun terpilih.
+export function fetchPublicData(tahun, raw) {
+  const src = raw || state.raw;
+  if (!src) throw new Error('Data terbaru belum diambil dari server.');
   const includeArchived = parseInt(tahun, 10) < new Date().getFullYear();
-  const stats = getProkerStats('ALL', { tahun, includeArchived });
-  const prokerAll = getProkerList().filter(p => getProkerYear(p) === String(tahun));
-  const proker = includeArchived ? prokerAll : prokerAll.filter(p => !p.is_archived);
-  const events = getEventPembiasaanList().filter(e => eventYear(e) === String(tahun));
-  const pembiasaan = transformPembiasaanPublic(events, getNilaiPembiasaanList());
-  const absensiAll = getAbsensiBulananList({ tahun: String(tahun) });
+  const prokerAll = (src.proker || []).filter(p => getProkerYear(p) === String(tahun));
+  const prokerRaw = includeArchived ? prokerAll : prokerAll.filter(p => !p.is_archived);
+  const proker = transformProkerPublic(prokerRaw);
+  const stats = hitungStatsProker(proker);
+  const events = (src.events || []).filter(e => eventYear(e) === String(tahun));
+  const pembiasaan = transformPembiasaanPublic(events, src.nilai || []);
+  const absensiAll = (src.absensi || []).filter(a => String(a.tahun) === String(tahun));
   const absensi = transformAbsensiPublic(absensiAll, tahun);
   return {
     tahun: String(tahun),
     stats,
-    proker: transformProkerPublic(proker),
+    proker,
     pembiasaan,
     absensi,
-    avgKehadiran: avgKehadiranTahun(absensiAll, tahun)
+    avgKehadiran: avgKehadiranTahun(absensiAll, tahun),
+    kbmCount: hitungKbmPerTahun(src.kbm || [], tahun),
+    pembiasaanSummary: ringkasanPembiasaan(pembiasaan),
+    generusAktif: hitungGenerusAktif(src.siswa || [])
   };
 }
 
-async function loadData(tahun) {
-  showSkeleton(true);
-  showOffline(false);
-  try {
-    const sync = await syncAll();
-    if (isSupabaseConfigured() && !sync.ok) showOffline(true);
-  } catch (e) {
-    console.warn('Sinkronisasi laporan publik gagal, memakai cache lokal:', e);
-    if (isSupabaseConfigured()) showOffline(true);
-  }
-  try {
-    renderTabs();
-    const data = await fetchPublicData(state.tahun);
-    state.proker = data.proker;
-    state.pembiasaan = data.pembiasaan;
-    state.absensi = data.absensi;
-    state.stats = data.stats;
-    state.avgKehadiran = data.avgKehadiran;
-    renderKPI();
-    renderTableProker(state.proker);
-    renderTablePembiasaan(state.pembiasaan);
-    renderTableAbsensi(state.absensi);
-    try { await renderChart1(); } catch (e) { console.warn('Chart 1 gagal dirender:', e); }
-    try { await renderChart2(); } catch (e) { console.warn('Chart 2 gagal dirender:', e); }
-    updateYearDisplay();
+// Render dari state.raw yang sudah fresh sesi ini (dipakai juga saat ganti tahun).
+async function renderFromRaw() {
+  state.tahun = state.tahun || String(new Date().getFullYear());
+  renderTabs();
+  const data = fetchPublicData(state.tahun, state.raw);
+  state.proker = data.proker;
+  state.pembiasaan = data.pembiasaan;
+  state.absensi = data.absensi;
+  state.stats = data.stats;
+  state.avgKehadiran = data.avgKehadiran;
+  state.kbmCount = data.kbmCount;
+  state.pembiasaanSummary = data.pembiasaanSummary;
+  state.generusAktif = data.generusAktif;
+  renderKPI();
+  renderTableProker(state.proker);
+  renderTablePembiasaan(state.pembiasaan);
+  renderTableAbsensi(state.absensi);
+  try { await renderChart1(); } catch (e) { console.warn('Chart 1 gagal dirender:', e); }
+  try { await renderChart2(); } catch (e) { console.warn('Chart 2 gagal dirender:', e); }
+  setDownloadEnabled(state.proker.length > 0);
+  updateYearDisplay();
+  if (el.lastUpdated) {
     el.lastUpdated.textContent = `Terakhir diperbarui: ${new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' })}`;
-  } catch (e) {
-    console.error('Gagal memuat laporan publik:', e);
-    showOffline(true);
-  } finally {
-    showSkeleton(false);
   }
 }
 
-function selectTahun(tahun, pushHash = true) {
+async function loadData(tahun) {
+  if (tahun) state.tahun = tahun;
+  showSkeleton(true);
+  showLoadError(false);
+  closeDownloadMenu();
+  el.publicContent.hidden = true;
+  try {
+    state.raw = await fetchAllFresh();
+  } catch (e) {
+    console.error('Gagal mengambil data terbaru:', e);
+    state.raw = null;
+    state.proker = [];
+    setDownloadEnabled(false);
+    showSkeleton(false);
+    el.publicContent.hidden = true;
+    showLoadError(true, e && e.message ? e.message : '');
+    return;
+  }
+  try {
+    await renderFromRaw();
+    showLoadError(false);
+  } catch (e) {
+    console.error('Gagal menampilkan laporan publik:', e);
+    setDownloadEnabled(false);
+    showSkeleton(false);
+    el.publicContent.hidden = true;
+    showLoadError(true, e && e.message ? e.message : '');
+    return;
+  }
+  showSkeleton(false);
+}
+
+
+async function selectTahun(tahun, pushHash = true) {
   if (!tahun || tahun === state.tahun) return;
   state.tahun = tahun;
   document.querySelectorAll('.tab-pill').forEach(btn => {
@@ -527,7 +640,87 @@ function selectTahun(tahun, pushHash = true) {
     btn.setAttribute('aria-selected', String(active));
   });
   if (pushHash) history.replaceState(null, '', `#tahun=${tahun}`);
-  loadData(tahun);
+  if (!state.raw) { loadData(tahun); return; }
+  // Raw sudah fresh dari fetch sesi ini → render ulang saja, tanpa fetch ulang.
+  try {
+    showSkeleton(true);
+    await renderFromRaw();
+  } catch (e) {
+    console.error('Gagal menampilkan tahun terpilih:', e);
+    showLoadError(true, e && e.message ? e.message : '');
+  } finally {
+    if (state.raw) showSkeleton(false);
+  }
+}
+
+// ===== Unduhan Publik (Phase 5) =====
+function setDownloadEnabled(enabled) {
+  if (el.btnDownloadMenuToggle) el.btnDownloadMenuToggle.disabled = !enabled;
+  if (!enabled) closeDownloadMenu();
+}
+
+// ===== Dropdown Unduh =====
+function isDownloadMenuOpen() {
+  return el.btnDownloadMenuToggle?.getAttribute('aria-expanded') === 'true';
+}
+
+function openDownloadMenu() {
+  if (!el.downloadMenuList || !el.btnDownloadMenuToggle || el.btnDownloadMenuToggle.disabled) return;
+  el.downloadMenuList.hidden = false;
+  el.btnDownloadMenuToggle.setAttribute('aria-expanded', 'true');
+}
+
+function closeDownloadMenu(restoreFocus = false) {
+  if (!el.downloadMenuList || !el.btnDownloadMenuToggle) return;
+  el.downloadMenuList.hidden = true;
+  el.btnDownloadMenuToggle.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) el.btnDownloadMenuToggle.focus();
+}
+
+function publikArgs() {
+  return {
+    tahun: state.tahun,
+    proker: state.proker || [],
+    agregasi: aggregateAnggaranPerBidang(state.proker || []),
+    stats: state.stats
+  };
+}
+
+async function handleDownload(kind) {
+  closeDownloadMenu(true);
+  const args = publikArgs();
+  if (!args.proker.length) return;
+  try {
+    let ok = true;
+    if (kind === 'pleno') ok = downloadPlenoPublik(args);
+    else if (kind === 'lpj') ok = downloadLPJPuplik(args);
+    else if (kind === 'rab') ok = await downloadRABPublik(args);
+    if (ok === false) {
+      alert(kind === 'rab'
+        ? 'Pustaka Excel gagal dimuat. Periksa koneksi lalu coba lagi.'
+        : 'Popup cetak terblokir browser. Izinkan pop-up untuk situs ini lalu coba lagi.');
+    }
+  } catch (e) {
+    console.warn('Unduhan publik gagal:', e);
+    alert('Gagal membuat dokumen. Silakan coba lagi.');
+  }
+}
+
+// ===== Tema Terang/Gelap =====
+function syncThemeToggle() {
+  const dark = document.documentElement.classList.contains('dark');
+  el.btnThemeToggle?.setAttribute('aria-checked', String(dark));
+  el.btnThemeToggle?.setAttribute('aria-label', dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap');
+}
+
+async function toggleTheme() {
+  const root = document.documentElement;
+  const dark = root.classList.toggle('dark');
+  try { localStorage.theme = dark ? 'dark' : 'light'; } catch (e) { /* abaikan */ }
+  syncThemeToggle();
+  // Gambar ulang chart agar warna mengikuti tema baru
+  try { await renderChart1(); } catch (e) { console.warn('Chart 1 gagal dirender ulang:', e); }
+  try { await renderChart2(); } catch (e) { console.warn('Chart 2 gagal dirender ulang:', e); }
 }
 
 // ===== Init =====
@@ -540,11 +733,85 @@ function init() {
     const btn = e.target.closest('.tab-pill');
     if (btn) selectTahun(btn.dataset.tahun);
   });
+  // Navigasi keyboard tab: panah kiri/kanan pindah tab, Enter/Space aktifkan
+  el.tabsNav?.addEventListener('keydown', (e) => {
+    const tabs = [...el.tabsNav.querySelectorAll('.tab-pill')];
+    const idx = tabs.indexOf(document.activeElement);
+    if (idx === -1) return;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const next = e.key === 'ArrowRight'
+        ? tabs[(idx + 1) % tabs.length]
+        : tabs[(idx - 1 + tabs.length) % tabs.length];
+      next?.focus();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      const btn = document.activeElement;
+      if (btn?.dataset?.tahun) { e.preventDefault(); selectTahun(btn.dataset.tahun); }
+    }
+  });
   window.addEventListener('hashchange', () => {
     const h = location.hash.match(/#tahun=([^&]+)/);
     if (h && /^\d{4}$/.test(h[1]) && h[1] !== state.tahun) selectTahun(h[1], false);
   });
+  // Koneksi pulih → ambil data terbaru lagi. Offline saat memuat → error state.
+  window.addEventListener('online', () => {
+    loadData(state.tahun);
+  });
+  window.addEventListener('offline', () => {
+    if (el.skeletonLayer && !el.skeletonLayer.hidden) {
+      showLoadError(true, 'offline');
+    }
+  });
   el.btnRetrySync?.addEventListener('click', () => loadData(state.tahun));
+  el.btnCloseLoadToast?.addEventListener('click', () => showLoadError(false));
+  el.btnThemeToggle?.addEventListener('click', () => toggleTheme());
+  syncThemeToggle();
+
+  // Tab segmen Chart 1 (PPG/KMM)
+  el.chart1Tabs?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-tab');
+    if (!btn || btn.dataset.chart1Kat === state.chart1Kategori) return;
+    state.chart1Kategori = btn.dataset.chart1Kat;
+    el.chart1Tabs.querySelectorAll('.seg-tab').forEach(b => {
+      const active = b === btn;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+    renderChart1().catch(err => console.warn('Chart 1 gagal dirender ulang:', err));
+  });
+
+  // Tab segmen Tabel Program Kerja (PPG/KMM) — independen dari tab Chart 1
+  el.tableProkerTabs?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-tab');
+    if (!btn || btn.dataset.tableKat === state.tableProkerKategori) return;
+    state.tableProkerKategori = btn.dataset.tableKat;
+    el.tableProkerTabs.querySelectorAll('.seg-tab').forEach(b => {
+      const active = b === btn;
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+    renderTableProker(state.proker);
+  });
+
+  // Dropdown unduhan
+  el.btnDownloadMenuToggle?.addEventListener('click', () => {
+    if (isDownloadMenuOpen()) closeDownloadMenu();
+    else openDownloadMenu();
+  });
+  el.downloadMenuList?.addEventListener('click', (e) => {
+    if (e.target === el.downloadMenuList) closeDownloadMenu(true);
+  });
+  document.addEventListener('click', (e) => {
+    if (!isDownloadMenuOpen()) return;
+    if (!e.target.closest('#downloadMenu')) closeDownloadMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isDownloadMenuOpen()) closeDownloadMenu(true);
+  });
+
+  el.btnDownloadPleno?.addEventListener('click', () => handleDownload('pleno'));
+  el.btnDownloadLPJ?.addEventListener('click', () => handleDownload('lpj'));
+  el.btnDownloadRAB?.addEventListener('click', () => handleDownload('rab'));
   el.toggleDetailStatus?.addEventListener('change', (e) => {
     state.detailStatus = e.target.checked;
     renderChart2().catch(err => console.warn('Chart 2 gagal dirender ulang:', err));

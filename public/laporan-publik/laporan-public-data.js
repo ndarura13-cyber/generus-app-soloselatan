@@ -210,6 +210,53 @@ export function buildKehadiranSeries(absensiRows = []) {
   };
 }
 
+// ===== KPI Baris 1: statistik Proker (dari baris transform publik) =====
+export function hitungStatsProker(rows = []) {
+  const list = rows || [];
+  const totalAnggaran = list.reduce((a, r) => a + (Number(r.anggaran) || 0), 0);
+  const totalRealisasiDana = list.reduce((a, r) => a + (Number(r.realisasi) || 0), 0);
+  return {
+    total: list.length,
+    totalAnggaran,
+    totalRealisasiDana,
+    persenRealisasiDana: totalAnggaran > 0 ? Number(((totalRealisasiDana / totalAnggaran) * 100).toFixed(1)) : 0
+  };
+}
+
+// ===== KPI Baris 2 =====
+// Tahun sesi Jurnal KBM: field tahun → tanggal_iso/hari_tanggal → created_at.
+export function kbmEventYear(evt) {
+  if (!evt) return null;
+  if (/^\d{4}$/.test(String(evt.tahun || ''))) return String(evt.tahun);
+  const iso = String(evt.tanggal_iso || evt.hari_tanggal || '');
+  const m = iso.match(/\b(19|20)\d{2}\b/);
+  if (m) return m[0];
+  const d = evt.created_at ? new Date(evt.created_at) : null;
+  return d && !Number.isNaN(d.getTime()) ? String(d.getFullYear()) : null;
+}
+
+export function hitungKbmPerTahun(events = [], tahun) {
+  return (events || []).filter(e => kbmEventYear(e) === String(tahun)).length;
+}
+
+// Ringkasan pembiasaan dari baris transform publik.
+export function ringkasanPembiasaan(rows = []) {
+  const list = rows || [];
+  const totalPeserta = list.reduce((a, r) => a + (Number(r.peserta) || 0), 0);
+  const avgCapaian = list.length
+    ? Number((list.reduce((a, r) => a + (Number(r.capaian) || 0), 0) / list.length).toFixed(1))
+    : 0;
+  return { totalEvent: list.length, totalPeserta, avgCapaian };
+}
+
+// Generus aktif: status Sambung (tanpa status → dianggap Sambung, sama seperti isSiswaAktif di db-master).
+export function hitungGenerusAktif(siswaList = []) {
+  return (siswaList || []).filter(s => {
+    const st = String(s?.status_sambung || 'Sambung').trim().toLowerCase();
+    return st === 'sambung';
+  }).length;
+}
+
 export function avgKehadiranTahun(absensiList = [], tahun) {
   const rows = transformAbsensiPublic(absensiList, tahun);
   let weighted = 0, siswa = 0;

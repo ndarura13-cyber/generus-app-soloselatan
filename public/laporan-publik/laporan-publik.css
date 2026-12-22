@@ -3,6 +3,68 @@
    Uses CSS variables from dashboard.css: --c-*, --field-*, --radius-*, etc.
    ═══════════════════════════════════════════════════════════════ */
 
+/* ===== Token Warna (salinan dari dashboard.html — dashboard.css tidak
+   mendefinisikannya, jadi halaman publik harus membawanya sendiri) ===== */
+:root {
+  --c-primary: #1a56c4;
+  --c-primary-hover: #154ab5;
+  --c-on-surface: #0b1c30;
+  --c-on-surface-variant: #434653;
+  --c-outline: #737785;
+  --c-outline-variant: #c3c6d5;
+  --c-surface: #f8f9ff;
+  --c-surface-container: #ffffff;
+  --c-primary-container: #dbeafe;
+  --c-error: #ba1a1a;
+  --c-error-bg: #ffdad6;
+  --c-success: #166534;
+  --c-success-container: #dcfce7;
+  --c-warning: #92600a;
+  --c-warning-container: #fef3c7;
+  --c-disabled-opacity: 0.38;
+}
+
+.dark {
+  --c-on-surface: #f8fafc;
+  --c-on-surface-variant: #94a3b8;
+  --c-outline: #737785;
+  --c-outline-variant: #2b426b;
+  --c-surface: #0b1329;
+  --c-surface-container: #111d38;
+  --c-primary-container: #1e3a5f;
+  --c-error: #e55c5c;
+  --c-error-bg: #7f1d1d;
+  --c-success: #86efac;
+  --c-success-container: #14532d;
+  --c-warning: #fbbf24;
+  --c-warning-container: #7a5a00;
+}
+
+/* Fallback token yang dipakai beberapa komponen, selaras token dashboard */
+:root {
+  --text-xl: 20px;
+  --text-lg: 18px;
+  --text-base: 16px;
+  --text-sm: 14px;
+  --text-xs: 12px;
+  --text-2xl: 28px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+}
+
+body {
+  background: var(--c-surface, #f8f9ff);
+  color: var(--c-on-surface, #0b1c30);
+  font-family: "Plus Jakarta Sans", sans-serif;
+}
+
 /* ===== Reset & Base ===== */
 .public-main {
   max-width: 1200px;
@@ -69,13 +131,227 @@
   border-radius: 999px;
 }
 
-/* ===== Tab Pills ===== */
+/* ===== Tombol Ganti Tema ===== */
+.theme-toggle {
+  appearance: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid var(--c-outline-variant, #e2e8f0);
+  background: var(--c-surface, #fff);
+  color: var(--c-on-surface-variant, #64748b);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+  flex-shrink: 0;
+}
+
+.theme-toggle:hover {
+  border-color: var(--c-primary, #1a56c4);
+  color: var(--c-primary, #1a56c4);
+}
+
+.theme-toggle .material-symbols-outlined {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.theme-toggle__moon { display: none; }
+.dark .theme-toggle__sun { display: none; }
+.dark .theme-toggle__moon { display: block; }
+
+.dark .theme-toggle {
+  background: var(--c-surface-container, #1e293b);
+  border-color: var(--c-outline-variant, #334155);
+  color: var(--c-on-surface-variant, #94a3b8);
+}
+
+.dark .theme-toggle:hover {
+  border-color: var(--c-primary, #3b82f6);
+  color: var(--c-primary, #3b82f6);
+}
+
+/* ===== Tab Segmen (Chart 1 PPG/KMM) ===== */
+.seg-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--c-outline-variant, #e2e8f0);
+  border-radius: 999px;
+  background: var(--c-surface-container, #f8fafc);
+  flex-shrink: 0;
+}
+
+.seg-tab {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--c-on-surface-variant, #64748b);
+  font: inherit;
+  font-size: var(--text-sm, 13px);
+  font-weight: 700;
+  padding: 6px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.seg-tab:hover { color: var(--c-primary, #1a56c4); }
+
+.seg-tab.is-active,
+.seg-tab[aria-selected="true"] {
+  background: var(--c-primary, #1a56c4);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(26, 86, 196, 0.25);
+}
+
+.dark .seg-tabs {
+  background: var(--c-surface, #0f172a);
+  border-color: var(--c-outline-variant, #334155);
+}
+
+.dark .seg-tab { color: var(--c-on-surface-variant, #94a3b8); }
+.dark .seg-tab:hover { color: var(--c-primary, #93c5fd); }
+.dark .seg-tab.is-active { background: var(--c-primary, #2563eb); color: #fff; }
+
+.seg-tab__count {
+  font-weight: 600;
+  opacity: 0.75;
+  font-size: 0.92em;
+}
+
+/* ===== Dropdown Unduh (di judul Program Kerja) ===== */
+.public-section__head-main { min-width: 0; }
+
+.download-menu {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.download-menu__btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--c-primary, #1a56c4);
+  background: var(--c-primary, #1a56c4);
+  color: #fff;
+  font: inherit;
+  font-size: var(--text-sm, 13px);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(26, 86, 196, 0.25);
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.download-menu__btn:hover:not(:disabled) {
+  background: var(--c-primary-hover, #1d4ed8);
+  box-shadow: 0 4px 14px rgba(26, 86, 196, 0.35);
+}
+
+.download-menu__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.download-menu__btn .material-symbols-outlined { font-size: 18px; line-height: 1; }
+.download-menu__chev { transition: transform 0.2s; }
+.download-menu__btn[aria-expanded="true"] .download-menu__chev { transform: rotate(180deg); }
+
+.download-menu__list {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 60;
+  width: min(320px, calc(100vw - 32px));
+  background: var(--c-surface, #fff);
+  border: 1px solid var(--c-outline-variant, #e2e8f0);
+  border-radius: var(--radius-xl, 16px);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
+  padding: 6px;
+}
+
+.download-menu__item {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--c-on-surface, #1e293b);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.download-menu__item:hover,
+.download-menu__item:focus-visible {
+  background: var(--c-surface-container, #f1f5f9);
+  outline: none;
+}
+
+.download-menu__item .material-symbols-outlined {
+  font-size: 22px;
+  color: var(--c-primary, #1a56c4);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.download-menu__item strong {
+  display: block;
+  font-size: var(--text-sm, 14px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.download-menu__item small {
+  display: block;
+  font-size: var(--text-xs, 12px);
+  color: var(--c-on-surface-variant, #64748b);
+  margin-top: 1px;
+}
+
+.download-menu__note {
+  margin: 6px 4px 2px;
+  padding: 8px 10px 4px;
+  border-top: 1px solid var(--c-outline-variant, #e2e8f0);
+  font-size: var(--text-xs, 11.5px);
+  color: var(--c-on-surface-variant, #64748b);
+  line-height: 1.45;
+}
+
+.dark .download-menu__list {
+  background: var(--c-surface-container, #1e293b);
+  border-color: var(--c-outline-variant, #334155);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.dark .download-menu__item { color: var(--c-on-surface, #f1f5f9); }
+.dark .download-menu__item:hover,
+.dark .download-menu__item:focus-visible { background: var(--c-surface, #0f172a); }
+.dark .download-menu__item small,
+.dark .download-menu__note { color: var(--c-on-surface-variant, #94a3b8); }
+.dark .download-menu__note { border-top-color: var(--c-outline-variant, #334155); }
+
+/* ===== Tab Pills (rata tengah mengikuti jumlah tahun yang tampil) ===== */
 .tab-pills {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2, 8px);
   padding: var(--space-2, 8px) 0 0;
   margin: 0 -4px;
+  justify-content: center;
+  width: 100%;
 }
 
 .tab-pill {
@@ -121,22 +397,83 @@
   border-color: var(--c-primary, #3b82f6);
 }
 
-/* ===== Offline Banner ===== */
-.offline-banner {
+/* ===== Popup Toast Error (kecil di bawah, tidak mengganggu) ===== */
+.load-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 300;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-3, 12px);
-  background: var(--c-warning-container, #fff3cd);
-  color: var(--c-warning, #856404);
-  padding: var(--space-3, 12px) var(--space-4, 16px);
-  font-size: var(--text-sm, 14px);
+  gap: 10px;
+  width: min(560px, calc(100vw - 24px));
+  padding: 10px 12px 10px 14px;
+  border-radius: 999px;
+  background: var(--c-surface-container, #fff);
+  color: var(--c-on-surface, #1e293b);
+  border: 1px solid var(--c-error-bg, #ffdad6);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+  font-size: var(--text-sm, 13px);
   font-weight: 600;
-  border-bottom: 1px solid var(--c-warning, #ffc107);
+  animation: load-toast-in 0.22s ease-out;
 }
 
-.offline-banner .material-symbols-outlined {
-  font-size: 20px;
+.load-toast[hidden] { display: none; }
+
+@keyframes load-toast-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Ikon "!" murni CSS/teks biasa — sengaja BUKAN font ikon, supaya tetap
+   terbaca saat offline (font Material Symbols ikut gagal dimuat). */
+.load-toast__icon {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--c-error, #ba1a1a);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.load-toast__msg { flex: 1; min-width: 0; }
+
+.load-toast__retry { flex-shrink: 0; border-radius: 999px; }
+
+.load-toast__close {
+  appearance: none;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.load-toast__close:hover { background: var(--c-surface, #f1f5f9); }
+
+.dark .load-toast {
+  background: var(--c-surface-container, #1e293b);
+  border-color: var(--c-error-bg, #7f1d1d);
+  color: var(--c-on-surface, #f1f5f9);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.dark .load-toast__close:hover { background: var(--c-surface, #0f172a); }
+
+@media (prefers-reduced-motion: reduce) {
+  .load-toast { animation: none; }
 }
 
 .btn-retry {
@@ -156,15 +493,19 @@
   transition: background 0.2s;
 }
 
+/* Hover: isi warna peringatan gelap, teks selalu putih (jangan ikut jadi
+   warna latar seperti currentColor — di mode terang teks cokelat di atas
+   latar kuning pucat jadi tidak terbaca) */
 .btn-retry:hover {
-  background: currentColor;
+  background: var(--c-warning, #b45309);
+  border-color: var(--c-warning, #b45309);
   color: #fff;
 }
 
-.dark .offline-banner {
-  background: var(--c-warning-container, #7a5a00);
-  color: var(--c-warning, #ffda6a);
-  border-color: var(--c-warning, #ffda6a);
+.dark .btn-retry:hover {
+  background: var(--c-warning, #f59e0b);
+  border-color: var(--c-warning, #f59e0b);
+  color: #1c1917;
 }
 
 /* ===== Skeleton Loader ===== */
@@ -181,14 +522,20 @@
   margin-bottom: var(--space-8, 32px);
 }
 
+.skeleton-grid--kpi {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 @media (max-width: 1024px) {
-  .skeleton-grid {
+  .skeleton-grid,
+  .skeleton-grid--kpi {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 640px) {
-  .skeleton-grid {
+  .skeleton-grid,
+  .skeleton-grid--kpi {
     grid-template-columns: 1fr;
   }
 }
@@ -251,23 +598,32 @@
   color: var(--c-on-surface-variant, #64748b);
 }
 
-/* ===== KPI Cards ===== */
+/* ===== KPI Cards: 2 baris =====
+   Baris 1 (per tahun): Total Proker, Total RAB, Realisasi → 3 kolom.
+   Baris 2: Jurnal KBM, Rata-rata Kehadiran, Pembiasaan, Generus Aktif → 4 kolom. */
 .public-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
   gap: var(--space-4, 16px);
 }
 
+.public-kpi-grid--row1 { grid-template-columns: repeat(3, 1fr); }
+.public-kpi-grid--row2 { grid-template-columns: repeat(4, 1fr); margin-top: var(--space-4, 16px); }
+
 @media (max-width: 1024px) {
-  .public-kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  .public-kpi-grid--row2 { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 640px) {
-  .public-kpi-grid {
+  .public-kpi-grid--row1,
+  .public-kpi-grid--row2 {
     grid-template-columns: 1fr;
   }
+}
+
+/* Subteks KPI baris 2 sedikit lebih redup dari nilai utama realisasi */
+.public-kpi__sub--muted {
+  color: var(--c-on-surface-variant, #64748b);
+  font-weight: 600;
 }
 
 .public-kpi {
@@ -657,102 +1013,6 @@
 .dark .badge--upcoming { background: var(--c-warning-container, #7a5a00); color: var(--c-warning, #ffda6a); }
 .dark .badge--planned { background: var(--c-outline-variant, #334155); color: var(--c-on-surface-variant, #94a3b8); }
 
-/* ===== Download Section ===== */
-.public-download-section {
-  background: var(--c-surface, #fff);
-  border: 1px solid var(--c-outline-variant, #e2e8f0);
-  border-radius: var(--radius-xl, 16px);
-  padding: var(--space-5, 20px);
-}
-
-.dark .public-download-section {
-  background: var(--c-surface-container, #1e293b);
-  border-color: var(--c-outline-variant, #334155);
-}
-
-.public-download-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-4, 16px);
-}
-
-@media (max-width: 900px) {
-  .public-download-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.public-download-btn {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3, 12px);
-  padding: var(--space-4, 16px);
-  border: 1px solid var(--c-outline-variant, #e2e8f0);
-  border-radius: var(--radius-lg, 12px);
-  background: var(--c-surface, #fff);
-  color: var(--c-on-surface, #1e293b);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.public-download-btn:hover:not(:disabled) {
-  border-color: var(--c-primary, #1a56c4);
-  box-shadow: 0 4px 12px rgba(26, 86, 196, 0.1);
-  transform: translateY(-1px);
-}
-
-.public-download-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.public-download-btn .material-symbols-outlined {
-  font-size: 28px;
-  color: var(--c-primary, #1a56c4);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.public-download-btn div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-}
-
-.public-download-btn strong {
-  font-size: var(--text-base, 16px);
-  font-weight: 700;
-  color: var(--c-on-surface, #1e293b);
-}
-
-.public-download-btn span {
-  font-size: var(--text-sm, 14px);
-  color: var(--c-on-surface-variant, #64748b);
-}
-
-.dark .public-download-btn {
-  background: var(--c-surface-container, #1e293b);
-  border-color: var(--c-outline-variant, #334155);
-  color: var(--c-on-surface, #f1f5f9);
-}
-
-.dark .public-download-btn:hover:not(:disabled) {
-  border-color: var(--c-primary, #3b82f6);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
-}
-
-.dark .public-download-btn strong {
-  color: var(--c-on-surface, #f1f5f9);
-}
-
-.dark .public-download-btn span {
-  color: var(--c-on-surface-variant, #94a3b8);
-}
-
 .chart-placeholder {
   height: 100%;
   display: flex;
@@ -763,6 +1023,46 @@
   font-size: var(--text-sm, 14px);
   font-style: italic;
   padding: var(--space-8, 32px);
+}
+
+/* ===== Phase 6: Skip link, fokus keyboard, gerak dikurangi ===== */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 200;
+  background: var(--c-primary, #1a56c4);
+  color: #fff;
+  padding: 10px 16px;
+  font-weight: 700;
+  font-size: var(--text-sm, 14px);
+  border-radius: 0 0 8px 0;
+}
+
+.skip-link:focus {
+  left: 0;
+  outline: none;
+}
+
+.tab-pill:focus-visible,
+.seg-tab:focus-visible,
+.theme-toggle:focus-visible,
+.download-menu__btn:focus-visible,
+.btn-retry:focus-visible {
+  outline: 2px solid var(--c-primary, #1a56c4);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .public-kpi:hover {
+    transform: none;
+  }
 }
 
 /* ===== Footer ===== */
@@ -798,8 +1098,9 @@
 @media print {
   .public-header,
   .tab-pills,
-  .offline-banner,
-  .public-download-section,
+  .load-toast,
+  .seg-tabs,
+  .download-menu,
   .public-chart__toggle,
   .public-footer {
     display: none !important;
