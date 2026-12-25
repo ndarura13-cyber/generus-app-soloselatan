@@ -2537,14 +2537,36 @@ body {
 
 .proker-filter-bar {
   display: flex;
+  flex-direction: column;
   gap: 10px;
-  flex-wrap: wrap;
-  align-items: center;
   margin: 6px 0 16px 0;
   background: transparent !important;
   padding: 0 !important;
   border: none !important;
   box-shadow: none !important;
+}
+
+.proker-filter-row-1 {
+  flex: 1;
+  min-width: 0;
+}
+
+.proker-search-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.proker-actions-wrap {
+  flex-shrink: 0;
+}
+
+.proker-view-controls-bar {
+  width: 100%;
+}
+
+.proker-action-toggle-bar {
+  width: 100%;
+  min-width: 0;
 }
 
 .proker-table-wrap {
@@ -4248,8 +4270,6 @@ body {
   }
 
   .proker-filter-bar {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
     gap: 8px;
     padding: 0 !important;
     background: transparent !important;
@@ -4257,36 +4277,63 @@ body {
     margin-bottom: 12px;
   }
 
-  .proker-filter-bar>div:first-child {
-    grid-column: span 2;
+  .proker-filter-row-1 {
+    flex-direction: column !important;
   }
 
-  .proker-filter-bar select {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .proker-filter-bar>div:nth-child(4) {
-    grid-column: span 2;
-    display: grid !important;
-    grid-template-columns: 1fr 1fr;
+  .proker-search-wrap {
     width: 100%;
   }
 
-  .proker-filter-bar>div:nth-child(4)>button {
+  .proker-actions-wrap {
+    width: 100%;
+    flex-direction: column !important;
+  }
+
+  .filter-btn-group {
+    width: 100%;
+  }
+
+  .filter-btn-group-btn {
+    width: 100%;
     justify-content: center;
-    width: 100%;
   }
 
-  .proker-filter-bar>div:nth-child(5) {
-    grid-column: span 2;
-    display: flex !important;
+  .filter-btn-group-reset {
     width: 100%;
-  }
-
-  .proker-filter-bar>div:nth-child(5)>button {
-    flex: 1;
     justify-content: center;
+  }
+
+  .proker-view-controls-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .proker-control-tab {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .proker-action-toggle-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .proker-action-toggle-bar > div {
+    width: 100% !important;
+  }
+
+  .proker-action-toggle-bar .inline-flex {
+    width: 100% !important;
+    justify-content: center;
+  }
+
+  .proker-action-toggle-bar .inline-flex span.text-xs {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 120px;
+    display: block;
   }
 }
 

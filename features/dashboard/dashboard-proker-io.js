@@ -556,6 +556,7 @@ export function openProkerImportWizard() {
   const defaultYear = /^\d{4}$/.test(activeYear)
     ? activeYear
     : String(new Date().getFullYear() + (new Date().getMonth() === 11 ? 1 : 0));
+  const defaultKategori = wizardSettings().defaultKategori || 'AUTO';
 
   const modalHtml = `
     <div id="prokerImportWizardRoot" class="import-wizard-wrapper" style="padding:4px 0;">
@@ -602,26 +603,21 @@ export function openProkerImportWizard() {
       </div>
 
       <div class="import-options-box" style="margin-top:14px;">
-        <div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end;">
-          <div class="p-field" style="flex:0 0 150px;">
-            <div class="p-field__box">
-              <label class="p-field__float-label" for="prokerImportDefaultYear">Tahun default</label>
-              <input type="number" id="prokerImportDefaultYear" class="p-field__input" value="${esc(defaultYear)}" min="2000" max="2100" placeholder=" " />
-            </div>
-            <p class="p-field__helper">Bila tahun tak tertulis</p>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">
+          <div style="flex:0 0 170px;min-width:0;">
+            <label style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.2px;margin-bottom:4px;">Tahun default</label>
+            <input type="number" id="prokerImportDefaultYear" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:13px;font-weight:600;outline:none;box-sizing:border-box;" value="${esc(defaultYear)}" min="2000" max="2100" />
+            <p style="font-size:10.5px;color:var(--text-muted);margin-top:3px;">Bila tahun tak tertulis</p>
           </div>
-          <div class="p-field" style="flex:0 0 190px;">
-            <div class="p-field__box p-field__select-wrapper">
-              <label class="p-field__float-label" for="prokerImportDefaultKategori">Kategori default</label>
-              <select id="prokerImportDefaultKategori" class="p-field__select">
-                <option value="AUTO">Otomatis (dari PIC)</option>
-                <option value="PPG">PPG</option>
-                <option value="KMM">KMM</option>
-              </select>
-              <span class="p-field__select-arrow material-symbols-outlined">expand_more</span>
-            </div>
+          <div style="flex:0 0 170px;min-width:0;">
+            <label style="display:block;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.2px;margin-bottom:4px;">Kategori default</label>
+            <select id="prokerImportDefaultKategori" style="width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:13px;font-weight:600;outline:none;box-sizing:border-box;cursor-pointer;appearance:none;">
+              <option value="AUTO" ${defaultKategori === 'AUTO' ? 'selected' : ''}>Otomatis (dari PIC)</option>
+              <option value="PPG" ${defaultKategori === 'PPG' ? 'selected' : ''}>PPG</option>
+              <option value="KMM" ${defaultKategori === 'KMM' ? 'selected' : ''}>KMM</option>
+            </select>
           </div>
-          <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--text);padding-bottom:6px;flex:1 1 280px;">
+          <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--text);flex:1 1 260px;padding-top:8px;">
             <input type="checkbox" id="prokerImportUpdateDup" style="width:16px;height:16px;accent-color:#2563eb;flex-shrink:0;" />
             <span>Perbarui data duplikat yang belum selesai
               <span style="display:block;font-weight:500;color:var(--text-muted);font-size:10.5px;">Realisasi/LPJ tidak diubah. Matikan = duplikat dilewati.</span>
@@ -745,7 +741,32 @@ export function openProkerImportWizard() {
   });
   document.getElementById('btnProkerApplyMapping')?.addEventListener('click', applyMappingPanel);
   document.getElementById('prokerImportCancel')?.addEventListener('click', closeModal);
-  document.getElementById('prokerImportSubmit')?.addEventListener('click', executeImport);
+  document.getElementById('prokerImportSubmit')?.addEventListener('click', () => {
+    const { updateDuplicates } = wizardSettings();
+    const existing = getProkerList();
+    const byId = new Map(existing.map(p => [String(p.id), p]));
+    const newItems = wizardState.evaluated.filter(i => i.status === 'NEW' && i.data);
+    const dupUpdates = wizardState.evaluated.filter(i => {
+      if (i.status !== 'DUPLICATE' || !i.existingId || !updateDuplicates) return false;
+      const ex = byId.get(String(i.existingId));
+      return ex && !ex.is_archived && getEffectiveProkerStatus(ex) !== 'done';
+    });
+    const totalSave = newItems.length + dupUpdates.length;
+    if (!totalSave) { showToast('Tidak ada data yang siap disimpan.', 'warning'); return; }
+
+    showConfirmModal({
+      title: 'Konfirmasi Simpan Import',
+      message: `Yakin ingin menyimpan ${totalSave} data program kerja ke database? Tindakan ini akan menambahkan ${newItems.length} data baru${dupUpdates.length ? ` dan memperbarui ${dupUpdates.length} data` : ''}.`,
+      icon: 'save',
+      iconBg: '#e2e8f0',
+      iconColor: '#2563eb',
+      confirmText: 'Ya, Simpan',
+      confirmBtnColor: '#2563eb',
+      onConfirm: () => {
+        executeImport();
+      }
+    });
+  });
   document.getElementById('prokerDownloadErrors')?.addEventListener('click', downloadProblemRows);
   document.getElementById('prokerUndoImport')?.addEventListener('click', undoImport);
   document.getElementById('prokerUndoLastImport')?.addEventListener('click', undoImport);

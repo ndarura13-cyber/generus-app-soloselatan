@@ -99,6 +99,17 @@ function prokerListForReport() {
 }
 let prokerSelectedIds = new Set();
 
+// Helper utilities for print/export formatting
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function fmtRp(n) {
+  return 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
+}
+function fmtPct(n) {
+  return (Number(n) || 0).toFixed(1) + '%';
+}
+
 export function setProkerHooks(hooks) {
   appHooks = { ...appHooks, ...hooks };
 }
@@ -167,85 +178,6 @@ function confirmDuplicateProker(prokerItem) {
       appHooks.renderUserProfile();
     }
   });
-}
-
-export async function exportProkerCsv(kategori = currentActiveKategori) {
-  const isKmm = (kategori || currentActiveKategori) === 'KMM';
-  const prokerList = prokerListForReport().filter(p => isKmm ? p.kategori === 'KMM' : (p.kategori || 'PPG') === 'PPG');
-  const stats = getProkerStats(isKmm ? 'KMM' : 'PPG', { tahun: prokerActiveYearFilter, includeArchived: parseInt(prokerActiveYearFilter, 10) < new Date().getFullYear() });
-  let csvContent = "\uFEFF"; // UTF-8 BOM
-
-  if (isKmm) {
-    csvContent += "LAPORAN REALISASI & RAB BIDANG KEGIATAN MUDA-MUDI (KMM) - 9 SUB-BIDANG\n";
-  } else {
-    csvContent += "LAPORAN REALISASI & RAB TAHUNAN PROGRAM KERJA PPG SOLO SELATAN\n";
-  }
-  csvContent += `NO;KEGIATAN;WAKTU;TAHUN;SASARAN/ PESERTA;TUJUAN KEGIATAN;RINCIAN BIAYA;EST. BIAYA;TEMPAT PELAKSANAAN;REALISASI PROKER;DESKRIPSI REALISASI PROKER;REALISASI PENGGUNAAN DANA\n`;
-
-  // Group by PIC or Sub-Bidang
-  const grouped = prokerList.reduce((acc, curr) => {
-    let pic = isKmm
-      ? (curr.subBidang ? `DIVISI ${curr.subBidang.toUpperCase()}` : (curr.penanggungJawab || 'DIVISI UMUM'))
-      : (curr.penanggungJawab || 'Tanpa Bidang');
-    if (!acc[pic]) acc[pic] = [];
-    acc[pic].push(curr);
-    return acc;
-  }, {});
-
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  let letterIdx = 0;
-
-  const sortedKeys = isKmm
-    ? Object.keys(grouped).sort((a, b) => {
-      const idxA = DAFTAR_SUB_BIDANG_KMM.findIndex(sb => a.includes(sb.toUpperCase()));
-      const idxB = DAFTAR_SUB_BIDANG_KMM.findIndex(sb => b.includes(sb.toUpperCase()));
-      return (idxA !== -1 ? idxA : 99) - (idxB !== -1 ? idxB : 99);
-    })
-    : Object.keys(grouped).sort();
-
-  sortedKeys.forEach(pic => {
-    const letter = alphabet[letterIdx % alphabet.length] || '';
-    letterIdx++;
-    let subtotalEst = 0;
-    let subtotalReal = 0;
-
-    csvContent += `\n"${letter}.";"${pic.toUpperCase()}";;;;;;;;;;\n`;
-
-    grouped[pic].forEach((p, idx) => {
-      const no = p.no || (idx + 1);
-      const kegiatan = `"${(p.kegiatan || '').replace(/"/g, '""')}"`;
-      const waktu = `"${(p.waktu || '').replace(/"/g, '""')}"`;
-      const sasaran = `"${(p.sasaran || '').replace(/"/g, '""')}"`;
-      const tujuan = `"${(p.tujuan || '').replace(/"/g, '""')}"`;
-      const rincianBiaya = `"${(p.rincianBiaya || '').replace(/"/g, '""')}"`;
-      const estBiaya = p.estBiaya || 0;
-      const tempat = `"${(p.tempat || '').replace(/"/g, '""')}"`;
-      const realisasiStatus = p.realisasiStatus === 'terlaksana' ? 'Terlaksana' : 'Belum Terlaksana';
-      const deskripsiRealisasi = `"${(p.deskripsiRealisasi || '').replace(/"/g, '""')}"`;
-      const realisasiBiaya = p.realisasiBiaya || 0;
-
-      subtotalEst += estBiaya;
-      subtotalReal += realisasiBiaya;
-
-      csvContent += `${no};${kegiatan};${waktu};${getProkerYear(p)};${sasaran};${tujuan};${rincianBiaya};${estBiaya};${tempat};${realisasiStatus};${deskripsiRealisasi};${realisasiBiaya}\n`;
-    });
-
-    csvContent += `;"SUB TOTAL ${pic.toUpperCase()}";;;;;;${subtotalEst};;;;${subtotalReal}\n`;
-  });
-
-  const totalLabel = isKmm ? "TOTAL KESELURUHAN BIDANG KMM" : "TOTAL KESELURUHAN (PPG KONSOLIDASI)";
-  csvContent += `\n;"${totalLabel}";;;;;;${stats.totalAnggaran};;;;${stats.totalRealisasiDana}\n`;
-
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.setAttribute('href', url);
-  const filePrefix = isKmm ? `Laporan_RAB_LPJ_KMM_Solo_Selatan_${prokerActiveYearFilter}_` : `Laporan_Realisasi_RAB_PPG_Solo_Selatan_${prokerActiveYearFilter}_`;
-  link.setAttribute('download', `${filePrefix}${new Date().toISOString().slice(0, 10)}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
 }
 
 // ── TABEL REKAPAN UMUM BIDANG KMM (9 DIVISI) SESUAI FORMAT RESMI EXCEL (GAMBAR 2) ──
@@ -543,6 +475,121 @@ export async function printProkerTable(kategori = currentActiveKategori) {
         </div>
       ` : ''}
 
+      <script>window.onload = function() { window.print(); };<\/script>
+    </body>
+    </html>
+  `);
+  printWindow.document.close();
+}
+
+export async function printProkerLpjTahunan(kategori = currentActiveKategori) {
+  const isKmm = (kategori || currentActiveKategori) === 'KMM';
+  const allProker = prokerListForReport();
+  const prokerList = allProker.filter(p => isKmm ? p.kategori === 'KMM' : (p.kategori || 'PPG') === 'PPG');
+  const stats = getProkerStats(isKmm ? 'KMM' : 'PPG', { tahun: prokerActiveYearFilter, includeArchived: parseInt(prokerActiveYearFilter, 10) < new Date().getFullYear() });
+
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) return;
+
+  // Group by bidang/divisi
+  const grouped = prokerList.reduce((acc, curr) => {
+    let bidang = isKmm
+      ? (curr.subBidang ? `DIVISI ${curr.subBidang.toUpperCase()}` : (curr.penanggungJawab || 'DIVISI UMUM'))
+      : (curr.penanggungJawab || 'Tanpa Bidang');
+    if (!acc[bidang]) acc[bidang] = [];
+    acc[bidang].push(curr);
+    return acc;
+  }, {});
+
+  const sortedKeys = Object.keys(grouped).sort((a, b) => {
+    const orderA = getPpgBidangOrderIndex(a);
+    const orderB = getPpgBidangOrderIndex(b);
+    if (orderA !== orderB) return orderA - orderB;
+    return a.localeCompare(b);
+  });
+
+  const rowsHtml = sortedKeys.map((bidang, idx) => {
+    const items = grouped[bidang];
+    const estTotal = items.reduce((a, p) => a + (Number(p.estBiaya) || 0), 0);
+    const realTotal = items.reduce((a, p) => a + (Number(p.realisasiBiaya) || 0), 0);
+    const persen = estTotal > 0 ? Number(((realTotal / estTotal) * 100).toFixed(1)) : 0;
+    const terlaksanaCount = items.filter(p => p.realisasiStatus === 'terlaksana').length;
+    const belumCount = items.filter(p => p.realisasiStatus !== 'terlaksana' && p.realisasiStatus !== 'done').length;
+
+    return `
+      <tr>
+        <td class="ctr">${idx + 1}</td>
+        <td>${isKmm ? escHtml(bidang.replace('DIVISI ', '')) : escHtml(bidang)}</td>
+        <td class="ctr">${items.length}</td>
+        <td class="num">${fmtRp(estTotal)}</td>
+        <td class="num">${fmtRp(realTotal)}</td>
+        <td class="ctr">${fmtPct(persen)}</td>
+        <td class="ctr"><span class="badge-status">${terlaksanaCount} T / ${belumCount} B</span></td>
+      </tr>
+    `;
+  }).join('');
+
+  const grandEst = prokerList.reduce((a, p) => a + (Number(p.estBiaya) || 0), 0);
+  const grandReal = prokerList.reduce((a, p) => a + (Number(p.realisasiBiaya) || 0), 0);
+  const grandPct = grandEst > 0 ? Number(((grandReal / grandEst) * 100).toFixed(1)) : 0;
+
+  const title = isKmm
+    ? 'LAPORAN PERTANGGUNGJAWABAN (LPJ) TAHUNAN — BIDANG KEGIATAN MUDA-MUDI (KMM)'
+    : 'LAPORAN PERTANGGUNGJAWABAN (LPJ) TAHUNAN — BIDANG-BIDANG PENGURUS PPG DAERAH';
+
+  printWindow.document.write(`
+    <!DOCTYPE html>
+    <html lang="id">
+    <head>
+      <meta charset="UTF-8">
+      <title>LPJ Tahunan PPG Solo Selatan ${prokerActiveYearFilter}</title>
+      <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; margin: 16px; color:#1e293b; }
+        h2 { margin: 0 0 2px 0; color: #0b386b; font-size: 17px; font-weight: 900; }
+        h3 { margin: 16px 0 6px 0; color: #1a56c4; font-size: 13px; font-weight: 800; border-bottom: 1.5px solid #94a3b8; padding-bottom: 4px; }
+        p { margin: 2px 0 12px 0; font-size: 11px; color:#64748b; }
+        table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-top: 10px; }
+        th { background: #f1f5f9; padding: 7px 5px; border:1px solid #94a3b8; text-align: left; font-size: 9.5px; font-weight: 800; color:#334155; }
+        th.ctr, td.ctr { text-align:center; }
+        th.num, td.num { text-align:right; font-variant-numeric: tabular-nums; }
+        td { padding:6px 8px; border:1px solid #cbd5e1; font-size:10.5px; vertical-align:top; }
+        .summary-box { display:flex; gap:16px; font-size:11px; padding:8px 12px; background:#f0f9ff; border:1.5px solid #bae6fd; border-radius:6px; margin-bottom:14px; flex-wrap:wrap; }
+        .summary-box div { white-space:nowrap; }
+        .badge-status { display:inline-block; padding:3px 8px; border-radius:12px; font-size:9px; font-weight:bold; color:#fff; }
+        @media print { button { display:none; } body { margin:8px; } @page { size:landscape; margin:8mm; } }
+      </style>
+    </head>
+    <body>
+      <h2>LAPORAN PERTANGGUNGJAWABAN (LPJ) TAHUNAN — ${isKmm ? 'KMM' : 'PPG DAERAH'}</h2>
+      <p>PPG Solo Selatan &bull; Tahun Anggaran ${prokerActiveYearFilter} &bull; Dicetak: ${new Date().toLocaleDateString('id-ID', { dateStyle: 'full' })}</p>
+      <div class="summary-box">
+        <div><strong>Total Program:</strong> ${prokerList.length} Prog</div>
+        <div><strong>Est. Anggaran (RAB):</strong> Rp ${grandEst.toLocaleString('id-ID')}</div>
+        <div><strong>Realisasi Dana:</strong> Rp ${grandReal.toLocaleString('id-ID')}</div>
+        <div><strong>Penyerapan:</strong> ${fmtPct(grandPct)}%</div>
+        <div><strong>Terlaksana:</strong> ${stats.totalTerlaksana} &bull; <strong>Belum:</strong> ${stats.totalBelumTerlaksana}</div>
+      </div>
+      <h3>REKAPAN PER BIDANG/DIVISI</h3>
+      <table>
+        <thead><tr>
+          <th style="width:28px;text-align:center;">NO</th>
+          <th>KATEGORI / BIDANG</th>
+          <th class="ctr">JUMLAH PROGRAM</th>
+          <th class="num">EST. BIAYA (RP)</th>
+          <th class="num">REALISASI PENGGUNAAN (RP)</th>
+          <th class="ctr">%</th>
+          <th class="ctr">STATUS</th>
+        </tr></thead>
+        <tbody>${rowsHtml}</tbody>
+        <tfoot><tr class="subtotal">
+          <td colspan="3" style="text-align:right;">TOTAL KESELURUHAN</td>
+          <td class="num">${fmtRp(grandEst)}</td>
+          <td class="num">${fmtRp(grandReal)}</td>
+          <td class="ctr">${fmtPct(grandPct)}%</td>
+          <td class="ctr"></td>
+        </tr></tfoot>
+      </table>
+      <p style="margin-top:12px; font-size:10.5px; color:#64748b;">Catatan: Versi publik LPJ hanya memuat rekap per bidang/divisi. Rincian per kegiatan tersedia pada Buku Pleno Lengkap.</p>
       <script>window.onload = function() { window.print(); };<\/script>
     </body>
     </html>
@@ -1206,34 +1253,32 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
     </button>
 
     <div class="proker-filter-bar w-full space-y-2.5">
-      <!-- BARIS UTAMA: PENCARIAN & FILTER GROUP + VIEW CONTROLS & DOWNLOAD DROPDOWN (SEJAJAR) -->
-      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 w-full">
-        <!-- Sisi Kiri: Pencarian & Filter Group (Di mobile filter group di-hide, search full-width) -->
-        <div class="flex items-center gap-2 w-full xl:max-w-xl">
-          <div class="p-field flex-1 w-full">
-            <div class="p-field__box">
-              <span class="p-field__prefix material-symbols-outlined" aria-hidden="true">search</span>
-              <label class="p-field__float-label" for="inputProkerSearch">Cari Program Kerja</label>
-              <input type="text" id="inputProkerSearch" class="p-field__input" value="${searchQuery}" placeholder=" " />
-            </div>
+      <!-- ROW 1: PENCARIAN + TOMBOL FILTER & RESET (Desktop: sejajar; Mobile: search penuh, tombol di bawah) -->
+      <div class="proker-filter-row-1 flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-3 w-full min-w-0">
+        <div class="proker-search-wrap flex-1 min-w-0">
+          <div class="relative w-full">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+            <input type="text" id="inputProkerSearch" value="${searchQuery}" placeholder="Cari kegiatan, tempat, tujuan, PIC..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder-slate-400 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all shadow-xs" />
           </div>
+        </div>
 
-          <!-- Unified Bordered Filter + Reset Button Group (Hanya tampil di Desktop MD ke atas) -->
-          <div class="filter-btn-group shrink-0 hidden md:flex">
+        <div class="proker-actions-wrap flex items-center gap-2 w-full lg:w-auto lg:shrink-0">
+          <div class="filter-btn-group shrink-0">
             <button type="button" id="btnOpenFilterProker" class="filter-btn-group-btn ${activeFilterCount > 0 ? 'has-active' : ''}" title="Buka Filter Program Kerja">
               <span class="material-symbols-outlined text-[17px]">tune</span>
               <span>Filter</span>
               <span id="filterProkerActiveBadge" class="filter-badge ${activeFilterCount > 0 ? '' : 'hidden'}">${activeFilterCount}</span>
             </button>
             <div class="filter-btn-group-divider"></div>
-            <button type="button" id="btnResetProkerFilters" class="filter-btn-group-reset" title="Reset Semua Filter">
+            <button type="button" id="btnResetProkerFilters" class="filter-btn-group-reset hidden lg:inline-flex" title="Reset Semua Filter">
               <span class="material-symbols-outlined text-[17px]">restart_alt</span>
             </button>
           </div>
         </div>
+      </div>
 
-        <!-- Sisi Kanan: Tab Timeline, Tabel, & Dropdown Download (Sejajar & Full Width di Mobile) -->
-        <div class="proker-view-controls-bar w-full xl:w-auto shrink-0">
+      <!-- ROW 2: TAMPILAN (Timeline / Tabel / Download Dropdown) -->
+      <div class="proker-view-controls-bar w-full shrink-0 flex flex-col lg:flex-row lg:items-center gap-2">
           <button type="button" id="tabViewTimeline" class="proker-control-tab ${activeTab === 'timeline' ? 'active' : ''}">
             <span class="material-symbols-outlined" style="font-size:16px;">view_timeline</span>
             <span>Timeline</span>
@@ -1249,18 +1294,25 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
               <span class="material-symbols-outlined dropdown-arrow" style="font-size:16px;">expand_more</span>
             </button>
             <div id="prokerDownloadMenu" class="proker-dropdown-menu hidden">
+              <button type="button" id="btnPrintPlenoGabungan" class="proker-dropdown-item">
+                <span class="material-symbols-outlined" style="color:#7c3aed;font-size:18px;">menu_book</span>
+                <div class="dropdown-item-text">
+                  <div class="item-title">Buku Pleno Lengkap</div>
+                  <div class="item-desc">PDF — Program Kerja &amp; LPJ Konsolidasi (Versi Penuh)</div>
+                </div>
+              </button>
+              <button type="button" id="btnPrintLpjTahunan" class="proker-dropdown-item">
+                <span class="material-symbols-outlined" style="color:#1d4ed8;font-size:18px;">description</span>
+                <div class="dropdown-item-text">
+                  <div class="item-title">LPJ Tahunan</div>
+                  <div class="item-desc">PDF — Laporan Pertanggungjawaban Ringkas per Bidang</div>
+                </div>
+              </button>
               <button type="button" id="btnExportXlsx" class="proker-dropdown-item">
                 <span class="material-symbols-outlined" style="color:#15803d;font-size:18px;">table_view</span>
                 <div class="dropdown-item-text">
-                  <div class="item-title">Unduh Excel (.xlsx)</div>
-                  <div class="item-desc">Laporan + Data Proker (${isKmmActive ? 'KMM' : 'PPG'}) — bisa diedit &amp; diimport balik</div>
-                </div>
-              </button>
-              <button type="button" id="btnExportCsv" class="proker-dropdown-item">
-                <span class="material-symbols-outlined" style="color:#057a55;font-size:18px;">table_view</span>
-                <div class="dropdown-item-text">
-                  <div class="item-title">Convert ke CSV</div>
-                  <div class="item-desc">Format Excel CSV (${isKmmActive ? 'KMM' : 'PPG'})</div>
+                  <div class="item-title">RAB Ringkas (Excel)</div>
+                  <div class="item-desc">Excel — Anggaran &amp; Realisasi per Bidang (Versi Publik)</div>
                 </div>
               </button>
               <button type="button" id="btnPrintTable" class="proker-dropdown-item">
@@ -1270,50 +1322,41 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
                   <div class="item-desc">${isKmmActive ? '9 Divisi Resmi KMM' : 'Bidang PPG + Rekapan Umum KMM'}</div>
                 </div>
               </button>
-              <button type="button" id="btnPrintPlenoGabungan" class="proker-dropdown-item">
-                <span class="material-symbols-outlined" style="color:#7c3aed;font-size:18px;">menu_book</span>
-                <div class="dropdown-item-text">
-                  <div class="item-title">Cetak Gabungan</div>
-                  <div class="item-desc">Buku Pleno Lengkap PPG + Lampiran KMM</div>
-                </div>
-              </button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- GLOBAL ARCHIVE TOGGLE -->
-      <div class="flex items-center gap-2 w-full xl:w-auto">
-        <button type="button" id="btnToggleProkerArchive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all ${effectiveShowArchived ? 'bg-amber-100 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}">
-          <span class="material-symbols-outlined" style="font-size:16px;color:${effectiveShowArchived ? '#ca8a04' : '#64748b'};">${effectiveShowArchived ? 'unarchive' : 'archive'}</span>
-          <span class="text-xs font-bold">${effectiveShowArchived ? 'Sembunyikan Arsip' : 'Tampilkan Arsip'}</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${effectiveShowArchived ? 'bg-amber-200 text-amber-800' : 'bg-slate-200 text-slate-600'}" id="prokerArchiveCountBadge">${archivedCount}</span>
-        </button>
-      </div>
-
-      <!-- RESET DATABASE — superadmin only -->
-      <div class="flex items-center gap-2 w-full xl:w-auto" id="prokerResetDatabaseWrap" style="display:none;">
-        <button type="button" id="btnResetProkerDatabase" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 font-bold text-xs hover:bg-red-100 dark:hover:bg-red-900/50 transition-all" title="Hapus semua data & mulai dari kosong">
-          <span class="material-symbols-outlined" style="font-size:16px;">delete_forever</span>
-          <span>Reset Database</span>
-        </button>
-      </div>
-
-      <!-- BULK ARCHIVE ACTION BUTTON (Tampil saat ada seleksi) -->
-      <div class="flex items-center gap-2 w-full xl:w-auto" id="prokerBulkActionBar" style="display:none;">
-        <button type="button" id="btnProkerBulkArchive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 font-bold text-xs hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-all">
-          <span id="prokerBulkActionIcon" class="material-symbols-outlined" style="font-size:16px;">archive</span>
-          <span id="prokerBulkActionText">Arsipkan Terpilih</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 text-amber-800" id="prokerBulkCountBadge">0</span>
-        </button>
-        <button type="button" id="btnProkerBulkCancel" class="px-2 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors" title="Batal Seleksi">
-          <span class="material-symbols-outlined" style="font-size:16px;">close</span>
-        </button>
-        <button type="button" id="btnProkerBulkDelete" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 font-bold text-xs hover:bg-red-100 dark:hover:bg-red-900/50 transition-all">
-          <span class="material-symbols-outlined" style="font-size:16px;">delete</span>
-          <span id="prokerBulkDeleteText">Hapus Terpilih</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-200 text-red-800" id="prokerBulkDeleteBadge">0</span>
-        </button>
+      <!-- ROW 3: TOGGLE ARSIP + RESET DATABASE + BULK ACTIONS -->
+      <div class="proker-action-toggle-bar flex flex-col lg:flex-row lg:items-center gap-2 w-full min-w-0">
+        <div class="flex items-center gap-2 w-full lg:w-auto">
+          <button type="button" id="btnToggleProkerArchive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all ${effectiveShowArchived ? 'bg-amber-100 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}">
+            <span class="material-symbols-outlined" style="font-size:16px;color:${effectiveShowArchived ? '#ca8a04' : '#64748b'};">${effectiveShowArchived ? 'unarchive' : 'archive'}</span>
+            <span class="text-xs font-bold">${effectiveShowArchived ? 'Sembunyikan Arsip' : 'Tampilkan Arsip'}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${effectiveShowArchived ? 'bg-amber-200 text-amber-800' : 'bg-slate-200 text-slate-600'}" id="prokerArchiveCountBadge">${archivedCount}</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-2 w-full lg:w-auto" id="prokerResetDatabaseWrap" style="display:none;">
+          <button type="button" id="btnResetProkerDatabase" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 font-bold text-xs hover:bg-red-100 dark:hover:bg-red-900/50 transition-all" title="Hapus semua data & mulai dari kosong">
+            <span class="material-symbols-outlined" style="font-size:16px;">delete_forever</span>
+            <span>Reset Database</span>
+          </button>
+        </div>
+        <div class="flex items-center gap-2 w-full lg:w-auto" id="prokerBulkActionBar" style="display:none;">
+          <button type="button" id="btnProkerBulkArchive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 font-bold text-xs hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-all">
+            <span id="prokerBulkActionIcon" class="material-symbols-outlined" style="font-size:16px;">archive</span>
+            <span id="prokerBulkActionText">Arsipkan Terpilih</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200 text-amber-800" id="prokerBulkCountBadge">0</span>
+          </button>
+          <button type="button" id="btnProkerBulkCancel" class="px-2 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors" title="Batal Seleksi">
+            <span class="material-symbols-outlined" style="font-size:16px;">close</span>
+          </button>
+          <button type="button" id="btnProkerBulkDelete" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 font-bold text-xs hover:bg-red-100 dark:hover:bg-red-900/50 transition-all">
+            <span class="material-symbols-outlined" style="font-size:16px;">delete</span>
+            <span id="prokerBulkDeleteText">Hapus Terpilih</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-200 text-red-800" id="prokerBulkDeleteBadge">0</span>
+          </button>
+        </div>
       </div>
 
       <!-- ACTIVE FILTER TAGS / CHIPS -->
@@ -2020,8 +2063,8 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
     exportProkerXlsx(currentActiveKategori);
   });
 
-  document.getElementById('btnExportCsv')?.addEventListener('click', () => {
-    exportProkerCsv(currentActiveKategori);
+  document.getElementById('btnPrintLpjTahunan')?.addEventListener('click', () => {
+    printProkerLpjTahunan(currentActiveKategori);
   });
 
   document.getElementById('btnPrintTable')?.addEventListener('click', () => {
