@@ -122,7 +122,7 @@ export function exportProkerXlsx(kategori) {
   const prokerList = ioHooks.getReportList(isKmm ? 'KMM' : 'PPG');
   const stats = getProkerStats(isKmm ? 'KMM' : 'PPG', {
     tahun: activeYear,
-    includeArchived: parseInt(activeYear, 10) < new Date().getFullYear()
+    includeArchived: false
   });
 
   // Sheet LAPORAN (mengikuti format CSV lama)

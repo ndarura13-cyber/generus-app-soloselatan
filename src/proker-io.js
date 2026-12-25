@@ -14,7 +14,7 @@ export const DAFTAR_SUB_BIDANG_KMM_IO = [
 
 // 14 peran struktural resmi (nama kanonik mengikuti dropdown form proker)
 export const PIC_BIDANG_PPG_IO = [
-  'Ketua', 'Wakil Ketua', 'Sekretaris', 'Bendahara', 'Kurikulum',
+  'Ketua', 'Wakil Ketua', 'Bendahara', 'Sekretaris', 'Kurikulum',
   'Tenaga Pendidik', 'Penggalang Dana', 'Sarana Prasarana', 'KMM',
   'Seni dan Olahraga', 'Kemandirian', 'Keputrian', 'BK', 'Tahfidz'
 ];

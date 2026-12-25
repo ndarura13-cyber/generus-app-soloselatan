@@ -678,11 +678,13 @@ function closeDownloadMenu(restoreFocus = false) {
 }
 
 function publikArgs() {
+  // Terarsip tetap boleh tampil di layar (tahun lampau), tapi tidak ikut terunduh
+  const prokerUnduh = (state.proker || []).filter(p => !p.is_archived);
   return {
     tahun: state.tahun,
-    proker: state.proker || [],
-    agregasi: aggregateAnggaranPerBidang(state.proker || []),
-    stats: state.stats
+    proker: prokerUnduh,
+    agregasi: aggregateAnggaranPerBidang(prokerUnduh),
+    stats: hitungStatsProker(prokerUnduh)
   };
 }
 

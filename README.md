@@ -37,6 +37,13 @@ Halaman sentral bagi para admin dan pengurus untuk mengelola seluruh data secara
 ### D. Manajemen Program Kerja (Proker)
 - **Status Proker Interaktif:** Pengurus dapat menambahkan rencana program, menugaskan PIC, menetapkan waktu & tempat, lalu mengubah statusnya menjadi "Direncanakan", "Berjalan", atau "Selesai".
 - Perubahan di sini akan langsung mengubah tampilan linimasa Proker di Halaman Publik.
+- **Reset Database (tersembunyi, tanpa tombol UI):** Sengaja tidak ada tombol reset di antarmuka agar tidak terlihat/terklik admin biasa. Reset hanya bisa dijalankan superadmin dari Console browser:
+  1. Login sebagai **Superadmin** (tingkatan Daerah) dan buka halaman Program Kerja di dashboard.
+  2. Tekan `F12` → tab **Console**.
+  3. Jalankan: `await window.resetDatabasePPG()`
+  4. Ketik `RESET` (huruf besar) pada prompt konfirmasi. Salah/batal = tidak ada penghapusan.
+  5. Semua data lokal + Supabase (`program_kerja`, `siswa`, `kbm_events`, `event_pembiasaan`, `nilai_pembiasaan`, `pengurus`, `rekap_absensi_bulanan`, `musyawarah_5_unsur`, `jurnal_hub`) dihapus permanen, sesi login ikut terhapus, halaman reload ke login. Non-superadmin ditolak.
+  > Catatan: ini mekanisme anti-salah-klik, bukan pengaman mutlak — admin yang paham Console tetap bisa menemukannya.
 
 ### E. Manajemen Pengurus PPG
 - **Daftar & Peran:** Fitur untuk mendaftarkan Mubaligh, Mubalighot, Ketua Kelompok, atau Pengurus Desa, lengkap dengan status Aktif / Tidak Aktif.

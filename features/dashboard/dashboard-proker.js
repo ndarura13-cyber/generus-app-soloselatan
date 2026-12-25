@@ -85,15 +85,16 @@ let appHooks = {
 };
 
 let prokerShowArchived = false;
+let prokerArchiveOnly = false;
 // Tahun filter terakhir di modal — dipakai export CSV & print agar ikut tahun aktif
 let prokerActiveYearFilter = String(new Date().getFullYear());
 
 function prokerListForReport() {
   const year = prokerActiveYearFilter;
-  const isPastYear = year !== 'all' && parseInt(year, 10) < new Date().getFullYear();
   return getProkerList().filter(p => {
     if (year !== 'all' && getProkerYear(p) !== String(year)) return false;
-    if (!isPastYear && p.is_archived) return false;
+    // Terarsip tidak pernah ikut tercetak/export, meski sedang ditampilkan di layar
+    if (p.is_archived) return false;
     return true;
   });
 }
@@ -110,13 +111,36 @@ function fmtPct(n) {
   return (Number(n) || 0).toFixed(1) + '%';
 }
 
+/* Reset database TANPA tombol UI — sengaja tersembunyi dari admin.
+   Jalankan dari Console (F12) saat login superadmin:
+     await window.resetDatabasePPG()
+   Wajib ketik RESET. Session ikut terhapus → halaman reload ke login. */
+if (typeof window !== 'undefined') {
+  window.resetDatabasePPG = async () => {
+    const isSuperUser = Boolean(currentUser && (currentUser.isSuperadmin || currentUser.tingkatan === 'daerah'));
+    if (!isSuperUser) {
+      console.warn('[resetDatabasePPG] Ditolak: hanya superadmin.');
+      return false;
+    }
+    const typed = window.prompt('RESET DATABASE akan menghapus SEMUA data (lokal + Supabase) permanen.\nKetik RESET (huruf besar) untuk melanjutkan:');
+    if (typed !== 'RESET') {
+      console.log('[resetDatabasePPG] Dibatalkan.');
+      return false;
+    }
+    const result = await resetDatabase();
+    console.log('[resetDatabasePPG] Database dikosongkan.', result);
+    window.location.reload();
+    return result;
+  };
+}
+
 export function setProkerHooks(hooks) {
   appHooks = { ...appHooks, ...hooks };
 }
 
 export const DAFTAR_BIDANG_PPG = [
-  'Sekretaris',
   'Bendahara',
+  'Sekretaris',
   'Kurikulum',
   'Tenaga Pendidik',
   'Penggalang Dana',
@@ -132,8 +156,8 @@ export const DAFTAR_BIDANG_PPG = [
 export function getPpgBidangOrderIndex(name) {
   if (!name) return 99;
   const n = String(name).toLowerCase();
-  if (n.includes('sekretaris')) return 1;
-  if (n.includes('bendahara')) return 2;
+  if (n.includes('bendahara')) return 1;
+  if (n.includes('sekretaris')) return 2;
   if (n.includes('kurikulum')) return 3;
   if (n.includes('tenaga pendidik') || n.includes('tendik') || n.includes('guru')) return 4;
   if (n.includes('penggalang dana') || n.includes('dana') || n.includes('penggalangan')) return 5;
@@ -368,7 +392,7 @@ export async function printProkerTable(kategori = currentActiveKategori) {
   const allProker = prokerListForReport();
   const prokerList = allProker.filter(p => isKmm ? p.kategori === 'KMM' : (p.kategori || 'PPG') === 'PPG');
   const kmmList = allProker.filter(p => p.kategori === 'KMM');
-  const stats = getProkerStats(isKmm ? 'KMM' : 'PPG', { tahun: prokerActiveYearFilter, includeArchived: parseInt(prokerActiveYearFilter, 10) < new Date().getFullYear() });
+  const stats = getProkerStats(isKmm ? 'KMM' : 'PPG', { tahun: prokerActiveYearFilter, includeArchived: false });
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
 
@@ -486,7 +510,7 @@ export async function printProkerLpjTahunan(kategori = currentActiveKategori) {
   const isKmm = (kategori || currentActiveKategori) === 'KMM';
   const allProker = prokerListForReport();
   const prokerList = allProker.filter(p => isKmm ? p.kategori === 'KMM' : (p.kategori || 'PPG') === 'PPG');
-  const stats = getProkerStats(isKmm ? 'KMM' : 'PPG', { tahun: prokerActiveYearFilter, includeArchived: parseInt(prokerActiveYearFilter, 10) < new Date().getFullYear() });
+  const stats = getProkerStats(isKmm ? 'KMM' : 'PPG', { tahun: prokerActiveYearFilter, includeArchived: false });
 
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
@@ -601,7 +625,7 @@ export async function printProkerBukuPlenoLengkap() {
   const allProker = prokerListForReport();
   const ppgList = allProker.filter(p => (p.kategori || 'PPG') === 'PPG');
   const kmmList = allProker.filter(p => p.kategori === 'KMM');
-  const statsConsolidated = getProkerStats('ALL', { tahun: prokerActiveYearFilter, includeArchived: parseInt(prokerActiveYearFilter, 10) < new Date().getFullYear() });
+  const statsConsolidated = getProkerStats('ALL', { tahun: prokerActiveYearFilter, includeArchived: false });
 
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
@@ -904,7 +928,7 @@ function buildProkerDrawerContentHtml(prefix, filterTahun, filterStatus, filterB
   `;
 }
 
-export async function renderProkerModal(filterBidang = 'all', filterStatus = 'all', searchQuery = '', activeTab = 'timeline', currentPage = 1, shouldSync = true, activeKategori = currentActiveKategori, filterTahun = String(new Date().getFullYear()), showArchived = prokerShowArchived) {
+export async function renderProkerModal(filterBidang = 'all', filterStatus = 'all', searchQuery = '', activeTab = 'timeline', currentPage = 1, shouldSync = true, activeKategori = currentActiveKategori, filterTahun = String(new Date().getFullYear()), showArchived = prokerShowArchived, archiveOnly = prokerArchiveOnly) {
   // Update state kategori aktif
   currentActiveKategori = activeKategori === 'KMM' ? 'KMM' : 'PPG';
   const isKmmActive = currentActiveKategori === 'KMM';
@@ -924,24 +948,28 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
   const isSuper = Boolean(currentUser && (currentUser.isSuperadmin || currentUser.tingkatan === 'daerah'));
   let prokerList = getProkerList();
 
-  // Tahun lampau: pemanggil (drawer apply) memaksa showArchived=true agar 2026 tetap bisa dilihat
-  const effectiveShowArchived = showArchived;
+  // Mode arsip: archiveOnly = hanya terarsip; showArchived = semua; selain itu hanya aktif
+  const effectiveShowArchived = showArchived || archiveOnly;
   prokerActiveYearFilter = String(filterTahun);
 
-  const stats = getProkerStats(currentActiveKategori, { tahun: filterTahun, includeArchived: effectiveShowArchived });
+  const stats = getProkerStats(currentActiveKategori, { tahun: filterTahun, includeArchived: effectiveShowArchived, onlyArchived: archiveOnly });
 
   const archivedCount = prokerList.filter(p => p.is_archived).length;
-  const ppgCount = prokerList.filter(p => (p.kategori || 'PPG') === 'PPG' && !p.is_archived).length;
-  const kmmCount = prokerList.filter(p => p.kategori === 'KMM' && !p.is_archived).length;
+  const countPredicate = archiveOnly ? (p => p.is_archived) : (p => !p.is_archived);
+  const ppgCount = prokerList.filter(p => (p.kategori || 'PPG') === 'PPG' && countPredicate(p)).length;
+  const kmmCount = prokerList.filter(p => p.kategori === 'KMM' && countPredicate(p)).length;
 
   // Sinkronkan state arsip ke variabel modul agar tombol global sinkron
   prokerShowArchived = showArchived;
+  prokerArchiveOnly = archiveOnly;
 
   // Daftar tahun dari SELURUH data (sebelum filter arsip)
   const availableYears = getProkerAvailableYears(prokerList);
 
-  // Filter arsip: default sembunyikan yang diarsipkan
-  if (!effectiveShowArchived) {
+  // Filter arsip sesuai mode
+  if (archiveOnly) {
+    prokerList = prokerList.filter(p => p.is_archived);
+  } else if (!effectiveShowArchived) {
     prokerList = prokerList.filter(p => !p.is_archived);
   }
 
@@ -1327,19 +1355,13 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
         </div>
       </div>
 
-      <!-- ROW 3: TOGGLE ARSIP + RESET DATABASE + BULK ACTIONS -->
+      <!-- ROW 3: TOGGLE ARSIP + BULK ACTIONS (Reset database: tersembunyi via console, lihat window.resetDatabasePPG) -->
       <div class="proker-action-toggle-bar flex flex-col lg:flex-row lg:items-center gap-2 w-full min-w-0">
         <div class="flex items-center gap-2 w-full lg:w-auto">
-          <button type="button" id="btnToggleProkerArchive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all ${effectiveShowArchived ? 'bg-amber-100 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}">
-            <span class="material-symbols-outlined" style="font-size:16px;color:${effectiveShowArchived ? '#ca8a04' : '#64748b'};">${effectiveShowArchived ? 'unarchive' : 'archive'}</span>
-            <span class="text-xs font-bold">${effectiveShowArchived ? 'Sembunyikan Arsip' : 'Tampilkan Arsip'}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${effectiveShowArchived ? 'bg-amber-200 text-amber-800' : 'bg-slate-200 text-slate-600'}" id="prokerArchiveCountBadge">${archivedCount}</span>
-          </button>
-        </div>
-        <div class="flex items-center gap-2 w-full lg:w-auto" id="prokerResetDatabaseWrap" style="display:none;">
-          <button type="button" id="btnResetProkerDatabase" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 font-bold text-xs hover:bg-red-100 dark:hover:bg-red-900/50 transition-all" title="Hapus semua data & mulai dari kosong">
-            <span class="material-symbols-outlined" style="font-size:16px;">delete_forever</span>
-            <span>Reset Database</span>
+          <button type="button" id="btnToggleProkerArchive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all ${archiveOnly ? 'bg-amber-500 dark:bg-amber-600 border-amber-400 dark:border-amber-500 text-white' : effectiveShowArchived ? 'bg-amber-100 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}" title="Klik untuk ganti mode arsip: Aktif → Semua → Hanya Arsip">
+            <span class="material-symbols-outlined" style="font-size:16px;color:${archiveOnly ? '#fff' : effectiveShowArchived ? '#ca8a04' : '#64748b'};">${archiveOnly ? 'filter_alt' : effectiveShowArchived ? 'unarchive' : 'archive'}</span>
+            <span class="text-xs font-bold">${archiveOnly ? 'Hanya Terarsip' : effectiveShowArchived ? 'Sembunyikan Arsip' : 'Tampilkan Arsip'}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${archiveOnly ? 'bg-white/25 text-white' : effectiveShowArchived ? 'bg-amber-200 text-amber-800' : 'bg-slate-200 text-slate-600'}" id="prokerArchiveCountBadge">${archivedCount}</span>
           </button>
         </div>
         <div class="flex items-center gap-2 w-full lg:w-auto" id="prokerBulkActionBar" style="display:none;">
@@ -1965,7 +1987,8 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
       if (fType === 'status') newStatus = 'all';
       if (fType === 'bidang') newBidang = 'all';
       const showArchArg = fType === 'tahun' ? false : prokerShowArchived;
-      renderProkerModal(newBidang, newStatus, searchQuery, activeTab, 1, false, currentActiveKategori, newTahun, showArchArg);
+      const onlyArchArg = fType === 'tahun' ? false : prokerArchiveOnly;
+      renderProkerModal(newBidang, newStatus, searchQuery, activeTab, 1, false, currentActiveKategori, newTahun, showArchArg, onlyArchArg);
     });
   });
 
@@ -2029,8 +2052,7 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
   document.querySelectorAll('.btnApplyFilterProkerDrawer').forEach(btn => {
     btn.addEventListener('click', () => {
       toggleProkerFilterDrawer(false);
-      const showArchArg = (draftTahun !== 'all' && parseInt(draftTahun, 10) < new Date().getFullYear()) ? true : prokerShowArchived;
-      renderProkerModal(draftBidang, draftStatus, searchQuery, activeTab, 1, false, draftKategori, draftTahun, showArchArg);
+      renderProkerModal(draftBidang, draftStatus, searchQuery, activeTab, 1, false, draftKategori, draftTahun, prokerShowArchived, prokerArchiveOnly);
     });
   });
 
@@ -2322,12 +2344,20 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
     }
   }
 
-  // Global Archive Toggle Button
+  // Global Archive Toggle Button — siklus: Aktif → Semua → Hanya Arsip → Aktif
   const btnToggleArchive = document.getElementById('btnToggleProkerArchive');
   if (btnToggleArchive) {
     btnToggleArchive.addEventListener('click', () => {
-      prokerShowArchived = !prokerShowArchived;
-      renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, 1, false, currentActiveKategori, filterTahun, prokerShowArchived);
+      let nextShow = true;
+      let nextOnly = false;
+      if (prokerArchiveOnly) {
+        nextShow = false; nextOnly = false;
+      } else if (prokerShowArchived) {
+        nextShow = true; nextOnly = true;
+      }
+      prokerShowArchived = nextShow;
+      prokerArchiveOnly = nextOnly;
+      renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, 1, false, currentActiveKategori, filterTahun, nextShow, nextOnly);
     });
   }
 
@@ -2429,33 +2459,6 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
           renderInlineProkerWidget();
           appHooks.renderUserProfile();
           showToast(`${selectedItems.length} program kerja berhasil dihapus permanen`, 'success');
-        }
-      });
-    });
-  }
-
-  // RESET DATABASE — superadmin only
-  const btnResetDb = document.getElementById('btnResetProkerDatabase');
-  const resetWrap = document.getElementById('prokerResetDatabaseWrap');
-  if (btnResetDb && resetWrap) {
-    resetWrap.style.display = isSuper ? 'flex' : 'none';
-    btnResetDb.addEventListener('click', async () => {
-      showConfirmModal({
-        title: 'Reset Database — Hapus Semua Data',
-        message: 'Yakin ingin mengosongkan database dari awal? Seluruh program kerja, siswa, KBM, pembiasaan, absensi, dan pengurus akan dihapus permanen (termasuk di Supabase). Tindakan ini tidak dapat dibatalkan.',
-        icon: 'delete_forever',
-        iconBg: 'var(--red-light)',
-        iconColor: 'var(--red)',
-        confirmText: 'Ya, Kosongkan Semua Data',
-        confirmBtnColor: 'var(--red)',
-        onConfirm: async () => {
-          const result = await resetDatabase();
-          prokerSelectedIds.clear();
-          updateBulkActionUI();
-          renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, 1, false, currentActiveKategori, filterTahun, false);
-          renderInlineProkerWidget();
-          appHooks.renderUserProfile();
-          showToast(`Database dikosongkan (${result.deletedLocal} item lokal)`, 'success');
         }
       });
     });

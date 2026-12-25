@@ -1455,12 +1455,14 @@ export function deleteProker(id) {
 }
 
 export function getProkerStats(filterKategori = 'ALL', options = {}) {
-  const { tahun = 'all', includeArchived = true } = options || {};
+  const { tahun = 'all', includeArchived = true, onlyArchived = false } = options || {};
   let list = getProkerList();
   if (tahun !== 'all') {
     list = list.filter(p => getProkerYear(p) === String(tahun));
   }
-  if (!includeArchived) {
+  if (onlyArchived) {
+    list = list.filter(p => p.is_archived);
+  } else if (!includeArchived) {
     list = list.filter(p => !p.is_archived);
   }
   

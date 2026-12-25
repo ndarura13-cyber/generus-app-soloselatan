@@ -24,7 +24,8 @@ export function transformProkerPublic(list = []) {
       anggaran: est,
       realisasi: real,
       persen: est > 0 ? Number(((real / est) * 100).toFixed(1)) : 0,
-      status: getEffectiveProkerStatus(p)
+      status: getEffectiveProkerStatus(p),
+      is_archived: Boolean(p.is_archived)
     };
   });
 }

@@ -267,23 +267,19 @@ export function getEffectiveProkerStatus(item, refDate = new Date()) {
 }
 
 /**
- * Normalisasi daftar: item periode lewat non-rutin → status 'done' + auto-arsip.
- * Item yang dikembalikan user dari arsip (archiveExempt) tidak diarsipkan ulang.
+ * Normalisasi daftar: item periode lewat → status 'done' saja.
+ * Pengarsipan TIDAK otomatis — hanya manual oleh admin (tombol Arsipkan).
+ * Item yang sudah terarsip manual tetap terarsip apa adanya.
  */
 export function normalizeProkerByYear(list, refDate = new Date()) {
   let changed = false;
   const normalized = (list || []).map(item => {
-    const past = isProkerPastPeriod(item, refDate);
-    if (!past || item.archiveExempt) return item;
     const needsDone = shouldAutoDoneProker(item, refDate);
-    const needsArchive = !item.is_archived;
-    if (!needsDone && !needsArchive) return item;
+    if (!needsDone) return item;
     changed = true;
     return {
       ...item,
-      status: needsDone ? 'done' : item.status,
-      is_archived: true,
-      archived_at: item.archived_at || refDate.toISOString()
+      status: 'done'
     };
   });
   return { list: normalized, changed };
