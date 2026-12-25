@@ -22,11 +22,13 @@ import {
   fetchProkerFromSupabase,
   upsertProkerToSupabase,
   deleteProkerFromSupabase,
+  deleteMusyawarah5UnsurFromSupabase,
   fetchAbsensiBulananFromSupabase,
   upsertAbsensiBulananToSupabase,
   deleteAbsensiBulananFromSupabase,
   fetchWilayahFromSupabase,
   getSupabase,
+  deleteAllFromSupabase,
 } from "./supabase.js";
 
 import { normalizeProkerByYear, getEffectiveProkerStatus, getProkerYear, getDuplicateTargetYear } from "./proker-status.js";
@@ -1039,15 +1041,11 @@ export function getProkerList() {
   try {
     const raw = localStorage.getItem(PROKER_STORAGE_KEY);
     if (!raw) {
-      const seeded = normalizeProkerByYear(DEFAULT_PROKER_LIST).list;
-      localStorage.setItem(PROKER_STORAGE_KEY, JSON.stringify(seeded));
-      return seeded;
+      return [];
     }
     let parsed = JSON.parse(raw);
     if (!Array.isArray(parsed) || parsed.length === 0) {
-      const seeded = normalizeProkerByYear(DEFAULT_PROKER_LIST).list;
-      localStorage.setItem(PROKER_STORAGE_KEY, JSON.stringify(seeded));
-      return seeded;
+      return [];
     }
 
     // Bersihkan mock dummy local proker KMM lama (hanya gunakan data nyata dari Supabase)
@@ -1128,7 +1126,7 @@ export function getProkerList() {
 
     return parsed;
   } catch (e) {
-    return [...DEFAULT_PROKER_LIST];
+    return [];
   }
 }
 
@@ -1242,6 +1240,18 @@ export function deleteProkerBatch(ids) {
   const list = getProkerList();
   const before = list.length;
   const remaining = list.filter(p => !idSet.has(String(p.id)));
+
+  // Re-index nomor urut per kategori agar tidak lompat setelah hapus batch
+  let catIndexPPG = 1;
+  let catIndexKMM = 1;
+  remaining.forEach(p => {
+    const cat = p.kategori || 'PPG';
+    if (cat === 'KMM') {
+      p.no = catIndexKMM++;
+    } else {
+      p.no = catIndexPPG++;
+    }
+  });
   saveProkerList(remaining);
   if (isSupabaseConfigured()) {
     idSet.forEach(id => {
@@ -1654,26 +1664,12 @@ const SISWA_STORAGE_KEY = "ppg_siswa_v1";
 export function getSiswaList() {
   try {
     const raw = localStorage.getItem(SISWA_STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(SISWA_STORAGE_KEY, JSON.stringify(MOCK_SISWA));
-      return [...MOCK_SISWA];
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      localStorage.setItem(SISWA_STORAGE_KEY, JSON.stringify(MOCK_SISWA));
-      return [...MOCK_SISWA];
-    }
-    // Jika jumlah data lokal lebih sedikit dari master mock baru, sinkronkan data baru
-    if (parsed.length < MOCK_SISWA.length) {
-      const existingIds = new Set(parsed.map(x => x.id));
-      const newItems = MOCK_SISWA.filter(m => !existingIds.has(m.id));
-      const merged = [...parsed, ...newItems];
-      localStorage.setItem(SISWA_STORAGE_KEY, JSON.stringify(merged));
-      return merged;
-    }
+    if (!Array.isArray(parsed) || parsed.length === 0) return [];
     return parsed;
   } catch (e) {
-    return [...MOCK_SISWA];
+    return [];
   }
 }
 
@@ -2103,17 +2099,9 @@ export function clearPembiasaanLocalStorage() {
 export function getEventPembiasaanList() {
   try {
     const raw = localStorage.getItem(EVENT_PEMBIASAAN_STORAGE_KEY);
-    if (!raw) {
-      if (isSupabaseConfigured()) return [];
-      localStorage.setItem(EVENT_PEMBIASAAN_STORAGE_KEY, JSON.stringify(MOCK_EVENT_PEMBIASAAN));
-      return [...MOCK_EVENT_PEMBIASAAN];
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      if (isSupabaseConfigured()) return [];
-      localStorage.setItem(EVENT_PEMBIASAAN_STORAGE_KEY, JSON.stringify(MOCK_EVENT_PEMBIASAAN));
-      return [...MOCK_EVENT_PEMBIASAAN];
-    }
+    if (!Array.isArray(parsed)) return [];
     if (parsed.length === 0) {
       return [];
     }
@@ -2140,7 +2128,7 @@ export function getEventPembiasaanList() {
       };
     });
   } catch (e) {
-    return isSupabaseConfigured() ? [] : [...MOCK_EVENT_PEMBIASAAN];
+    return [];
   }
 }
 
@@ -2264,17 +2252,9 @@ export async function deleteEventPembiasaan(id) {
 export function getNilaiPembiasaanList() {
   try {
     const raw = localStorage.getItem(NILAI_PEMBIASAAN_STORAGE_KEY);
-    if (!raw) {
-      if (isSupabaseConfigured()) return [];
-      localStorage.setItem(NILAI_PEMBIASAAN_STORAGE_KEY, JSON.stringify(MOCK_NILAI_PEMBIASAAN));
-      return [...MOCK_NILAI_PEMBIASAAN];
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      if (isSupabaseConfigured()) return [];
-      localStorage.setItem(NILAI_PEMBIASAAN_STORAGE_KEY, JSON.stringify(MOCK_NILAI_PEMBIASAAN));
-      return [...MOCK_NILAI_PEMBIASAAN];
-    }
+    if (!Array.isArray(parsed)) return [];
     if (parsed.length === 0) {
       return [];
     }
@@ -2287,7 +2267,7 @@ export function getNilaiPembiasaanList() {
     }
     return parsed;
   } catch (e) {
-    return isSupabaseConfigured() ? [] : [...MOCK_NILAI_PEMBIASAAN];
+    return [];
   }
 }
 
@@ -2391,15 +2371,9 @@ const KBM_EVENTS_STORAGE_KEY = "ppg_kbm_events_v1";
 export function getKbmEvents() {
   try {
     const raw = localStorage.getItem(KBM_EVENTS_STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(KBM_EVENTS_STORAGE_KEY, JSON.stringify(MOCK_KBM_EVENTS));
-      return [...MOCK_KBM_EVENTS];
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      localStorage.setItem(KBM_EVENTS_STORAGE_KEY, JSON.stringify(MOCK_KBM_EVENTS));
-      return [...MOCK_KBM_EVENTS];
-    }
+    if (!Array.isArray(parsed) || parsed.length === 0) return [];
     let hasFixes = false;
     const sanitized = parsed.map((ev, i) => {
       if (!ev.id || ev.id === 'undefined' || ev.id === 'null') {
@@ -2413,7 +2387,7 @@ export function getKbmEvents() {
     }
     return sanitized;
   } catch (e) {
-    return [...MOCK_KBM_EVENTS];
+    return [];
   }
 }
 
@@ -2651,5 +2625,62 @@ export async function deleteAbsensiBulanan(id) {
   const list = getAbsensiBulananList().filter(item => item.id !== id);
   localStorage.setItem(ABSENSI_BULANAN_STORAGE_KEY, JSON.stringify(list));
   return true;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   RESET DATABASE — Hapus semua data & mulai dari kosong
+   ════════════════════════════════════════════════════════════════ */
+export async function resetDatabase() {
+  const localKeys = [
+    PROKER_STORAGE_KEY,
+    SISWA_STORAGE_KEY,
+    KBM_EVENTS_STORAGE_KEY,
+    PENGURUS_STORAGE_KEY,
+    EVENT_PEMBIASAAN_STORAGE_KEY,
+    NILAI_PEMBIASAAN_STORAGE_KEY,
+    ABSENSI_BULANAN_STORAGE_KEY,
+    PROKER_IMPORT_BATCH_KEY,
+    'ppg_user_session',
+    'ppg_siswa_list_v1',
+    'ppg_export_filter',
+    'cache_cleared_landing_v4.6_fix',
+    'cache_cleared_login_v4.6_fix',
+  ];
+  let deletedLocal = 0;
+  localKeys.forEach(k => {
+    if (localStorage.getItem(k) !== null) {
+      localStorage.removeItem(k);
+      deletedLocal++;
+    }
+  });
+
+  let supabaseResults = [];
+  if (isSupabaseConfigured()) {
+    const tables = [
+      'program_kerja',
+      'siswa',
+      'kbm_events',
+      'event_pembiasaan',
+      'nilai_pembiasaan',
+      'pengurus',
+      'rekap_absensi_bulanan',
+      'musyawarah_5_unsur',
+      'jurnal_hub',
+    ];
+    for (const table of tables) {
+      try {
+        const res = await deleteAllFromSupabase(table);
+        supabaseResults.push({ table, success: res.success, error: res.error });
+      } catch (e) {
+        supabaseResults.push({ table, success: false, error: e.message });
+      }
+    }
+  }
+
+  return {
+    success: true,
+    deletedLocal,
+    deletedSupabase: supabaseResults,
+  };
 }
 

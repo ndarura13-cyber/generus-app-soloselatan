@@ -10,6 +10,8 @@ import {
   updateProker,
   updateRealisasiProker,
   deleteProker,
+  deleteProkerBatch,
+  resetDatabase,
   duplicateProkerToYear,
   archiveProker,
   restoreProker,
@@ -1289,6 +1291,14 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
         </button>
       </div>
 
+      <!-- RESET DATABASE — superadmin only -->
+      <div class="flex items-center gap-2 w-full xl:w-auto" id="prokerResetDatabaseWrap" style="display:none;">
+        <button type="button" id="btnResetProkerDatabase" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 font-bold text-xs hover:bg-red-100 dark:hover:bg-red-900/50 transition-all" title="Hapus semua data & mulai dari kosong">
+          <span class="material-symbols-outlined" style="font-size:16px;">delete_forever</span>
+          <span>Reset Database</span>
+        </button>
+      </div>
+
       <!-- BULK ARCHIVE ACTION BUTTON (Tampil saat ada seleksi) -->
       <div class="flex items-center gap-2 w-full xl:w-auto" id="prokerBulkActionBar" style="display:none;">
         <button type="button" id="btnProkerBulkArchive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 font-bold text-xs hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-all">
@@ -1298,6 +1308,11 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
         </button>
         <button type="button" id="btnProkerBulkCancel" class="px-2 py-1.5 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors" title="Batal Seleksi">
           <span class="material-symbols-outlined" style="font-size:16px;">close</span>
+        </button>
+        <button type="button" id="btnProkerBulkDelete" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 font-bold text-xs hover:bg-red-100 dark:hover:bg-red-900/50 transition-all">
+          <span class="material-symbols-outlined" style="font-size:16px;">delete</span>
+          <span id="prokerBulkDeleteText">Hapus Terpilih</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-200 text-red-800" id="prokerBulkDeleteBadge">0</span>
         </button>
       </div>
 
@@ -2224,39 +2239,43 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
   // Update UI untuk bulk action bar
   function updateBulkActionUI() {
     const bar = document.getElementById('prokerBulkActionBar');
-    const btn = document.getElementById('btnProkerBulkArchive');
-    const badge = document.getElementById('prokerBulkCountBadge');
-    const icon = document.getElementById('prokerBulkActionIcon');
-    const text = document.getElementById('prokerBulkActionText');
+    const btnArchive = document.getElementById('btnProkerBulkArchive');
+    const btnDelete = document.getElementById('btnProkerBulkDelete');
+    const badgeArchive = document.getElementById('prokerBulkCountBadge');
+    const badgeDelete = document.getElementById('prokerBulkDeleteBadge');
+    const iconArchive = document.getElementById('prokerBulkActionIcon');
+    const textArchive = document.getElementById('prokerBulkActionText');
     const chkAll = document.getElementById('chkProkerSelectAll');
 
-    if (!bar || !btn || !badge) return;
+    if (!bar || !btnArchive || !badgeArchive) return;
 
     const count = prokerSelectedIds.size;
     if (count > 0) {
       bar.style.display = 'flex';
-      badge.textContent = count;
+      badgeArchive.textContent = count;
+      badgeDelete.textContent = count;
+
       const anyArchived = Array.from(prokerSelectedIds).some(id => {
         const p = paginatedItems.find(x => x.id === id);
         return p && p.is_archived;
       });
       if (anyArchived) {
-        btn.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-200 font-bold text-xs hover:bg-green-100 dark:hover:bg-green-900/50 transition-all';
-        icon.textContent = 'unarchive';
-        icon.style.color = '#059669';
-        text.textContent = 'Kembalikan Terpilih';
+        btnArchive.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-800 text-green-800 dark:text-green-200 font-bold text-xs hover:bg-green-100 dark:hover:bg-green-900/50 transition-all';
+        iconArchive.textContent = 'unarchive';
+        iconArchive.style.color = '#059669';
+        textArchive.textContent = 'Kembalikan Terpilih';
       } else {
-        btn.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 font-bold text-xs hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-all';
-        icon.textContent = 'archive';
-        icon.style.color = '#ca8a04';
-        text.textContent = 'Arsipkan Terpilih';
+        btnArchive.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 font-bold text-xs hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-all';
+        iconArchive.textContent = 'archive';
+        iconArchive.style.color = '#ca8a04';
+        textArchive.textContent = 'Arsipkan Terpilih';
       }
     } else {
       bar.style.display = 'none';
     }
 
     if (chkAll) {
-      chkAll.checked = count > 0 && count === paginatedItems.filter(p => !p.is_archived || true).length;
+      chkAll.checked = count > 0 && count === paginatedItems.length;
     }
   }
 
@@ -2341,6 +2360,61 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
       prokerSelectedIds.clear();
       updateBulkActionUI();
       renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, currentPage, false, currentActiveKategori, filterTahun, showArchived);
+    });
+  }
+
+  // BULK DELETE — superadmin only
+  const btnBulkDelete = document.getElementById('btnProkerBulkDelete');
+  if (btnBulkDelete) {
+    btnBulkDelete.addEventListener('click', async () => {
+      const selectedItems = prokerList.filter(p => prokerSelectedIds.has(p.id));
+      if (selectedItems.length === 0) return;
+
+      showConfirmModal({
+        title: `Hapus Permanen ${selectedItems.length} Program`,
+        message: `Yakin ingin menghapus ${selectedItems.length} program kerja terpilih? Tindakan ini permanen dan tidak dapat dibatalkan. Data juga akan dihapus dari Supabase.`,
+        icon: 'delete',
+        iconBg: 'var(--red-light)',
+        iconColor: 'var(--red)',
+        confirmText: 'Ya, Hapus Permanen',
+        confirmBtnColor: 'var(--red)',
+        onConfirm: async () => {
+          const result = deleteProkerBatch(selectedItems.map(p => p.id));
+          prokerSelectedIds.clear();
+          updateBulkActionUI();
+          renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, 1, false, currentActiveKategori, filterTahun, showArchived);
+          renderInlineProkerWidget();
+          appHooks.renderUserProfile();
+          showToast(`${selectedItems.length} program kerja berhasil dihapus permanen`, 'success');
+        }
+      });
+    });
+  }
+
+  // RESET DATABASE — superadmin only
+  const btnResetDb = document.getElementById('btnResetProkerDatabase');
+  const resetWrap = document.getElementById('prokerResetDatabaseWrap');
+  if (btnResetDb && resetWrap) {
+    resetWrap.style.display = isSuper ? 'flex' : 'none';
+    btnResetDb.addEventListener('click', async () => {
+      showConfirmModal({
+        title: 'Reset Database — Hapus Semua Data',
+        message: 'Yakin ingin mengosongkan database dari awal? Seluruh program kerja, siswa, KBM, pembiasaan, absensi, dan pengurus akan dihapus permanen (termasuk di Supabase). Tindakan ini tidak dapat dibatalkan.',
+        icon: 'delete_forever',
+        iconBg: 'var(--red-light)',
+        iconColor: 'var(--red)',
+        confirmText: 'Ya, Kosongkan Semua Data',
+        confirmBtnColor: 'var(--red)',
+        onConfirm: async () => {
+          const result = await resetDatabase();
+          prokerSelectedIds.clear();
+          updateBulkActionUI();
+          renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, 1, false, currentActiveKategori, filterTahun, false);
+          renderInlineProkerWidget();
+          appHooks.renderUserProfile();
+          showToast(`Database dikosongkan (${result.deletedLocal} item lokal)`, 'success');
+        }
+      });
     });
   }
 

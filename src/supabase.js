@@ -1184,6 +1184,22 @@ export async function deleteProkerFromSupabase(prokerId) {
   }
 }
 
+/* ════════════════════════════════════════════════════════════════
+   HAPUS SEMUA DATA TABEL (UNTUK RESET DATABASE)
+   ════════════════════════════════════════════════════════════════ */
+export async function deleteAllFromSupabase(table) {
+  const client = getSupabase();
+  if (!client) return { success: false, error: 'Supabase not configured' };
+  try {
+    const { error } = await client.from(table).delete().not('id', 'is', null);
+    if (error) throw error;
+    return { success: true };
+  } catch (err) {
+    console.error(`Supabase Error deleting all from ${table}:`, err.message);
+    return { success: false, error: err.message };
+  }
+}
+
 /* ═══════════════════════════════════════════════════════════════
    REKAP ABSENSI BULANAN PER JENJANG (CABERAWIT & GP)
    Menghubungkan antar perangkat pamong, kelompok, dan daerah
