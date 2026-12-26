@@ -134,6 +134,7 @@ if (typeof window !== 'undefined') {
 
 /* ── 2.5. Database Loading Overlay (Visual Feedback Spinner) ─── */
 let dbLoadingTimer = null;
+let dbLoadingRaf = null;
 
 export function showDatabaseLoading(title = 'Loading Database', subtitle = 'Menyinkronkan data dengan server...') {
   const backdrop = document.getElementById('dbLoadingBackdrop');
@@ -144,8 +145,9 @@ export function showDatabaseLoading(title = 'Loading Database', subtitle = 'Meny
   if (subEl) subEl.textContent = subtitle;
 
   backdrop.style.display = 'flex';
-  requestAnimationFrame(() => {
+  dbLoadingRaf = requestAnimationFrame(() => {
     backdrop.classList.add('show');
+    dbLoadingRaf = null;
   });
 
   // Safety fallback: auto-hide after 12 seconds in case of extreme connection hang
@@ -156,6 +158,9 @@ export function showDatabaseLoading(title = 'Loading Database', subtitle = 'Meny
 }
 
 export function hideDatabaseLoading() {
+  // shortcut: batalkan rAF yang belum jalan, kalau tidak ia menambah 'show'
+  // lagi setelah hide (submit instan) dan overlay nyangkut tidak bertimer.
+  if (dbLoadingRaf) { cancelAnimationFrame(dbLoadingRaf); dbLoadingRaf = null; }
   clearTimeout(dbLoadingTimer);
   const backdrop = document.getElementById('dbLoadingBackdrop');
   if (!backdrop) return;

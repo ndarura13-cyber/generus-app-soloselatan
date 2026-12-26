@@ -515,47 +515,70 @@ export async function printProkerLpjTahunan(kategori = currentActiveKategori) {
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
 
-  // Group by bidang/divisi
-  const grouped = prokerList.reduce((acc, curr) => {
-    let bidang = isKmm
-      ? (curr.subBidang ? `DIVISI ${curr.subBidang.toUpperCase()}` : (curr.penanggungJawab || 'DIVISI UMUM'))
-      : (curr.penanggungJawab || 'Tanpa Bidang');
-    if (!acc[bidang]) acc[bidang] = [];
-    acc[bidang].push(curr);
-    return acc;
-  }, {});
+  // Builder rekapan per bidang/divisi — dipakai tab aktif dan, di tab PPG,
+  // seksi "LPJ KMM (Global)" di bawahnya.
+  const buildLpjRows = (list, asKmm) => {
+    const grouped = list.reduce((acc, curr) => {
+      let bidang = asKmm
+        ? (curr.subBidang ? `DIVISI ${curr.subBidang.toUpperCase()}` : (curr.penanggungJawab || 'DIVISI UMUM'))
+        : (curr.penanggungJawab || 'Tanpa Bidang');
+      if (!acc[bidang]) acc[bidang] = [];
+      acc[bidang].push(curr);
+      return acc;
+    }, {});
 
-  const sortedKeys = Object.keys(grouped).sort((a, b) => {
-    const orderA = getPpgBidangOrderIndex(a);
-    const orderB = getPpgBidangOrderIndex(b);
-    if (orderA !== orderB) return orderA - orderB;
-    return a.localeCompare(b);
-  });
+    const sortedKeys = Object.keys(grouped).sort((a, b) => {
+      const orderA = getPpgBidangOrderIndex(a);
+      const orderB = getPpgBidangOrderIndex(b);
+      if (orderA !== orderB) return orderA - orderB;
+      return a.localeCompare(b);
+    });
 
-  const rowsHtml = sortedKeys.map((bidang, idx) => {
-    const items = grouped[bidang];
-    const estTotal = items.reduce((a, p) => a + (Number(p.estBiaya) || 0), 0);
-    const realTotal = items.reduce((a, p) => a + (Number(p.realisasiBiaya) || 0), 0);
-    const persen = estTotal > 0 ? Number(((realTotal / estTotal) * 100).toFixed(1)) : 0;
-    const terlaksanaCount = items.filter(p => p.realisasiStatus === 'terlaksana').length;
-    const belumCount = items.filter(p => p.realisasiStatus !== 'terlaksana' && p.realisasiStatus !== 'done').length;
+    const html = sortedKeys.map((bidang, idx) => {
+      const items = grouped[bidang];
+      const estTotal = items.reduce((a, p) => a + (Number(p.estBiaya) || 0), 0);
+      const realTotal = items.reduce((a, p) => a + (Number(p.realisasiBiaya) || 0), 0);
+      const persen = estTotal > 0 ? Number(((realTotal / estTotal) * 100).toFixed(1)) : 0;
+      const terlaksanaCount = items.filter(p => p.realisasiStatus === 'terlaksana').length;
+      const belumCount = items.filter(p => p.realisasiStatus !== 'terlaksana' && p.realisasiStatus !== 'done').length;
 
-    return `
-      <tr>
-        <td class="ctr">${idx + 1}</td>
-        <td>${isKmm ? escHtml(bidang.replace('DIVISI ', '')) : escHtml(bidang)}</td>
-        <td class="ctr">${items.length}</td>
-        <td class="num">${fmtRp(estTotal)}</td>
-        <td class="num">${fmtRp(realTotal)}</td>
-        <td class="ctr">${fmtPct(persen)}</td>
-        <td class="ctr"><span class="badge-status">${terlaksanaCount} T / ${belumCount} B</span></td>
-      </tr>
-    `;
-  }).join('');
+      return `
+        <tr>
+          <td class="ctr">${idx + 1}</td>
+          <td>${asKmm ? escHtml(bidang.replace('DIVISI ', '')) : escHtml(bidang)}</td>
+          <td class="ctr">${items.length}</td>
+          <td class="num">${fmtRp(estTotal)}</td>
+          <td class="num">${fmtRp(realTotal)}</td>
+          <td class="ctr">${fmtPct(persen)}</td>
+          <td class="ctr"><span class="badge-status">${terlaksanaCount} T / ${belumCount} B</span></td>
+        </tr>
+      `;
+    }).join('');
 
-  const grandEst = prokerList.reduce((a, p) => a + (Number(p.estBiaya) || 0), 0);
-  const grandReal = prokerList.reduce((a, p) => a + (Number(p.realisasiBiaya) || 0), 0);
-  const grandPct = grandEst > 0 ? Number(((grandReal / grandEst) * 100).toFixed(1)) : 0;
+    const est = list.reduce((a, p) => a + (Number(p.estBiaya) || 0), 0);
+    const real = list.reduce((a, p) => a + (Number(p.realisasiBiaya) || 0), 0);
+    return { html, est, real, pct: est > 0 ? Number(((real / est) * 100).toFixed(1)) : 0 };
+  };
+
+  const main = buildLpjRows(prokerList, isKmm);
+  const rowsHtml = main.html;
+  const grandEst = main.est;
+  const grandReal = main.real;
+  const grandPct = main.pct;
+
+  // Tab PPG: LPJ KMM cukup global saja (detil per divisi ada di tab KMM).
+  const kmmGlobal = (() => {
+    if (isKmm) return null;
+    const list = allProker.filter(p => p.kategori === 'KMM');
+    const est = list.reduce((a, p) => a + (Number(p.estBiaya) || 0), 0);
+    const real = list.reduce((a, p) => a + (Number(p.realisasiBiaya) || 0), 0);
+    return {
+      count: list.length, est, real,
+      pct: est > 0 ? Number(((real / est) * 100).toFixed(1)) : 0,
+      terlaksana: list.filter(p => p.realisasiStatus === 'terlaksana').length,
+      belum: list.filter(p => p.realisasiStatus !== 'terlaksana' && p.realisasiStatus !== 'done').length
+    };
+  })();
 
   const title = isKmm
     ? 'LAPORAN PERTANGGUNGJAWABAN (LPJ) TAHUNAN — BIDANG KEGIATAN MUDA-MUDI (KMM)'
@@ -613,6 +636,16 @@ export async function printProkerLpjTahunan(kategori = currentActiveKategori) {
           <td class="ctr"></td>
         </tr></tfoot>
       </table>
+      ${kmmGlobal ? `
+      <h3>LPJ KMM (GLOBAL)</h3>
+      <div class="summary-box">
+        <div><strong>Total Program KMM:</strong> ${kmmGlobal.count} Prog</div>
+        <div><strong>Est. Anggaran (RAB):</strong> ${fmtRp(kmmGlobal.est)}</div>
+        <div><strong>Realisasi Dana:</strong> ${fmtRp(kmmGlobal.real)}</div>
+        <div><strong>Penyerapan:</strong> ${fmtPct(kmmGlobal.pct)}%</div>
+        <div><strong>Terlaksana:</strong> ${kmmGlobal.terlaksana} &bull; <strong>Belum:</strong> ${kmmGlobal.belum}</div>
+      </div>
+      <p style="font-size:10.5px; color:#64748b;">Detil LPJ per divisi KMM tersedia pada tab KMM.</p>` : ''}
       <p style="margin-top:12px; font-size:10.5px; color:#64748b;">Catatan: Versi publik LPJ hanya memuat rekap per bidang/divisi. Rincian per kegiatan tersedia pada Buku Pleno Lengkap.</p>
       <script>window.onload = function() { window.print(); };<\/script>
     </body>
