@@ -30,7 +30,8 @@ import {
   renderPaginationBar,
   showDashboardView,
   showDashboardHomePage,
-  initCompactInputs
+  initCompactInputs,
+  refocusSearchInput
 } from './dashboard-common.js';
 import { enhanceSelects, refreshSelect } from '../../src/custom-select.js';
 
@@ -2568,11 +2569,7 @@ export function renderAutoPromoteModal() {
     document.getElementById('searchPromoteSiswa')?.addEventListener('input', (e) => {
       searchFilter = e.target.value;
       renderContent();
-      const el = document.getElementById('searchPromoteSiswa');
-      if (el) {
-        el.focus();
-        el.setSelectionRange(el.value.length, el.value.length);
-      }
+      refocusSearchInput('searchPromoteSiswa');
     });
 
     document.getElementById('btnCancelAutoPromote')?.addEventListener('click', renderSiswaModal);

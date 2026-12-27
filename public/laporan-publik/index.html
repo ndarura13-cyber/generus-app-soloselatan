@@ -45,7 +45,7 @@
   <link rel="stylesheet" href="/features/dashboard/dashboard.css?v=10.7">
 
   <!-- Laporan Publik CSS (extend tokens) -->
-  <link rel="stylesheet" href="laporan-publik.css?v=9">
+  <link rel="stylesheet" href="laporan-publik.css?v=10">
 
   <!-- Chart.js CDN (defer) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
@@ -73,6 +73,15 @@
   </div>
 
   <header class="public-header">
+    <!-- Breadcrumb: kembali ke Dashboard -->
+    <nav class="public-breadcrumb" aria-label="Breadcrumb">
+      <a href="/features/dashboard/dashboard.html" class="public-breadcrumb__link" title="Kembali ke Dashboard">
+        <span class="material-symbols-outlined public-breadcrumb__icon" aria-hidden="true">arrow_back</span>
+        <span>Kembali ke Dashboard</span>
+      </a>
+      <span class="material-symbols-outlined public-breadcrumb__sep" aria-hidden="true">chevron_right</span>
+      <span class="public-breadcrumb__current" aria-current="page">Laporan Publik</span>
+    </nav>
     <div class="public-header__inner">
       <div class="public-header__brand">
         <span class="material-symbols-outlined public-header__icon">assignment</span>
@@ -343,6 +352,6 @@
   </footer>
 
   <!-- Laporan Publik JS -->
-  <script type="module" src="laporan-publik.js?v=12"></script>
+  <script type="module" src="laporan-publik.js?v=15"></script>
 </body>
 </html>

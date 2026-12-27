@@ -55,7 +55,8 @@ import {
   renderPaginationBar,
   showDashboardView,
   showDashboardHomePage,
-  initCompactInputs
+  initCompactInputs,
+  refocusSearchInput
 } from './dashboard-common.js';
 import { enhanceSelects, refreshSelect } from '../../src/custom-select.js';
 
@@ -88,6 +89,19 @@ let prokerShowArchived = false;
 let prokerArchiveOnly = false;
 // Tahun filter terakhir di modal — dipakai export CSV & print agar ikut tahun aktif
 let prokerActiveYearFilter = String(new Date().getFullYear());
+// Filter terakhir untuk pulih sesudah edit/simpan. Reset hanya dari jalur masuk
+// halaman proker (panggilan default) atau bila tersimpan >30 menit.
+let lastProkerFilter = null;
+const PROKER_FILTER_TTL_MS = 30 * 60 * 1000;
+function rememberProkerFilter(f) { lastProkerFilter = { ...f, savedAt: Date.now() }; }
+function renderProkerModalPreserved(kategoriFallback = currentActiveKategori) {
+  const f = lastProkerFilter;
+  if (!f || f.activeKategori !== kategoriFallback || Date.now() - f.savedAt > PROKER_FILTER_TTL_MS) {
+    renderProkerModal('all', 'all', '', 'timeline', 1, false, kategoriFallback);
+    return;
+  }
+  renderProkerModal(f.filterBidang, f.filterStatus, f.searchQuery, f.activeTab, f.currentPage, false, f.activeKategori, f.filterTahun, f.showArchived, f.archiveOnly);
+}
 
 function prokerListForReport() {
   const year = prokerActiveYearFilter;
@@ -507,17 +521,29 @@ export async function printProkerTable(kategori = currentActiveKategori) {
 }
 
 export async function printProkerLpjTahunan(kategori = currentActiveKategori) {
-  const isKmm = (kategori || currentActiveKategori) === 'KMM';
+  // Parameter kategori diabaikan: LPJ selalu gabungan, sama seperti versi publik.
   const allProker = prokerListForReport();
-  const prokerList = allProker.filter(p => isKmm ? p.kategori === 'KMM' : (p.kategori || 'PPG') === 'PPG');
-  const stats = getProkerStats(isKmm ? 'KMM' : 'PPG', { tahun: prokerActiveYearFilter, includeArchived: false });
+  const ppgList = allProker.filter(p => (p.kategori || 'PPG') === 'PPG');
+  const kmmList = allProker.filter(p => p.kategori === 'KMM');
+  const stats = getProkerStats('ALL', { tahun: prokerActiveYearFilter, includeArchived: false });
 
   const printWindow = window.open('', '_blank');
   if (!printWindow) return;
 
-  // Builder rekapan per bidang/divisi — dipakai tab aktif dan, di tab PPG,
-  // seksi "LPJ KMM (Global)" di bawahnya.
-  const buildLpjRows = (list, asKmm) => {
+  // Kolom TARGET: label penyerapan dana terhadap RAB per bidang/divisi.
+  const targetBadge = (estTotal, realTotal) => {
+    const persen = estTotal > 0 ? Number(((realTotal / estTotal) * 100).toFixed(1)) : 0;
+    const [label, cls] = estTotal <= 0
+      ? (realTotal > 0 ? ['Di Atas Target RAB', 't-atas'] : ['Tanpa Anggaran', 't-tanpa'])
+      : persen > 100 ? ['Di Atas Target RAB', 't-atas']
+      : persen === 100 ? ['Sesuai Target RAB', 't-sesuai']
+      : ['Di Bawah Target RAB', 't-bawah'];
+    return `<span class="badge-status ${cls}">${label}</span>`;
+  };
+
+  // Builder rekapan per bidang/divisi. Di tab PPG, insertRow (LPJ KMM Global)
+  // disisipkan sebagai baris tabel tepat sebelum Sarana Prasarana.
+  const buildLpjRows = (list, asKmm, insertRow = null) => {
     const grouped = list.reduce((acc, curr) => {
       let bidang = asKmm
         ? (curr.subBidang ? `DIVISI ${curr.subBidang.toUpperCase()}` : (curr.penanggungJawab || 'DIVISI UMUM'))
@@ -534,55 +560,71 @@ export async function printProkerLpjTahunan(kategori = currentActiveKategori) {
       return a.localeCompare(b);
     });
 
-    const html = sortedKeys.map((bidang, idx) => {
-      const items = grouped[bidang];
-      const estTotal = items.reduce((a, p) => a + (Number(p.estBiaya) || 0), 0);
-      const realTotal = items.reduce((a, p) => a + (Number(p.realisasiBiaya) || 0), 0);
+    const rowHtmlFor = (no, label, count, estTotal, realTotal, highlight = false) => {
       const persen = estTotal > 0 ? Number(((realTotal / estTotal) * 100).toFixed(1)) : 0;
-      const terlaksanaCount = items.filter(p => p.realisasiStatus === 'terlaksana').length;
-      const belumCount = items.filter(p => p.realisasiStatus !== 'terlaksana' && p.realisasiStatus !== 'done').length;
-
       return `
-        <tr>
-          <td class="ctr">${idx + 1}</td>
-          <td>${asKmm ? escHtml(bidang.replace('DIVISI ', '')) : escHtml(bidang)}</td>
-          <td class="ctr">${items.length}</td>
+        <tr${highlight ? ' style="background:#f0f9ff;font-weight:bold;"' : ''}>
+          <td class="ctr">${no}</td>
+          <td>${escHtml(label)}</td>
+          <td class="ctr">${count}</td>
           <td class="num">${fmtRp(estTotal)}</td>
           <td class="num">${fmtRp(realTotal)}</td>
           <td class="ctr">${fmtPct(persen)}</td>
-          <td class="ctr"><span class="badge-status">${terlaksanaCount} T / ${belumCount} B</span></td>
+          <td class="ctr">${targetBadge(estTotal, realTotal)}</td>
         </tr>
       `;
-    }).join('');
+    };
+
+    const rows = [];
+    let inserted = false;
+    const pushInsertRow = () => {
+      rows.push(rowHtmlFor(rows.length + 1, 'KMM (Global)', insertRow.count, insertRow.est, insertRow.real, true));
+      inserted = true;
+    };
+    sortedKeys.forEach((bidang) => {
+      if (insertRow && !inserted && getPpgBidangOrderIndex(bidang) === 6) pushInsertRow();
+      const items = grouped[bidang];
+      const estTotal = items.reduce((a, p) => a + (Number(p.estBiaya) || 0), 0);
+      const realTotal = items.reduce((a, p) => a + (Number(p.realisasiBiaya) || 0), 0);
+      rows.push(rowHtmlFor(rows.length + 1, asKmm ? bidang.replace('DIVISI ', '') : bidang, items.length, estTotal, realTotal));
+    });
+    if (insertRow && !inserted) pushInsertRow();
+    const html = rows.join('');
 
     const est = list.reduce((a, p) => a + (Number(p.estBiaya) || 0), 0);
     const real = list.reduce((a, p) => a + (Number(p.realisasiBiaya) || 0), 0);
     return { html, est, real, pct: est > 0 ? Number(((real / est) * 100).toFixed(1)) : 0 };
   };
 
-  const main = buildLpjRows(prokerList, isKmm);
-  const rowsHtml = main.html;
-  const grandEst = main.est;
-  const grandReal = main.real;
-  const grandPct = main.pct;
-
-  // Tab PPG: LPJ KMM cukup global saja (detil per divisi ada di tab KMM).
+  // Sama seperti LPJ publik: Bagian I = PPG + baris KMM (Global) sebelum Sarana
+  // Prasarana; Bagian II = KMM per divisi. Dokumen 2 halaman (page break di antara).
   const kmmGlobal = (() => {
-    if (isKmm) return null;
-    const list = allProker.filter(p => p.kategori === 'KMM');
-    const est = list.reduce((a, p) => a + (Number(p.estBiaya) || 0), 0);
-    const real = list.reduce((a, p) => a + (Number(p.realisasiBiaya) || 0), 0);
+    if (!kmmList.length) return null;
     return {
-      count: list.length, est, real,
-      pct: est > 0 ? Number(((real / est) * 100).toFixed(1)) : 0,
-      terlaksana: list.filter(p => p.realisasiStatus === 'terlaksana').length,
-      belum: list.filter(p => p.realisasiStatus !== 'terlaksana' && p.realisasiStatus !== 'done').length
+      count: kmmList.length,
+      est: kmmList.reduce((a, p) => a + (Number(p.estBiaya) || 0), 0),
+      real: kmmList.reduce((a, p) => a + (Number(p.realisasiBiaya) || 0), 0)
     };
   })();
 
-  const title = isKmm
-    ? 'LAPORAN PERTANGGUNGJAWABAN (LPJ) TAHUNAN — BIDANG KEGIATAN MUDA-MUDI (KMM)'
-    : 'LAPORAN PERTANGGUNGJAWABAN (LPJ) TAHUNAN — BIDANG-BIDANG PENGURUS PPG DAERAH';
+  const ppgPart = buildLpjRows(ppgList, false, kmmGlobal);
+  const kmmPart = buildLpjRows(kmmList, true, null);
+  const grandEst = ppgPart.est + (kmmGlobal ? kmmGlobal.est : 0);
+  const grandReal = ppgPart.real + (kmmGlobal ? kmmGlobal.real : 0);
+  const grandPct = grandEst > 0 ? Number(((grandReal / grandEst) * 100).toFixed(1)) : 0;
+  const grandCount = allProker.length;
+  const grandTerlaksana = stats.totalTerlaksana;
+  const grandBelum = stats.totalBelumTerlaksana;
+  const emptyRow = '<tr><td colspan="7" class="ctr">Tidak ada data program kerja pada tahun ini.</td></tr>';
+  const lpjHead = '<thead><tr>' +
+    '<th style="width:28px;text-align:center;">NO</th>' +
+    '<th>KATEGORI / BIDANG</th>' +
+    '<th class="ctr">JUMLAH PROGRAM</th>' +
+    '<th class="num">EST. BIAYA (RP)</th>' +
+    '<th class="num">REALISASI PENGGUNAAN (RP)</th>' +
+    '<th class="ctr">%</th>' +
+    '<th class="ctr">TARGET</th>' +
+    '</tr></thead>';
 
   printWindow.document.write(`
     <!DOCTYPE html>
@@ -603,49 +645,47 @@ export async function printProkerLpjTahunan(kategori = currentActiveKategori) {
         .summary-box { display:flex; gap:16px; font-size:11px; padding:8px 12px; background:#f0f9ff; border:1.5px solid #bae6fd; border-radius:6px; margin-bottom:14px; flex-wrap:wrap; }
         .summary-box div { white-space:nowrap; }
         .badge-status { display:inline-block; padding:3px 8px; border-radius:12px; font-size:9px; font-weight:bold; color:#fff; }
-        @media print { button { display:none; } body { margin:8px; } @page { size:landscape; margin:8mm; } }
+        .badge-status.t-atas { background:#991b1b; } .badge-status.t-sesuai { background:#0e7039; }
+        .badge-status.t-bawah { background:#b45309; } .badge-status.t-tanpa { background:#64748b; }
+        @media print { button { display:none; } body { margin:8px; } @page { size:landscape; margin:8mm; } .page-break { page-break-before: always; } }
       </style>
     </head>
     <body>
-      <h2>LAPORAN PERTANGGUNGJAWABAN (LPJ) TAHUNAN — ${isKmm ? 'KMM' : 'PPG DAERAH'}</h2>
+      <h2>LAPORAN PERTANGGUNGJAWABAN (LPJ) TAHUNAN</h2>
       <p>PPG Solo Selatan &bull; Tahun Anggaran ${prokerActiveYearFilter} &bull; Dicetak: ${new Date().toLocaleDateString('id-ID', { dateStyle: 'full' })}</p>
       <div class="summary-box">
-        <div><strong>Total Program:</strong> ${prokerList.length} Prog</div>
+        <div><strong>Total Program:</strong> ${grandCount} Prog</div>
         <div><strong>Est. Anggaran (RAB):</strong> Rp ${grandEst.toLocaleString('id-ID')}</div>
         <div><strong>Realisasi Dana:</strong> Rp ${grandReal.toLocaleString('id-ID')}</div>
         <div><strong>Penyerapan:</strong> ${fmtPct(grandPct)}%</div>
-        <div><strong>Terlaksana:</strong> ${stats.totalTerlaksana} &bull; <strong>Belum:</strong> ${stats.totalBelumTerlaksana}</div>
+        <div><strong>Terlaksana:</strong> ${grandTerlaksana} &bull; <strong>Belum:</strong> ${grandBelum}</div>
       </div>
-      <h3>REKAPAN PER BIDANG/DIVISI</h3>
+      <h3>BAGIAN I: REKAPAN BIDANG-BIDANG PENGURUS PPG DAERAH</h3>
       <table>
-        <thead><tr>
-          <th style="width:28px;text-align:center;">NO</th>
-          <th>KATEGORI / BIDANG</th>
-          <th class="ctr">JUMLAH PROGRAM</th>
-          <th class="num">EST. BIAYA (RP)</th>
-          <th class="num">REALISASI PENGGUNAAN (RP)</th>
-          <th class="ctr">%</th>
-          <th class="ctr">STATUS</th>
-        </tr></thead>
-        <tbody>${rowsHtml}</tbody>
+        ${lpjHead}
+        <tbody>${ppgPart.html || emptyRow}</tbody>
         <tfoot><tr class="subtotal">
-          <td colspan="3" style="text-align:right;">TOTAL KESELURUHAN</td>
+          <td colspan="3" style="text-align:right;">TOTAL KESELURUHAN${kmmGlobal ? ' (PPG + KMM GLOBAL)' : ''}</td>
           <td class="num">${fmtRp(grandEst)}</td>
           <td class="num">${fmtRp(grandReal)}</td>
           <td class="ctr">${fmtPct(grandPct)}%</td>
-          <td class="ctr"></td>
+          <td class="ctr">${targetBadge(grandEst, grandReal)}</td>
         </tr></tfoot>
       </table>
-      ${kmmGlobal ? `
-      <h3>LPJ KMM (GLOBAL)</h3>
-      <div class="summary-box">
-        <div><strong>Total Program KMM:</strong> ${kmmGlobal.count} Prog</div>
-        <div><strong>Est. Anggaran (RAB):</strong> ${fmtRp(kmmGlobal.est)}</div>
-        <div><strong>Realisasi Dana:</strong> ${fmtRp(kmmGlobal.real)}</div>
-        <div><strong>Penyerapan:</strong> ${fmtPct(kmmGlobal.pct)}%</div>
-        <div><strong>Terlaksana:</strong> ${kmmGlobal.terlaksana} &bull; <strong>Belum:</strong> ${kmmGlobal.belum}</div>
-      </div>
-      <p style="font-size:10.5px; color:#64748b;">Detil LPJ per divisi KMM tersedia pada tab KMM.</p>` : ''}
+
+      <div class="page-break"></div>
+      <h3>BAGIAN II: REKAPAN BIDANG KEGIATAN MUDA-MUDI (KMM)</h3>
+      <table>
+        ${lpjHead}
+        <tbody>${kmmPart.html || emptyRow}</tbody>
+        <tfoot><tr class="subtotal">
+          <td colspan="3" style="text-align:right;">TOTAL KESELURUHAN BIDANG KMM</td>
+          <td class="num">${fmtRp(kmmPart.est)}</td>
+          <td class="num">${fmtRp(kmmPart.real)}</td>
+          <td class="ctr">${fmtPct(kmmPart.pct)}%</td>
+          <td class="ctr">${targetBadge(kmmPart.est, kmmPart.real)}</td>
+        </tr></tfoot>
+      </table>
       <p style="margin-top:12px; font-size:10.5px; color:#64748b;">Catatan: Versi publik LPJ hanya memuat rekap per bidang/divisi. Rincian per kegiatan tersedia pada Buku Pleno Lengkap.</p>
       <script>window.onload = function() { window.print(); };<\/script>
     </body>
@@ -965,6 +1005,7 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
   // Update state kategori aktif
   currentActiveKategori = activeKategori === 'KMM' ? 'KMM' : 'PPG';
   const isKmmActive = currentActiveKategori === 'KMM';
+  rememberProkerFilter({ filterBidang, filterStatus, searchQuery, activeTab, currentPage, activeKategori: currentActiveKategori, filterTahun: String(filterTahun), showArchived, archiveOnly });
 
   // Synchronize with Supabase if requested (e.g. on initial modal open)
   if (shouldSync) {
@@ -1969,15 +2010,18 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
     }
     let prokerSearchTimer = null;
     searchInput.addEventListener('input', (e) => {
+      const q = e.target.value;
       clearTimeout(prokerSearchTimer);
-      prokerSearchTimer = setTimeout(() => {
-        renderProkerModal(filterBidang, filterStatus, e.target.value, activeTab, 1, false, currentActiveKategori, filterTahun);
+      prokerSearchTimer = setTimeout(async () => {
+        await renderProkerModal(filterBidang, filterStatus, q, activeTab, 1, false, currentActiveKategori, filterTahun);
+        refocusSearchInput('inputProkerSearch');
       }, 300);
     });
-    searchInput.addEventListener('keydown', (e) => {
+    searchInput.addEventListener('keydown', async (e) => {
       if (e.key === 'Enter') {
         clearTimeout(prokerSearchTimer);
-        renderProkerModal(filterBidang, filterStatus, e.target.value, activeTab, 1, false, currentActiveKategori, filterTahun);
+        await renderProkerModal(filterBidang, filterStatus, e.target.value, activeTab, 1, false, currentActiveKategori, filterTahun);
+        refocusSearchInput('inputProkerSearch');
       }
     });
   }
@@ -3071,7 +3115,7 @@ export function renderProkerPresentationModal(prokerId, contextList = null) {
             renderProkerPresentationModal(currentItem.id, list);
             renderInlineProkerWidget();
             try {
-              renderProkerModal('all', 'all', '', 'timeline', 1, false, currentItem.kategori || currentActiveKategori);
+              renderProkerModalPreserved(currentItem.kategori || currentActiveKategori);
             } catch (err) { }
           } else {
             showToast('Gagal mengubah status: ' + (res?.message || 'Terjadi kesalahan'), 'danger');
@@ -3113,7 +3157,7 @@ export function renderProkerPresentationModal(prokerId, contextList = null) {
           await deleteProker(currentItem.id);
           closePlenoPresentation();
           showToast(`Program kerja "${currentItem.kegiatan}" berhasil dihapus`, 'success');
-          renderProkerModal('all', 'all', '', 'timeline', 1, false, currentItem.kategori || currentActiveKategori);
+          renderProkerModalPreserved(currentItem.kategori || currentActiveKategori);
           renderInlineProkerWidget();
           appHooks.renderUserProfile();
         }
@@ -3325,7 +3369,7 @@ export function renderLaporRealisasiModal(p) {
 
   document.querySelector('.btn-back-to-proker-modal')?.addEventListener('click', () => {
     closeModal();
-    renderProkerModal('all', 'all', '', 'timeline', 1, false, p.kategori || currentActiveKategori);
+    renderProkerModalPreserved(p.kategori || currentActiveKategori);
   });
 
   document.getElementById('formLaporLpj')?.addEventListener('submit', async (e) => {
@@ -3344,7 +3388,7 @@ export function renderLaporRealisasiModal(p) {
 
     closeModal();
     showToast(`Laporan Realisasi & LPJ "${p.kegiatan}" berhasil disimpan!`, 'success');
-    renderProkerModal('all', 'all', '', 'timeline', 1, false, p.kategori || currentActiveKategori);
+    renderProkerModalPreserved(p.kategori || currentActiveKategori);
     renderInlineProkerWidget();
     appHooks.renderUserProfile();
   });
@@ -3677,7 +3721,7 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
 
   document.querySelector('.btn-cancel-proker-form')?.addEventListener('click', () => {
     closeModal();
-    renderProkerModal('all', 'all', '', 'timeline', 1, false, currentActiveKategori);
+    renderProkerModalPreserved(currentActiveKategori);
   });
 
   if (!isEdit) {
@@ -3743,7 +3787,8 @@ export async function renderAddEditProkerForm(p = null, defaultKategori = curren
 
     closeModal();
     currentActiveKategori = selectedKategori;
-    renderProkerModal('all', 'all', '', 'timeline', 1, false, selectedKategori);
+    if (isEdit) renderProkerModalPreserved(selectedKategori);
+    else renderProkerModal('all', 'all', '', 'timeline', 1, false, selectedKategori);
     renderInlineProkerWidget();
     appHooks.renderUserProfile();
   });

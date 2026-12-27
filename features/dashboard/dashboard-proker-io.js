@@ -2,7 +2,7 @@
    dashboard-proker-io.js — Export Excel & Import Wizard Program Kerja
    Export: Laporan (.xlsx, 3 sheet) + CSV lama tetap di dashboard-proker.js
    Import: wizard upload .xlsx/.xls/.csv → petakan kolom → pratinjau
-           → validasi + cek duplikat → simpan bertahap → undo
+           → validasi + cek duplikat → simpan bertahap
    ═══════════════════════════════════════════════════════════════ */
 
 'use strict';
@@ -11,9 +11,6 @@ import {
   getProkerList,
   getProkerStats,
   addProkerBatch,
-  deleteProkerBatch,
-  getLastProkerImportBatch,
-  resetProkerImportBatch,
   updateProker,
   DAFTAR_SUB_BIDANG_KMM
 } from '../../src/db-master.js';
@@ -236,7 +233,6 @@ const wizardState = {
   parsed: null,
   evaluated: [],
   fileName: '',
-  batchIds: [],
   result: null
 };
 
@@ -318,6 +314,7 @@ function renderPreview() {
   const savable = savableCount();
   if (submitBtn) {
     submitBtn.disabled = savable === 0;
+    submitBtn.style.display = '';
     submitBtn.style.opacity = savable === 0 ? '0.5' : '1';
     const txt = document.getElementById('prokerImportSubmitText');
     if (txt) txt.textContent = savable > 0 ? `Simpan (${savable}) Data ke Database` : 'Tidak Ada Data untuk Disimpan';
@@ -377,7 +374,6 @@ function handleWizardFile(file) {
       wizardState.rawRows = rawRows;
       wizardState.fileName = file.name;
       wizardState.parsed = parseProkerSheetRows(rawRows);
-      wizardState.batchIds = [];
       wizardState.result = null;
       document.getElementById('prokerImportResult').style.display = 'none';
       if (wizardState.parsed.headerIndex === -1) {
@@ -460,9 +456,6 @@ async function executeImport() {
     if (res && res.success !== false) updated++; else failed++;
   });
 
-  // Batch baru: undo nanti menghapus seluruh import ini, bukan potongan terakhir saja.
-  if (newItems.length) resetProkerImportBatch();
-
   // Tambah data baru bertahap (per 10) agar ada progress
   const addedIds = [];
   let doneCount = dupUpdates.length;
@@ -476,7 +469,6 @@ async function executeImport() {
     await new Promise(resolve => setTimeout(resolve, 30));
   }
 
-  wizardState.batchIds = getLastProkerImportBatch()?.ids || addedIds;
   const targetYear = newItems.find(i => i.data?.tahun)?.data?.tahun
     || wizardSettings().defaultYear;
   wizardState.result = { added: addedIds.length, updated, failed, skippedDup, invalidCount, targetYear };
@@ -489,7 +481,6 @@ async function executeImport() {
 function renderResult() {
   const panel = document.getElementById('prokerImportResult');
   const textEl = document.getElementById('prokerImportResultText');
-  const undoBtn = document.getElementById('prokerUndoImport');
   const errBtn = document.getElementById('prokerDownloadErrors');
   const r = wizardState.result;
   if (!panel || !textEl || !r) return;
@@ -500,37 +491,11 @@ function renderResult() {
     + (r.failed ? `, ${r.failed} gagal disimpan` : '') + '.';
   const hasProblems = wizardState.evaluated.some(i => i.status === 'INVALID' || i.status === 'DUPLICATE');
   if (errBtn) errBtn.style.display = hasProblems ? '' : 'none';
-  if (undoBtn) undoBtn.style.display = wizardState.batchIds.length ? '' : 'none';
+  // Tombol Simpan di footer pratinjau hilang setelah tersimpan: konfirmasi sudah popup Ya/Tidak.
+  const submitBtn = document.getElementById('prokerImportSubmit');
+  if (submitBtn) submitBtn.style.display = 'none';
   panel.style.display = 'block';
   panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function undoImport() {
-  const batch = getLastProkerImportBatch();
-  const ids = wizardState.batchIds.length ? wizardState.batchIds : (batch ? batch.ids : []);
-  if (!ids.length) { showToast('Tidak ada batch import terakhir untuk dibatalkan.', 'warning'); return; }
-  showConfirmModal({
-    title: 'Batalkan Import Terakhir',
-    message: `Hapus ${ids.length} data yang baru ditambahkan oleh import terakhir? Data yang sudah lama ada tidak ikut terhapus.`,
-    icon: 'undo',
-    iconBg: '#fee2e2',
-    iconColor: '#dc2626',
-    confirmText: 'Ya, Batalkan Import',
-    confirmBtnColor: '#dc2626',
-    onConfirm: () => {
-      const res = deleteProkerBatch(ids);
-      wizardState.batchIds = [];
-      if (wizardState.result) wizardState.result.added = 0;
-      const lastBar = document.getElementById('prokerLastBatchBar');
-      if (lastBar) lastBar.style.display = 'none';
-      const resultUndo = document.getElementById('prokerUndoImport');
-      if (resultUndo) resultUndo.style.display = 'none';
-      showToast(res.success
-        ? `Import dibatalkan: ${res.deleted} data dihapus.`
-        : 'Tidak ada data yang terhapus (batch mungkin sudah dibatalkan).', 'success');
-      renderResult();
-    }
-  });
 }
 
 function finishWizard() {
@@ -544,12 +509,9 @@ export function openProkerImportWizard() {
     showToast('Akses ditolak: Hanya Superadmin Daerah yang memiliki izin mengimpor program kerja.', 'danger');
     return;
   }
-  const lastBatch = getLastProkerImportBatch();
-
   wizardState.rawRows = null;
   wizardState.parsed = null;
   wizardState.evaluated = [];
-  wizardState.batchIds = lastBatch ? [...lastBatch.ids] : [];
   wizardState.result = null;
 
   const activeYear = String(ioHooks.getActiveYear());
@@ -578,18 +540,6 @@ export function openProkerImportWizard() {
           </button>
         </div>
       </div>
-
-      ${lastBatch ? `
-      <div id="prokerLastBatchBar" class="import-options-box" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;padding:10px 12px;">
-        <span class="material-symbols-outlined" style="font-size:18px;color:#b91c1c;">history</span>
-        <span style="font-size:11.5px;color:var(--text);flex:1;min-width:180px;">
-          Masih ada <strong>${lastBatch.count || lastBatch.ids.length}</strong> data dari import terakhir.
-        </span>
-        <button type="button" id="prokerUndoLastImport" class="btn-browse-file" style="display:inline-flex;background:#fef2f2;border-color:#fca5a5;color:#b91c1c;">
-          <span class="material-symbols-outlined" style="font-size:15px;">undo</span>
-          <span>Batalkan Import Terakhir</span>
-        </button>
-      </div>` : '<div id="prokerLastBatchBar" style="display:none;"></div>'}
 
       <div id="prokerImportDropZone" class="import-dropzone">
         <input type="file" id="prokerImportFile" accept=".xlsx,.xls,.csv" style="display:none;" />
@@ -700,10 +650,6 @@ export function openProkerImportWizard() {
             <span class="material-symbols-outlined" style="font-size:16px;">download</span>
             <span>Unduh Laporan Baris Bermasalah</span>
           </button>
-          <button type="button" id="prokerUndoImport" class="btn-browse-file" style="display:none;background:#fef2f2;border-color:#fca5a5;color:#b91c1c;">
-            <span class="material-symbols-outlined" style="font-size:16px;">undo</span>
-            <span>Batalkan Import Ini</span>
-          </button>
           <button type="button" id="prokerImportDone" class="btn-submit-import">
             <span class="material-symbols-outlined" style="font-size:18px;">check</span>
             <span>Selesai</span>
@@ -768,7 +714,5 @@ export function openProkerImportWizard() {
     });
   });
   document.getElementById('prokerDownloadErrors')?.addEventListener('click', downloadProblemRows);
-  document.getElementById('prokerUndoImport')?.addEventListener('click', undoImport);
-  document.getElementById('prokerUndoLastImport')?.addEventListener('click', undoImport);
   document.getElementById('prokerImportDone')?.addEventListener('click', finishWizard);
 }

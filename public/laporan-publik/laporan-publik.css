@@ -82,6 +82,51 @@ body {
   z-index: 100;
 }
 
+/* ===== Breadcrumb (kembali ke Dashboard) ===== */
+.public-breadcrumb {
+  max-width: 1200px;
+  margin: 0 auto 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: var(--text-sm, 13px);
+  font-weight: 600;
+}
+
+.public-breadcrumb__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--c-primary, #1a56c4);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.public-breadcrumb__link:hover {
+  color: var(--c-primary-hover, #154ab5);
+  text-decoration: underline;
+}
+
+.public-breadcrumb__icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.public-breadcrumb__sep {
+  font-size: 16px;
+  line-height: 1;
+  color: var(--c-outline, #737785);
+}
+
+.public-breadcrumb__current {
+  color: var(--c-on-surface-variant, #64748b);
+}
+
+.dark .public-breadcrumb__link { color: #93c5fd; }
+.dark .public-breadcrumb__link:hover { color: #bfdbfe; }
+.dark .public-breadcrumb__current { color: #94a3b8; }
+
 .public-header__inner {
   max-width: 1200px;
   margin: 0 auto;
@@ -1047,6 +1092,7 @@ body {
 .tab-pill:focus-visible,
 .seg-tab:focus-visible,
 .theme-toggle:focus-visible,
+.public-breadcrumb__link:focus-visible,
 .download-menu__btn:focus-visible,
 .btn-retry:focus-visible {
   outline: 2px solid var(--c-primary, #1a56c4);

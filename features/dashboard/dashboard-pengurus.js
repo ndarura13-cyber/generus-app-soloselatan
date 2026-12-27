@@ -29,7 +29,8 @@ import {
   showDashboardView,
   showDashboardHomePage,
   renderPaginationBar,
-  initCompactInputs
+  initCompactInputs,
+  refocusSearchInput
 } from './dashboard-common.js';
 import { enhanceSelects, refreshSelect } from '../../src/custom-select.js';
 
@@ -536,11 +537,7 @@ export function renderStrukturDaerahModal(activeTab = 'all', searchQuery = '', f
   inputSearch?.addEventListener('input', (e) => {
     const q = e.target.value;
     renderStrukturDaerahModal(activeTab, q, filterDesa, isFilterOpen, 1);
-    const updatedInput = document.getElementById('inputSearchStruktur');
-    if (updatedInput) {
-      updatedInput.focus();
-      updatedInput.setSelectionRange(q.length, q.length);
-    }
+    refocusSearchInput('inputSearchStruktur', q.length);
   });
 
   // 3. Toggle filter wilayah strip
@@ -937,11 +934,7 @@ export function renderManagePengurusModal(filterLevel = 'all', searchQuery = '',
   searchInput?.addEventListener('input', (e) => {
     const q = e.target.value;
     renderManagePengurusModal(filterLevel, q, 1);
-    const updatedInput = document.getElementById('inputSearchPengurus');
-    if (updatedInput) {
-      updatedInput.focus();
-      updatedInput.setSelectionRange(q.length, q.length);
-    }
+    refocusSearchInput('inputSearchPengurus', q.length);
   });
 
   modalBody.querySelector('#btnTambahPengurusModal')?.addEventListener('click', () => {

@@ -5,12 +5,14 @@ import { getProkerYear, getEffectiveProkerStatus } from '../../src/proker-status
 export const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 
 // ===== Transform: Proker (publik) =====
-// Publik BOLEH: judul, PIC/bidang, waktu, anggaran, realisasi, status.
+// Publik BOLEH: judul, PIC/bidang, waktu, anggaran, realisasi, status,
+// sasaran, tujuan, tempat, realisasiStatus (terlaksana/belum).
 // TIDAK: rincianBiaya, deskripsiRealisasi, ID internal.
 export function transformProkerPublic(list = []) {
   return list.map(p => {
     const est = Number(p.estBiaya) || 0;
     const real = Number(p.realisasiBiaya) || 0;
+    const statusEfektif = getEffectiveProkerStatus(p);
     return {
       id: p.id,
       no: p.no || '-',
@@ -20,11 +22,19 @@ export function transformProkerPublic(list = []) {
         : (p.penanggungJawab || '-'),
       kegiatan: p.kegiatan || '-',
       waktu: p.waktu || '-',
+      sasaran: p.sasaran || '-',
+      tujuan: p.tujuan || '-',
+      tempat: p.tempat || '-',
       tahun: getProkerYear(p),
       anggaran: est,
       realisasi: real,
       persen: est > 0 ? Number(((real / est) * 100).toFixed(1)) : 0,
-      status: getEffectiveProkerStatus(p),
+      status: statusEfektif,
+      // Sama seperti dashboard: terlaksana bila realisasiStatus = 'terlaksana'.
+      // Fallback dari status efektif untuk data lama tanpa realisasiStatus.
+      realisasiStatus: p.realisasiStatus === 'terlaksana' || (!p.realisasiStatus && statusEfektif === 'done')
+        ? 'terlaksana'
+        : 'belum_terlaksana',
       is_archived: Boolean(p.is_archived)
     };
   });
@@ -220,7 +230,9 @@ export function hitungStatsProker(rows = []) {
     total: list.length,
     totalAnggaran,
     totalRealisasiDana,
-    persenRealisasiDana: totalAnggaran > 0 ? Number(((totalRealisasiDana / totalAnggaran) * 100).toFixed(1)) : 0
+    persenRealisasiDana: totalAnggaran > 0 ? Number(((totalRealisasiDana / totalAnggaran) * 100).toFixed(1)) : 0,
+    totalTerlaksana: list.filter(r => r.realisasiStatus === 'terlaksana').length,
+    totalBelumTerlaksana: list.filter(r => r.realisasiStatus === 'belum_terlaksana').length
   };
 }
 

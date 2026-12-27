@@ -386,6 +386,15 @@ btnConfirmOk?.addEventListener('click', () => {
   currentConfirmCallback = null;
 });
 
+/* Kembalikan fokus ke input pencarian yang di-render ulang (mobile: keyboard virtual tidak menutup). */
+export function refocusSearchInput(id, caretPos) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  const pos = typeof caretPos === 'number' ? caretPos : el.value.length;
+  try { el.setSelectionRange(pos, pos); } catch (e) { /* tipe input tertentu tidak mendukung */ }
+}
+
 /* ── 5. Pop-up Kontak Pengurus Wilayah (Multi-Person) ──────── */
 export function renderKontakModal(desaId, kelompokId = null) {
   const allPengurus = getPengurusList();
