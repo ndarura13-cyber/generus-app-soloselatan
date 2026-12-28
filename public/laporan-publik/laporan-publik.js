@@ -131,15 +131,18 @@ function updateJsonLd() {
 // ===== Render: KPI =====
 function renderKPI() {
   const s = state.stats;
+  const ppgRows = (state.proker || []).filter(r => r.kategori === 'PPG');
+  const kmmRows = (state.proker || []).filter(r => r.kategori === 'KMM');
+  const sumAnggaran = (rows) => rows.reduce((a, r) => a + (Number(r.anggaran) || 0), 0);
   el.kpiTotalProker.textContent = s.total.toLocaleString('id-ID');
-  if (el.kpiTotalProkerSub) el.kpiTotalProkerSub.textContent = `program kerja ${state.tahun}`;
+  if (el.kpiTotalProkerSub) el.kpiTotalProkerSub.textContent = `PPG ${ppgRows.length} · KMM ${kmmRows.length}`;
   el.kpiTotalAnggaran.textContent = fmtRp(s.totalAnggaran);
-  if (el.kpiTotalAnggaranSub) el.kpiTotalAnggaranSub.textContent = `RAB ${state.tahun}`;
+  if (el.kpiTotalAnggaranSub) el.kpiTotalAnggaranSub.textContent = `PPG ${fmtRp(sumAnggaran(ppgRows))} · KMM ${fmtRp(sumAnggaran(kmmRows))}`;
   el.kpiRealisasiDana.textContent = fmtRp(s.totalRealisasiDana);
   el.kpiPersenRealisasi.textContent = `${s.persenRealisasiDana}% Penyerapan`;
   if (el.kpiJurnalKbm) el.kpiJurnalKbm.textContent = state.kbmCount.toLocaleString('id-ID');
-  if (el.kpiJurnalKbmSub) el.kpiJurnalKbmSub.textContent = `sesi Jurnal KBM ${state.tahun}`;
-  if (el.kpiAvgKehadiranSub) el.kpiAvgKehadiranSub.textContent = state.absensi.length ? `${state.absensi.length} rekap bulan × jenjang` : 'belum ada rekap';
+  if (el.kpiJurnalKbmSub) el.kpiJurnalKbmSub.textContent = `sesi tahun ${state.tahun}`;
+  if (el.kpiAvgKehadiranSub) el.kpiAvgKehadiranSub.textContent = state.absensi.length ? `${state.absensi.length} rekap` : 'belum ada rekap';
   const pb = state.pembiasaanSummary;
   if (el.kpiPembiasaan) el.kpiPembiasaan.textContent = pb.totalEvent.toLocaleString('id-ID');
   if (el.kpiPembiasaanSub) el.kpiPembiasaanSub.textContent = pb.totalEvent ? `${pb.totalEvent} event · ${pb.totalPeserta} peserta dinilai` : 'belum ada event';
@@ -186,7 +189,7 @@ function renderTableProker(allRows) {
   if (!rows.length) {
     body.innerHTML = `<tr class="placeholder-row"><td colspan="9">Tidak ada program kerja kategori ${esc(kat)} pada tahun ini.</td></tr>`;
     el.tableProkerFoot.innerHTML = '';
-    setDesc(el.descProker, `0 program kerja ${kat}`);
+    setDesc(el.descProker, `0 ${kat}`);
     return;
   }
   body.innerHTML = rows.map((r,i) => `<tr>
@@ -205,7 +208,7 @@ function renderTableProker(allRows) {
     <td class="text-right">${fmtRp(totAgg)}</td>
     <td class="text-right">${fmtRp(totReal)}</td>
     <td class="text-center">${fmtPct(totPct)}</td></tr>`;
-  setDesc(el.descProker, `${rows.length} program kerja ${kat}`);
+  setDesc(el.descProker, `${rows.length} ${kat}`);
 }
 
 function renderTablePembiasaan(rows) {
@@ -253,7 +256,7 @@ function renderTableAbsensi(rows) {
     <td class="text-center">${p(tot.S)}</td>
     <td class="text-center">${p(tot.I)}</td>
     <td class="text-center">${p(tot.A)}</td></tr>`;
-  setDesc(el.descAbsensi, `${rows.length} rekap (bulan × jenjang) · rata-rata ${fmtPct(state.avgKehadiran)}`);
+  setDesc(el.descAbsensi, `${rows.length} rekap · rata-rata ${fmtPct(state.avgKehadiran)}`);
 }
 
 // ===== Chart 1: Anggaran vs Realisasi per Bidang/Divisi (Phase 2) =====

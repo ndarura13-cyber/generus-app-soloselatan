@@ -240,7 +240,7 @@ body {
   padding: 6px 18px;
   border-radius: 999px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   white-space: nowrap;
 }
 
@@ -250,7 +250,7 @@ body {
 .seg-tab[aria-selected="true"] {
   background: var(--c-primary, #1a56c4);
   color: #fff;
-  box-shadow: 0 2px 8px rgba(26, 86, 196, 0.25);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
 }
 
 .dark .seg-tabs {
@@ -290,13 +290,13 @@ body {
   font-size: var(--text-sm, 13px);
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(26, 86, 196, 0.25);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
   transition: background 0.2s, box-shadow 0.2s;
 }
 
 .download-menu__btn:hover:not(:disabled) {
   background: var(--c-primary-hover, #1d4ed8);
-  box-shadow: 0 4px 14px rgba(26, 86, 196, 0.35);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
 }
 
 .download-menu__btn:disabled {
@@ -409,7 +409,7 @@ body {
   padding: 8px 16px;
   border-radius: 999px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   white-space: nowrap;
 }
 
@@ -423,7 +423,7 @@ body {
   background: var(--c-primary, #1a56c4);
   border-color: var(--c-primary, #1a56c4);
   color: #fff;
-  box-shadow: 0 2px 8px rgba(26, 86, 196, 0.2);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
 }
 
 .dark .tab-pill {

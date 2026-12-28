@@ -116,7 +116,7 @@
       top: 0;
       width: 100%;
       z-index: 50;
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), backdrop-filter 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .navbar.scrolled {
@@ -178,7 +178,7 @@
         font-weight: 700;
         font-size: 0.875rem;
         color: #334155;
-        transition: all 0.2s ease;
+        transition: background-color 0.2s ease, color 0.2s ease;
       }
 
       .dark .nav-links .nav-link {
@@ -213,7 +213,7 @@
     }
 
     .level-pill {
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .level-pill:hover {
@@ -240,7 +240,7 @@
     }
 
     .stat-card {
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
     }
 
     .stat-card:hover {
@@ -361,7 +361,7 @@
         <a href="public/laporan-publik/" target="_blank" rel="noopener"
           class="nav-link text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 transition-colors px-2 py-1">Laporan Publik</a>
         <a href="features/login/login.html"
-          class="btn-signin bg-brandBlue hover:bg-blue-700 text-white px-5 py-2.5 rounded-full flex items-center gap-2 transition-all shadow-md hover:shadow-lg mt-4 md:mt-0"
+          class="btn-signin bg-brandBlue hover:bg-blue-700 text-white px-5 py-2.5 rounded-full flex items-center gap-2 transition shadow-md hover:shadow-lg mt-4 md:mt-0"
           id="btnSignIn">
           <span>Masuk</span>
           <span class="material-symbols-outlined text-[18px]">login</span>
@@ -490,7 +490,7 @@
           <span>PPG Solo Selatan &middot; Surakarta</span>
         </div>
         <h1
-          class="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-900 dark:text-white leading-[1.12] mb-6 tracking-tight">
+          class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 dark:text-white leading-[1.12] mb-6 tracking-tight">
           Penggerak <span class="text-brandBlue dark:text-blue-400">Pembina</span><br />Generus Solo Selatan
         </h1>
         <p
@@ -498,16 +498,16 @@
           Mewujudkan Generasi Penerus yang Faham Agama &amp; 29 Karakter Luhur
         </p>
         <p class="text-slate-600 dark:text-slate-400 mb-8 max-w-lg leading-relaxed text-sm sm:text-base">
-          Pusat data dan koordinasi pembinaan generasi penerus terpadu di 5 Desa dan 27 Kelompok wilayah Solo Selatan.
+          Pusat data dan koordinasi pembinaan di 5 Desa dan 27 Kelompok.
         </p>
         <div class="flex flex-wrap items-center gap-3.5 sm:gap-4">
           <a href="#fitur"
-            class="px-6 py-3 rounded-full bg-brandBlue hover:bg-blue-700 active:scale-95 text-white font-bold flex items-center gap-2 transition-all shadow-md hover:shadow-xl hover:-translate-y-0.5">
+            class="px-6 py-3 rounded-full bg-brandBlue hover:bg-blue-700 active:scale-95 text-white font-bold flex items-center gap-2 transition shadow-md hover:shadow-xl hover:-translate-y-0.5">
             <span>Jelajahi Fitur</span>
             <span class="material-symbols-outlined text-[19px]">arrow_forward</span>
           </a>
           <a href="#tentang"
-            class="px-6 py-3 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-95 transition-all shadow-sm">
+            class="px-6 py-3 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-50 dark:hover:bg-slate-700/80 active:scale-95 transition shadow-sm">
             Tentang Kami
           </a>
         </div>
@@ -515,7 +515,7 @@
 
       <div class="w-full lg:w-1/2 reveal-right">
         <div
-          class="relative rounded-3xl overflow-hidden shadow-2xl shadow-blue-900/20 group border border-slate-200/50 dark:border-slate-700/60">
+          class="relative rounded-3xl overflow-hidden shadow-2xl shadow-slate-900/20 group border border-slate-200/50 dark:border-slate-700/60">
           <img src="src/image/hero.jpg" alt="Suasana belajar"
             class="w-full h-auto object-cover transform group-hover:scale-105 transition-transform duration-700"
             fetchpriority="high" />
@@ -524,10 +524,10 @@
 
           <!-- Interactive Badge -->
           <div
-            class="absolute bottom-5 right-5 sm:bottom-6 sm:right-6 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-white/60 dark:border-slate-700/60 p-3.5 sm:p-4 rounded-2xl shadow-xl flex items-center gap-3.5 cursor-pointer hover:scale-105 hover:shadow-2xl transition-all duration-300"
+            class="absolute bottom-5 right-5 sm:bottom-6 sm:right-6 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-white/60 dark:border-slate-700/60 p-3.5 sm:p-4 rounded-2xl shadow-xl flex items-center gap-3.5 cursor-pointer hover:scale-105 hover:shadow-2xl transition duration-300"
             id="heroImgBadge" data-kategori-stat="all" title="Klik untuk melihat ringkasan data Generus">
-            <div class="text-2xl sm:text-3xl font-black text-brandBlue dark:text-brandGold" id="heroGenerusCount"
-              data-target="1250">1.250+</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-brandBlue dark:text-brandGold" id="heroGenerusCount"
+              data-target="0">—</div>
             <div class="flex flex-col">
               <span class="text-xs sm:text-sm font-bold text-slate-800 dark:text-white">Generus Aktif</span>
               <span
@@ -554,7 +554,7 @@
               class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-brandBlue dark:text-blue-400 group-hover:scale-105 transition-transform shrink-0">
               <span class="material-symbols-outlined text-xl sm:text-2xl">groups</span>
             </div>
-            <div class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums stat-num" data-target="1250">1250</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums stat-num" data-target="0">—</div>
           </div>
           <div class="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1">
             Total Generus <span class="text-brandBlue group-hover:translate-x-0.5 transition-transform">&rarr;</span>
@@ -570,7 +570,7 @@
               class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-amber-50 dark:bg-amber-900/30 flex items-center justify-center text-amber-500 group-hover:scale-105 transition-transform shrink-0">
               <span class="material-symbols-outlined text-xl sm:text-2xl">child_care</span>
             </div>
-            <div class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums stat-num" data-target="410">410</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums stat-num" data-target="0">—</div>
           </div>
           <div class="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1 leading-tight">
             Caberawit <span class="text-amber-500 group-hover:translate-x-0.5 transition-transform">&rarr;</span>
@@ -586,7 +586,7 @@
               class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-brandBlue dark:text-blue-400 group-hover:scale-105 transition-transform shrink-0">
               <span class="material-symbols-outlined text-xl sm:text-2xl">school</span>
             </div>
-            <div class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums stat-num" data-target="560">560</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums stat-num" data-target="0">—</div>
           </div>
           <div class="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1 leading-tight">
             GP Reguler <span class="text-brandBlue group-hover:translate-x-0.5 transition-transform">&rarr;</span>
@@ -602,7 +602,7 @@
               class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform shrink-0">
               <span class="material-symbols-outlined text-xl sm:text-2xl">diversity_3</span>
             </div>
-            <div class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums stat-num" data-target="280">280</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums stat-num" data-target="0">—</div>
           </div>
           <div class="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1 leading-tight">
             Remaja <span class="text-emerald-600 group-hover:translate-x-0.5 transition-transform">&rarr;</span>
@@ -618,7 +618,7 @@
               class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-purple-50 dark:bg-purple-900/30 flex items-center justify-center text-purple-600 dark:text-purple-400 group-hover:scale-105 transition-transform shrink-0">
               <span class="material-symbols-outlined text-xl sm:text-2xl">location_city</span>
             </div>
-            <div class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums stat-num" data-target="5">5</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums stat-num" data-target="0">—</div>
           </div>
           <div class="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1 leading-tight">
             Desa <span class="text-purple-600 group-hover:translate-x-0.5 transition-transform">&rarr;</span>
@@ -634,7 +634,7 @@
               class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-sky-50 dark:bg-sky-900/30 flex items-center justify-center text-sky-600 dark:text-sky-400 group-hover:scale-105 transition-transform shrink-0">
               <span class="material-symbols-outlined text-xl sm:text-2xl">home_work</span>
             </div>
-            <div class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tabular-nums stat-num" data-target="27">27</div>
+            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums stat-num" data-target="0">—</div>
           </div>
           <div class="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1 leading-tight">
             Kelompok <span class="text-sky-600 group-hover:translate-x-0.5 transition-transform">&rarr;</span>
@@ -650,19 +650,18 @@
     <div class="container mx-auto px-4 lg:px-8">
       <div class="text-center max-w-2xl mx-auto mb-16 reveal">
         <span
-          class="inline-block px-3.5 py-1.5 bg-blue-50 dark:bg-blue-950/60 text-brandBlue dark:text-blue-300 text-xs font-bold rounded-full mb-4 border border-blue-200/80 dark:border-blue-800/60 shadow-sm">Jenjang
-          Generus</span>
-        <h2 class="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white mb-4 tracking-tight">Kategori &amp;
+          class="inline-block px-3.5 py-1.5 bg-blue-50 dark:bg-blue-950/60 text-brandBlue dark:text-blue-300 text-xs font-bold rounded-full mb-4 border border-blue-200/80 dark:border-blue-800/60 shadow-sm">Berdasarkan usia</span>
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mb-4 tracking-tight">Kategori &amp;
           Jenjang</h2>
-        <p class="text-slate-600 dark:text-slate-400 text-sm sm:text-base leading-relaxed">Dari usia dini hingga
-          pra-nikah &mdash; klik label jenjang di bawah untuk melihat rincian sebaran generus per desa</p>
+        <p class="text-slate-600 dark:text-slate-400 text-sm sm:text-base leading-relaxed">Usia dini sampai
+          pra-nikah. Klik tiap kategori untuk sebaran per desa.</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
 
         <!-- Caberawit -->
         <div
-          class="jenjang-card caberawit reveal bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-700/80 shadow-lg hover:shadow-2xl hover:border-amber-400/60 dark:hover:border-amber-400/40 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between">
+          class="jenjang-card caberawit reveal bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-700/80 shadow-lg hover:shadow-2xl hover:border-amber-400/60 dark:hover:border-amber-400/40 transition duration-300 relative overflow-hidden group flex flex-col justify-between">
           <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 via-amber-500 to-yellow-400">
           </div>
           <div>
@@ -673,7 +672,7 @@
               </div>
               <div>
                 <h3
-                  class="text-xl font-black text-slate-900 dark:text-white group-hover:text-amber-500 transition-colors">
+                  class="text-xl font-extrabold text-slate-900 dark:text-white group-hover:text-amber-500 transition-colors">
                   Caberawit</h3>
                 <span
                   class="text-xs font-extrabold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200/60 dark:border-amber-800/60 px-2.5 py-0.5 rounded-full inline-block mt-0.5"
@@ -682,19 +681,19 @@
             </div>
             <div class="flex flex-wrap gap-2 mb-6 jenjang-levels">
               <button type="button"
-                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition-all cursor-pointer shadow-sm"
+                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition cursor-pointer shadow-sm"
                 data-kategori="PAUD">PAUD</button>
               <button type="button"
-                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition-all cursor-pointer shadow-sm"
+                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition cursor-pointer shadow-sm"
                 data-kategori="TK A">TK A</button>
               <button type="button"
-                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition-all cursor-pointer shadow-sm"
+                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition cursor-pointer shadow-sm"
                 data-kategori="TK B">TK B</button>
               <button type="button"
-                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition-all cursor-pointer shadow-sm"
+                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition cursor-pointer shadow-sm"
                 data-kategori="1 SD">1-3 SD</button>
               <button type="button"
-                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition-all cursor-pointer shadow-sm"
+                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-amber-100 dark:hover:bg-amber-950/60 text-slate-700 dark:text-slate-200 hover:text-amber-900 dark:hover:text-amber-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition cursor-pointer shadow-sm"
                 data-kategori="4 SD">4-6 SD</button>
             </div>
             <p class="text-slate-600 dark:text-slate-400 text-sm mb-6 leading-relaxed">Pembentukan karakter dasar
@@ -710,7 +709,7 @@
 
         <!-- GP Reguler -->
         <div
-          class="jenjang-card gp reveal bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-700/80 shadow-lg hover:shadow-2xl hover:border-blue-500/60 dark:hover:border-blue-400/40 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between">
+          class="jenjang-card gp reveal bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-700/80 shadow-lg hover:shadow-2xl hover:border-blue-500/60 dark:hover:border-blue-400/40 transition duration-300 relative overflow-hidden group flex flex-col justify-between">
           <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-blue-500 via-brandBlue to-indigo-600">
           </div>
           <div>
@@ -721,7 +720,7 @@
               </div>
               <div>
                 <h3
-                  class="text-xl font-black text-slate-900 dark:text-white group-hover:text-brandBlue transition-colors">
+                  class="text-xl font-extrabold text-slate-900 dark:text-white group-hover:text-brandBlue transition-colors">
                   GP Reguler</h3>
                 <span
                   class="text-xs font-extrabold text-brandBlue dark:text-blue-300 bg-blue-50 dark:bg-blue-950/50 border border-blue-200/60 dark:border-blue-800/60 px-2.5 py-0.5 rounded-full inline-block mt-0.5"
@@ -730,10 +729,10 @@
             </div>
             <div class="flex flex-wrap gap-2 mb-6 jenjang-levels">
               <button type="button"
-                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-blue-100 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-200 hover:text-blue-900 dark:hover:text-blue-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition-all cursor-pointer shadow-sm"
+                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-blue-100 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-200 hover:text-blue-900 dark:hover:text-blue-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition cursor-pointer shadow-sm"
                 data-kategori="1 SMP">1-3 SMP</button>
               <button type="button"
-                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-blue-100 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-200 hover:text-blue-900 dark:hover:text-blue-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition-all cursor-pointer shadow-sm"
+                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-blue-100 dark:hover:bg-blue-950/60 text-slate-700 dark:text-slate-200 hover:text-blue-900 dark:hover:text-blue-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition cursor-pointer shadow-sm"
                 data-kategori="1 SMA">1-3 SMA</button>
             </div>
             <p class="text-slate-600 dark:text-slate-400 text-sm mb-6 leading-relaxed">Penguatan aqidah, ibadah, dan
@@ -749,7 +748,7 @@
 
         <!-- Remaja -->
         <div
-          class="jenjang-card remaja reveal bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-700/80 shadow-lg hover:shadow-2xl hover:border-emerald-500/60 dark:hover:border-emerald-400/40 transition-all duration-300 relative overflow-hidden group flex flex-col justify-between">
+          class="jenjang-card remaja reveal bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-700/80 shadow-lg hover:shadow-2xl hover:border-emerald-500/60 dark:hover:border-emerald-400/40 transition duration-300 relative overflow-hidden group flex flex-col justify-between">
           <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 via-green-600 to-teal-500">
           </div>
           <div>
@@ -760,7 +759,7 @@
               </div>
               <div>
                 <h3
-                  class="text-xl font-black text-slate-900 dark:text-white group-hover:text-brandGreen transition-colors">
+                  class="text-xl font-extrabold text-slate-900 dark:text-white group-hover:text-brandGreen transition-colors">
                   Remaja</h3>
                 <span
                   class="text-xs font-extrabold text-brandGreen dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/60 px-2.5 py-0.5 rounded-full inline-block mt-0.5"
@@ -769,13 +768,13 @@
             </div>
             <div class="flex flex-wrap gap-2 mb-6 jenjang-levels">
               <button type="button"
-                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-200 hover:text-emerald-900 dark:hover:text-emerald-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition-all cursor-pointer shadow-sm"
+                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-200 hover:text-emerald-900 dark:hover:text-emerald-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition cursor-pointer shadow-sm"
                 data-kategori="Pra-Nikah">Pra-Nikah</button>
               <button type="button"
-                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-200 hover:text-emerald-900 dark:hover:text-emerald-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition-all cursor-pointer shadow-sm"
+                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-200 hover:text-emerald-900 dark:hover:text-emerald-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition cursor-pointer shadow-sm"
                 data-kategori="Mahasiswa">Mahasiswa</button>
               <button type="button"
-                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-200 hover:text-emerald-900 dark:hover:text-emerald-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition-all cursor-pointer shadow-sm"
+                class="level-pill px-3 py-1.5 bg-slate-100 dark:bg-slate-700/70 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 text-slate-700 dark:text-slate-200 hover:text-emerald-900 dark:hover:text-emerald-300 text-xs sm:text-sm font-bold rounded-xl border border-slate-200 dark:border-slate-600/80 transition cursor-pointer shadow-sm"
                 data-kategori="Bekerja">Bekerja</button>
             </div>
             <p class="text-slate-600 dark:text-slate-400 text-sm mb-6 leading-relaxed">Persiapan kemandirian dan
@@ -800,7 +799,7 @@
           Program Kerja Tahunan
         </h2>
         <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400">
-          Daftar agenda event dan kegiatan rutin bulanan PPG Solo Selatan
+          Agenda PPG Solo Selatan per bulan
         </p>
       </div>
 
@@ -846,13 +845,13 @@
             class="w-full sm:w-auto grid grid-cols-2 sm:inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-bold gap-1 sm:gap-0 border border-slate-200/70 dark:border-slate-700/60"
             id="prokerSegmentBar">
             <button type="button"
-              class="proker-segment-btn w-full flex items-center justify-center text-center gap-1.5 px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg transition-all duration-200 active bg-white dark:bg-slate-700 text-brandBlue dark:text-blue-400 shadow-2xs font-bold cursor-pointer whitespace-nowrap text-[11.5px] sm:text-xs"
+              class="proker-segment-btn w-full flex items-center justify-center text-center gap-1.5 px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg transition duration-200 active bg-white dark:bg-slate-700 text-brandBlue dark:text-blue-400 shadow-2xs font-bold cursor-pointer whitespace-nowrap text-[11.5px] sm:text-xs"
               data-segment="event" title="Tampilkan Program Kerja Event / Insidental">
               <span class="material-symbols-outlined text-[15px] shrink-0">event_available</span>
               <span>Event &amp; Agenda</span>
             </button>
             <button type="button"
-              class="proker-segment-btn w-full flex items-center justify-center text-center gap-1.5 px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg transition-all duration-200 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold cursor-pointer whitespace-nowrap text-[11.5px] sm:text-xs"
+              class="proker-segment-btn w-full flex items-center justify-center text-center gap-1.5 px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg transition duration-200 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-semibold cursor-pointer whitespace-nowrap text-[11.5px] sm:text-xs"
               data-segment="routine" title="Tampilkan Kegiatan Rutin Bulanan">
               <span class="material-symbols-outlined text-[15px] shrink-0">autorenew</span>
               <span>Kegiatan Rutin</span>
@@ -881,19 +880,19 @@
     <div class="container mx-auto px-4 lg:px-8">
       <div class="text-center max-w-2xl mx-auto mb-16 reveal">
         <span
-          class="inline-block px-3.5 py-1.5 bg-blue-50 dark:bg-blue-950/60 text-brandBlue dark:text-blue-300 text-xs font-bold rounded-full mb-4 border border-blue-200/80 dark:border-blue-800/60 shadow-sm">Fitur
-          Aplikasi</span>
-        <h2 class="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white mb-4 tracking-tight">Semua yang Anda
+          class="inline-block px-3.5 py-1.5 bg-blue-50 dark:bg-blue-950/60 text-brandBlue dark:text-blue-300 text-xs font-bold rounded-full mb-4 border border-blue-200/80 dark:border-blue-800/60 shadow-sm">Untuk
+          pengurus</span>
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mb-4 tracking-tight">Semua yang Anda
           Butuhkan</h2>
-        <p class="text-slate-600 dark:text-slate-400 text-sm sm:text-base leading-relaxed">Ekosistem terintegrasi untuk
-          pendataan, pemantauan agenda, dan pelaporan pembinaan generus</p>
+        <p class="text-slate-600 dark:text-slate-400 text-sm sm:text-base leading-relaxed">Pendataan generus,
+          pemantauan agenda, dan pelaporan pembinaan.</p>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
 
         <!-- Fitur 1: Database Generus -->
         <div
-          class="bg-white dark:bg-slate-800 p-6 sm:p-7 rounded-3xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 reveal transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl group flex flex-col justify-between relative overflow-hidden">
+          class="bg-white dark:bg-slate-800 p-6 sm:p-7 rounded-3xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 reveal transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl group flex flex-col justify-between relative overflow-hidden">
           <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-brandBlue"></div>
           <div>
             <div class="flex items-center justify-between mb-6">
@@ -902,11 +901,10 @@
                 <span class="material-symbols-outlined text-3xl ms-fitur">database</span>
               </div>
               <span
-                class="text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700/60 px-3 py-1 rounded-full border border-slate-200/60 dark:border-slate-600/50">Pusat
-                Data</span>
+                class="text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700/60 px-3 py-1 rounded-full border border-slate-200/60 dark:border-slate-600/50">Jenjang &amp; kelompok</span>
             </div>
             <h3
-              class="text-xl font-black text-slate-900 dark:text-white mb-2 group-hover:text-brandBlue transition-colors">
+              class="text-xl font-extrabold text-slate-900 dark:text-white mb-2 group-hover:text-brandBlue transition-colors">
               Database Generus</h3>
             <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-6">
               Pencatatan data profil lengkap: jenjang usia, kelompok binaan, dan riwayat perkembangan santri.
@@ -914,7 +912,7 @@
           </div>
           <div>
             <a href="#jenjang"
-              class="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-50 dark:bg-blue-900/40 text-brandBlue dark:text-blue-300 text-xs font-bold rounded-full hover:bg-blue-100 dark:hover:bg-blue-900/70 active:scale-95 transition-all">
+              class="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-50 dark:bg-blue-900/40 text-brandBlue dark:text-blue-300 text-xs font-bold rounded-full hover:bg-blue-100 dark:hover:bg-blue-900/70 active:scale-95 transition">
               <span>Lihat Jenjang</span>
               <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
             </a>
@@ -923,7 +921,7 @@
 
         <!-- Fitur 2: Program Kerja Tahunan -->
         <div
-          class="bg-white dark:bg-slate-800 p-6 sm:p-7 rounded-3xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 reveal transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl group flex flex-col justify-between relative overflow-hidden">
+          class="bg-white dark:bg-slate-800 p-6 sm:p-7 rounded-3xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 reveal transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl group flex flex-col justify-between relative overflow-hidden">
           <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-500 to-blue-600"></div>
           <div>
             <div class="flex items-center justify-between mb-6">
@@ -932,18 +930,18 @@
                 <span class="material-symbols-outlined text-3xl ms-fitur">calendar_month</span>
               </div>
               <span
-                class="text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 px-3 py-1 rounded-full border border-indigo-200/60 dark:border-indigo-800/60">Agenda</span>
+                class="text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 px-3 py-1 rounded-full border border-indigo-200/60 dark:border-indigo-800/60">Status &amp; jadwal</span>
             </div>
             <h3
-              class="text-xl font-black text-slate-900 dark:text-white mb-2 group-hover:text-indigo-600 transition-colors">
+              class="text-xl font-extrabold text-slate-900 dark:text-white mb-2 group-hover:text-indigo-600 transition-colors">
               Program Kerja</h3>
             <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-6">
-              Transparansi agenda pembinaan sepanjang tahun dengan pemantauan status kegiatan bulanan yang teratur.
+              Pemantauan status agenda dan kegiatan bulanan sepanjang tahun.
             </p>
           </div>
           <div>
             <a href="#program-kerja"
-              class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 text-xs font-bold rounded-full hover:bg-indigo-100 dark:hover:bg-indigo-900/70 active:scale-95 transition-all">
+              class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-300 text-xs font-bold rounded-full hover:bg-indigo-100 dark:hover:bg-indigo-900/70 active:scale-95 transition">
               <span>Lihat Agenda</span>
               <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
             </a>
@@ -952,7 +950,7 @@
 
         <!-- Fitur 3: Lembar Pembiasaan -->
         <div
-          class="bg-white dark:bg-slate-800 p-6 sm:p-7 rounded-3xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 reveal transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl group flex flex-col justify-between relative overflow-hidden">
+          class="bg-white dark:bg-slate-800 p-6 sm:p-7 rounded-3xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 reveal transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl group flex flex-col justify-between relative overflow-hidden">
           <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-400 to-amber-500"></div>
           <div>
             <div class="flex items-center justify-between mb-6">
@@ -961,10 +959,10 @@
                 <span class="material-symbols-outlined text-3xl ms-fitur">checklist</span>
               </div>
               <span
-                class="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-3 py-1 rounded-full border border-amber-200/60 dark:border-amber-800/60">Karakter</span>
+                class="text-xs font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 px-3 py-1 rounded-full border border-amber-200/60 dark:border-amber-800/60">Ibadah &amp; akhlak</span>
             </div>
             <h3
-              class="text-xl font-black text-slate-900 dark:text-white mb-2 group-hover:text-amber-600 transition-colors">
+              class="text-xl font-extrabold text-slate-900 dark:text-white mb-2 group-hover:text-amber-600 transition-colors">
               Lembar Pembiasaan</h3>
             <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-6">
               Monitoring ibadah harian &amp; 29 Karakter Luhur generus usia dini: sholat 5 waktu, mengaji, dan adab
@@ -973,7 +971,7 @@
           </div>
           <div>
             <a href="public/laporan-publik/" target="_blank" rel="noopener"
-              class="inline-flex items-center gap-1.5 px-4 py-2 bg-brandBlue hover:bg-blue-700 active:scale-95 text-white text-xs font-bold rounded-full shadow-sm transition-all"
+              class="inline-flex items-center gap-1.5 px-4 py-2 bg-brandBlue hover:bg-blue-700 active:scale-95 text-white text-xs font-bold rounded-full shadow-sm transition"
               id="btnLaporanPublik">
               <span class="material-symbols-outlined text-[15px]">public</span>
               <span>Laporan Publik</span>
@@ -983,7 +981,7 @@
 
         <!-- Fitur 4: Presensi KBM Cepat -->
         <div
-          class="bg-white dark:bg-slate-800 p-6 sm:p-7 rounded-3xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 reveal transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl group flex flex-col justify-between relative overflow-hidden">
+          class="bg-white dark:bg-slate-800 p-6 sm:p-7 rounded-3xl shadow-lg border border-slate-200/80 dark:border-slate-700/80 reveal transition duration-300 hover:-translate-y-1.5 hover:shadow-2xl group flex flex-col justify-between relative overflow-hidden">
           <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
           <div>
             <div class="flex items-center justify-between mb-6">
@@ -992,18 +990,18 @@
                 <span class="material-symbols-outlined text-3xl ms-fitur">print</span>
               </div>
               <span
-                class="text-xs font-bold text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950/50 px-3 py-1 rounded-full border border-green-200/60 dark:border-green-800/60">Administrasi</span>
+                class="text-xs font-bold text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950/50 px-3 py-1 rounded-full border border-green-200/60 dark:border-green-800/60">Rekap &amp; cetak</span>
             </div>
             <h3
-              class="text-xl font-black text-slate-900 dark:text-white mb-2 group-hover:text-brandBlue transition-colors">
+              class="text-xl font-extrabold text-slate-900 dark:text-white mb-2 group-hover:text-brandBlue transition-colors">
               Presensi &amp; KBM</h3>
             <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed mb-6">
-              Rekapitulasi kehadiran KBM dan konversi data ke format lembar presensi resmi A4 yang siap cetak.
+              Rekap kehadiran KBM menjadi lembar presensi A4 resmi.
             </p>
           </div>
           <div>
             <a href="features/laporan/cetak-absensi.html" target="_blank"
-              class="inline-flex items-center gap-1.5 px-4 py-2 bg-green-50 dark:bg-green-900/40 border border-green-200 dark:border-green-800/80 text-brandGreen dark:text-green-300 text-xs font-bold rounded-full hover:bg-green-100 dark:hover:bg-green-900/70 active:scale-95 transition-all"
+              class="inline-flex items-center gap-1.5 px-4 py-2 bg-green-50 dark:bg-green-900/40 border border-green-200 dark:border-green-800/80 text-brandGreen dark:text-green-300 text-xs font-bold rounded-full hover:bg-green-100 dark:hover:bg-green-900/70 active:scale-95 transition"
               id="btnCetakAbsensiLanding">
               <span class="material-symbols-outlined text-[15px]">print</span>
               <span>Lembar Cetak</span>
@@ -1024,18 +1022,16 @@
       <div class="flex flex-col lg:flex-row gap-12 items-center">
         <div class="w-full lg:w-1/2 reveal">
           <span
-            class="inline-block px-3.5 py-1.5 bg-brandBlue/30 text-blue-200 border border-brandBlue/50 text-xs font-bold rounded-full mb-6">Tentang
-            Kami</span>
-          <h2 class="text-3xl sm:text-4xl font-black mb-6 tracking-tight leading-tight">Penggerak<br />Pembina
-            Generus</h2>
+            class="inline-block px-3.5 py-1.5 bg-brandBlue/30 text-blue-200 border border-brandBlue/50 text-xs font-bold rounded-full mb-6">Hubungi kami</span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold mb-6 tracking-tight leading-tight">Lokasi &amp; kontak</h2>
           <p class="text-blue-100 text-base sm:text-lg mb-8 leading-relaxed">
             Berdiri sejak <strong class="text-white">2010</strong> di Surakarta, Jawa Tengah, kami berkomitmen
-            membina generasi muda dengan nilai-nilai Islam yang kuat dan karakter mulia &mdash;
+            membina generasi muda dengan nilai-nilai Islam yang kuat dan karakter mulia,
             dari usia PAUD hingga remaja pra-nikah.
           </p>
           <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 flex-wrap">
             <a href="mailto:ppgsoloselatan@gmail.com" target="_blank" rel="noopener noreferrer"
-              class="flex items-center gap-3.5 bg-white/5 p-3.5 sm:p-4 rounded-2xl border border-white/10 hover:bg-white/10 transition-all flex-1 min-w-[200px]">
+              class="flex items-center gap-3.5 bg-white/5 p-3.5 sm:p-4 rounded-2xl border border-white/10 hover:bg-white/10 transition flex-1 min-w-[200px]">
               <div
                 class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-brandBlue flex items-center justify-center text-white shrink-0 shadow-md">
                 <span class="material-symbols-outlined text-xl sm:text-2xl">mail</span>
@@ -1049,7 +1045,7 @@
             </a>
 
             <a href="https://instagram.com/tamanmedia.id" target="_blank" rel="noopener"
-              class="flex items-center gap-3.5 bg-white/5 p-3.5 sm:p-4 rounded-2xl border border-white/10 hover:bg-white/10 transition-all flex-1 min-w-[200px]">
+              class="flex items-center gap-3.5 bg-white/5 p-3.5 sm:p-4 rounded-2xl border border-white/10 hover:bg-white/10 transition flex-1 min-w-[200px]">
               <div
                 class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-brandBlue flex items-center justify-center text-white shrink-0 shadow-md">
                 <span class="material-symbols-outlined text-xl sm:text-2xl">photo_camera</span>
@@ -1097,7 +1093,7 @@
           <img src="src/image/icon-192.png" alt="Logo PPG Solo Selatan"
             class="w-12 h-12 rounded-xl object-cover shadow-sm" />
           <div>
-            <div class="text-white font-black text-lg tracking-tight">PPG Solo Selatan</div>
+            <div class="text-white font-extrabold text-lg tracking-tight">PPG Solo Selatan</div>
             <div class="text-xs text-blue-300 font-medium">Faham Agama &amp; 29 Karakter Luhur</div>
           </div>
         </div>
@@ -1125,11 +1121,11 @@
       <img src="src/image/appicon.png" alt="Icon PPG Solo Selatan"
         class="w-10 h-10 rounded-xl shadow-md object-cover border border-white/20" />
       <div class="flex-1 min-w-0">
-        <div class="font-black text-sm tracking-tight truncate">Install PPG Solo Selatan</div>
+        <div class="font-extrabold text-sm tracking-tight truncate">Install PPG Solo Selatan</div>
         <div class="text-xs text-blue-100 dark:text-slate-300 truncate">Akses lebih cepat dari layar utama HP Anda</div>
       </div>
       <button
-        class="bg-white hover:bg-slate-100 active:scale-95 text-brandBlue px-4 py-2 rounded-xl font-black text-xs shadow-md transition-all cursor-pointer whitespace-nowrap"
+        class="bg-white hover:bg-slate-100 active:scale-95 text-brandBlue px-4 py-2 rounded-xl font-extrabold text-xs shadow-md transition cursor-pointer whitespace-nowrap"
         id="pwaInstallBtn">Install</button>
       <button class="text-white/60 hover:text-white text-xl px-2 cursor-pointer transition-colors" id="pwaDismissBtn"
         aria-label="Tutup">&times;</button>
@@ -1141,7 +1137,7 @@
     class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 max-sm:p-0 max-sm:items-end opacity-0 pointer-events-none transition-opacity duration-300"
     id="modalJenjangDetail" style="display:none;">
     <div
-      class="bg-white dark:bg-slate-800 rounded-3xl max-sm:rounded-b-none max-sm:rounded-t-3xl w-full max-w-xl max-h-[90vh] max-sm:max-h-[88vh] flex flex-col shadow-2xl overflow-hidden transform scale-95 max-sm:translate-y-4 transition-all duration-300 border border-slate-200 dark:border-slate-700 max-sm:border-b-0"
+      class="bg-white dark:bg-slate-800 rounded-3xl max-sm:rounded-b-none max-sm:rounded-t-3xl w-full max-w-xl max-h-[90vh] max-sm:max-h-[88vh] flex flex-col shadow-2xl overflow-hidden transform scale-95 max-sm:translate-y-4 transition duration-300 border border-slate-200 dark:border-slate-700 max-sm:border-b-0"
       id="mjCard">
 
       <!-- Mobile Drag Handle Bar Indicator (Ala Mobile App Sheet) -->
@@ -1159,8 +1155,7 @@
           <div class="min-w-0">
             <h3 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight truncate" id="mjTitle">
               Kategori GP Reguler (SMP-SMA)</h3>
-            <div class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 truncate" id="mjBadge">Siswa
-              SMP-SMA (13-18 Tahun) &bull; Solo Selatan</div>
+            <div class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 truncate" id="mjBadge">1 SMP - 3 SMA (13-18 Thn)</div>
           </div>
         </div>
         <button type="button" id="btnCloseMj"
@@ -1180,11 +1175,11 @@
         class="p-4 sm:p-5 bg-slate-50/80 dark:bg-slate-800/80 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
           <span class="material-symbols-outlined text-emerald-500 text-[16px]">verified</span>
-          <span class="font-medium">Data PPG Solo Selatan</span>
+          <span class="font-medium">Area pengurus</span>
         </div>
         <div class="flex items-center gap-2">
           <a href="features/dashboard/dashboard.html"
-            class="px-3.5 py-2 rounded-xl bg-brandBlue hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all">
+            class="px-3.5 py-2 rounded-xl bg-brandBlue hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition">
             <span>Buka Portal</span>
             <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
           </a>
@@ -1211,8 +1206,8 @@
     }
   </script>
 
-  <script type="module" src="src/popup-jenjang.js?v=5.0"></script>
-  <script type="module" src="src/app.js?v=5.2"></script>
+  <script type="module" src="src/popup-jenjang.js?v=5.3"></script>
+  <script type="module" src="src/app.js?v=5.4"></script>
 </body>
 
 </html>

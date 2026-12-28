@@ -125,21 +125,21 @@ const countObserver = new IntersectionObserver((entries) => {
 }, { threshold: 0.2 });
 
 function animateCounter(el) {
-  const target = parseInt(el.dataset.target) || 0;
-  const isPlus = el.id === 'heroGenerusCount';
   const duration = 1400;
   const start = performance.now();
 
   function update(ts) {
+    // Target dibaca ulang tiap frame: popup-jenjang memperbaruinya dari data nyata.
+    const target = parseInt(el.dataset.target) || 0;
     const elapsed = ts - start;
     const progress = Math.min(elapsed / duration, 1);
     const eased = 1 - Math.pow(1 - progress, 3);
     const val = Math.round(eased * target);
-    el.textContent = val.toLocaleString('id-ID') + (isPlus ? '+' : '');
+    el.textContent = val.toLocaleString('id-ID');
     if (progress < 1) {
       requestAnimationFrame(update);
     } else {
-      el.textContent = target.toLocaleString('id-ID') + (isPlus ? '+' : '');
+      el.textContent = target.toLocaleString('id-ID');
     }
   }
   requestAnimationFrame(update);
@@ -201,9 +201,9 @@ function updateFilterButtonsUI() {
   segmentBtns.forEach(btn => {
     const s = btn.dataset.segment;
     if (s === currentProkerSegment) {
-      btn.className = 'proker-segment-btn w-full flex items-center justify-center text-center gap-1.5 px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg transition-all active bg-white dark:bg-slate-800 text-brandBlue dark:text-blue-400 shadow-sm font-bold cursor-pointer';
+      btn.className = 'proker-segment-btn w-full flex items-center justify-center text-center gap-1.5 px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg transition active bg-white dark:bg-slate-800 text-brandBlue dark:text-blue-400 shadow-sm font-bold cursor-pointer';
     } else {
-      btn.className = 'proker-segment-btn w-full flex items-center justify-center text-center gap-1.5 px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg transition-all text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white font-medium cursor-pointer';
+      btn.className = 'proker-segment-btn w-full flex items-center justify-center text-center gap-1.5 px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg transition text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white font-medium cursor-pointer';
     }
   });
 

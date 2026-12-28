@@ -56,7 +56,7 @@ const countTerlaksana = (rows = []) => rows.filter(isTerlaksana).length;
 
 const PRINT_CSS = `
   body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; margin: 16px; color:#1e293b; }
-  h2 { margin: 0 0 2px 0; color: #0b386b; font-size: 17px; font-weight: 900; }
+  h2 { margin: 0 0 2px 0; color: #0b386b; font-size: 17px; font-weight: 800; }
   h3 { margin: 20px 0 6px 0; color: #1e40af; font-size: 13.5px; font-weight: 800; border-bottom: 2px solid #93c5fd; padding-bottom: 4px; }
   h4 { margin: 12px 0 6px 0; color:#0b386b; font-size:12.5px; font-weight:800; }
   p { margin: 2px 0 12px 0; font-size: 11px; color:#64748b; }
@@ -64,7 +64,7 @@ const PRINT_CSS = `
   th { background: #f1f5f9; padding: 7px 5px; border:1px solid #94a3b8; text-align: left; font-size: 9.5px; font-weight: 800; color:#334155; }
   td { padding:6px 6px; border:1px solid #cbd5e1; font-size:11px; vertical-align:top; }
   .summary-box { display: flex; gap: 16px; font-size: 11px; padding: 8px 12px; background:#f0f9ff; border:1.5px solid #bae6fd; border-radius: 6px; margin-bottom: 14px; flex-wrap: wrap; }
-  .group-row td { background:#cfe2f3; font-weight:900; font-size:12px; color:#0b386b; padding:7px 5px; border:1px solid #94a3b8; }
+  .group-row td { background:#cfe2f3; font-weight:800; font-size:12px; color:#0b386b; padding:7px 5px; border:1px solid #94a3b8; }
   .num { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; font-weight:bold; }
   .ctr { text-align:center; }
   .subtotal td { background:#f8fafc; font-weight:bold; border-top:1.5px solid #64748b; border-bottom:1.5px solid #64748b; }
@@ -226,7 +226,7 @@ export function downloadPlenoPublik({ tahun, proker = [], stats } = {}) {
 
   const body = `
     <h2>BUKU PLENO GABUNGAN: PROGRAM KERJA &amp; LAPORAN REALISASI DANA (LPJ)</h2>
-    <p>PENGURUS DAERAH PPG SOLO SELATAN &amp; BIDANG KEGIATAN MUDA-MUDI (KMM) &bull; TAHUN ANGGARAN ${esc(tahun)} &bull; VERSI PUBLIK &bull; Dicetak: ${new Date().toLocaleDateString('id-ID', { dateStyle: 'full' })}</p>
+    <p>PENGURUS DAERAH PPG SOLO SELATAN &amp; BIDANG KEGIATAN MUDA-MUDI (KMM)<br>Tahun Anggaran ${esc(tahun)}, versi publik<br>Dicetak: ${new Date().toLocaleDateString('id-ID', { dateStyle: 'full' })}</p>
     <div class="summary-box">
       <div><strong>Total Program Se-Daerah:</strong> ${(proker || []).length} Program (${ppgList.length} PPG + ${kmmList.length} KMM)</div>
       <div><strong>Total Anggaran RAB Konsolidasi:</strong> ${fmtRp(grandEst)}</div>
@@ -238,7 +238,7 @@ export function downloadPlenoPublik({ tahun, proker = [], stats } = {}) {
     <h3>BAGIAN I: PROGRAM KERJA BIDANG-BIDANG PENGURUS PPG DAERAH</h3>
     <table><thead>${DETAIL_HEAD}</thead><tbody>
       ${ppg.html}
-      ${subtotalBagianHtml('SUB TOTAL BAGIAN I (BIDANG PPG)', ppg.totalEst, ppg.totalReal, 'background:#e2e8f0;font-weight:900;')}
+      ${subtotalBagianHtml('SUB TOTAL BAGIAN I (BIDANG PPG)', ppg.totalEst, ppg.totalReal, 'background:#e2e8f0;font-weight:800;')}
     </tbody></table>
 
     <div class="page-break"></div>
@@ -249,8 +249,8 @@ export function downloadPlenoPublik({ tahun, proker = [], stats } = {}) {
     <h4>B. LAMPIRAN: RINCIAN PROGRAM KERJA &amp; REALISASI LPJ KMM PER SUB-BIDANG</h4>
     <table><thead>${DETAIL_HEAD}</thead><tbody>
       ${kmm.html}
-      ${subtotalBagianHtml('SUB TOTAL BAGIAN II (9 DIVISI KMM)', kmm.totalEst, kmm.totalReal, 'background:#fce7f3;font-weight:900;')}
-      ${subtotalBagianHtml('GRAND TOTAL KONSOLIDASI DAERAH (PPG + KMM)', grandEst, grandReal, 'background:#cfe2f3;font-weight:900;border-top:2.5px solid #0b386b;border-bottom:2.5px solid #0b386b;')}
+      ${subtotalBagianHtml('SUB TOTAL BAGIAN II (9 DIVISI KMM)', kmm.totalEst, kmm.totalReal, 'background:#fce7f3;font-weight:800;')}
+      ${subtotalBagianHtml('GRAND TOTAL KONSOLIDASI DAERAH (PPG + KMM)', grandEst, grandReal, 'background:#cfe2f3;font-weight:800;border-top:2.5px solid #0b386b;border-bottom:2.5px solid #0b386b;')}
     </tbody></table>
     <p style="margin-top:12px;">Catatan: Versi publik tidak memuat rincian biaya dan deskripsi realisasi per kegiatan (kolom dikosongkan).</p>`;
   return openPrint(`Buku Pleno Publik ${tahun} — PPG Solo Selatan`, body);
@@ -326,7 +326,7 @@ export function downloadLPJPuplik({ tahun, agregasi = [], proker = [], stats } =
 
   const body = `
     <h2>LAPORAN PERTANGGUNGJAWABAN (LPJ) TAHUNAN</h2>
-    <p>PPG Solo Selatan &bull; Tahun Anggaran ${esc(tahun)} &bull; VERSI PUBLIK &bull; Dicetak: ${new Date().toLocaleDateString('id-ID', { dateStyle: 'full' })}</p>
+    <p>PPG Solo Selatan<br>Tahun Anggaran ${esc(tahun)}, versi publik<br>Dicetak: ${new Date().toLocaleDateString('id-ID', { dateStyle: 'full' })}</p>
     <div class="summary-box">
       <div><strong>Total Program:</strong> ${grandCount} Prog</div>
       <div><strong>Est. Anggaran (RAB):</strong> ${fmtRp(grandEst)}</div>

@@ -45,7 +45,7 @@
   <link rel="stylesheet" href="/features/dashboard/dashboard.css?v=10.7">
 
   <!-- Laporan Publik CSS (extend tokens) -->
-  <link rel="stylesheet" href="laporan-publik.css?v=10">
+  <link rel="stylesheet" href="laporan-publik.css?v=11">
 
   <!-- Chart.js CDN (defer) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
@@ -99,7 +99,7 @@
     </div>
 
     <!-- Tab Tahun (dibangun dari tahun yang benar-benar ada datanya) -->
-    <nav class="tab-pills" id="tahunTabs" role="tablist" aria-label="Filter Tahun Anggaran"></nav>
+    <nav class="tab-pills" id="tahunTabs" role="tablist" aria-label="Filter tahun"></nav>
   </header>
 
   <main class="public-main">
@@ -202,7 +202,6 @@
         <header class="public-section__header">
           <div>
             <h2 id="chart1Title" class="public-section__title">Anggaran vs Realisasi per Bidang/Divisi</h2>
-            <p class="public-section__desc">Perbandingan RAB dan realisasi dana per bidang PPG dan divisi KMM</p>
           </div>
           <div class="seg-tabs" id="chart1Tabs" role="tablist" aria-label="Pilih kategori grafik">
             <button type="button" role="tab" class="seg-tab is-active" data-chart1-kat="PPG" aria-selected="true">PPG</button>
@@ -220,7 +219,7 @@
         <header class="public-section__header">
           <div class="public-section__head-main">
             <h2 id="table1Title" class="public-section__title">Program Kerja</h2>
-            <p class="public-section__desc" id="descProker" data-base="Daftar program kerja tahun anggaran berjalan">Daftar program kerja tahun anggaran berjalan</p>
+            <p class="public-section__desc" id="descProker" data-base="Daftar kegiatan per tahun terpilih">Daftar kegiatan per tahun terpilih</p>
           </div>
           <div class="seg-tabs" id="tableProkerTabs" role="tablist" aria-label="Pilih kategori tabel program kerja">
             <button type="button" role="tab" class="seg-tab is-active" data-table-kat="PPG" aria-selected="true">PPG <span class="seg-tab__count" data-count-ppg></span></button>
@@ -235,17 +234,17 @@
             <div class="download-menu__list" id="downloadMenuList" role="menu" aria-label="Pilih dokumen untuk diunduh" hidden>
               <button type="button" role="menuitem" class="download-menu__item" id="btnDownloadPleno" data-unduh="pleno">
                 <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
-                <span><strong>Buku Pleno Lengkap</strong><small>PDF — Program Kerja &amp; LPJ Konsolidasi</small></span>
+                <span><strong>Buku Pleno Lengkap</strong><small>PDF · Program &amp; LPJ konsolidasi</small></span>
               </button>
               <button type="button" role="menuitem" class="download-menu__item" id="btnDownloadLPJ" data-unduh="lpj">
                 <span class="material-symbols-outlined" aria-hidden="true">description</span>
-                <span><strong>LPJ Tahunan</strong><small>PDF — Laporan Pertanggungjawaban Ringkas</small></span>
+                <span><strong>LPJ Tahunan</strong><small>PDF · Rekap per bidang/divisi</small></span>
               </button>
               <button type="button" role="menuitem" class="download-menu__item" id="btnDownloadRAB" data-unduh="rab">
                 <span class="material-symbols-outlined" aria-hidden="true">table_view</span>
-                <span><strong>RAB Ringkas</strong><small>Excel — Anggaran &amp; Realisasi per Bidang</small></span>
+                <span><strong>RAB Ringkas</strong><small>Excel · Anggaran &amp; realisasi per bidang</small></span>
               </button>
-              <p class="download-menu__note">Versi publik — rincian biaya &amp; deskripsi realisasi per kegiatan disembunyikan</p>
+              <p class="download-menu__note">Versi publik: rincian biaya &amp; deskripsi realisasi per kegiatan disembunyikan</p>
             </div>
           </div>
         </header>
@@ -277,7 +276,7 @@
       <section class="public-section public-chart-section" aria-labelledby="chart2Title">
         <header class="public-section__header">
           <h2 id="chart2Title" class="public-section__title">Tren Kehadiran Bulanan</h2>
-          <p class="public-section__desc">Persentase kehadiran santri Caberawit dan GP Reguler per bulan</p>
+          <p class="public-section__desc">Santri Caberawit dan GP Reguler</p>
           <div class="public-chart__toggle">
             <label class="toggle-switch" for="toggleDetailStatus">
               <input type="checkbox" id="toggleDetailStatus" role="switch" aria-label="Tampilkan detail status kehadiran">
@@ -295,7 +294,7 @@
       <section class="public-section public-table-section" aria-labelledby="table2Title">
         <header class="public-section__header">
           <h2 id="table2Title" class="public-section__title">Pembinaan (Pembiasaan)</h2>
-          <p class="public-section__desc" id="descPembiasaan" data-base="Rekap kegiatan pembiasaan per event">Rekap kegiatan pembiasaan per event</p>
+          <p class="public-section__desc" id="descPembiasaan" data-base="Rekap kegiatan per tahun">Rekap kegiatan per tahun</p>
         </header>
         <div class="public-table-wrap" id="tablePembiasaanWrap">
           <table class="public-table" id="tablePembiasaan">
@@ -320,7 +319,7 @@
       <section class="public-section public-table-section" aria-labelledby="table3Title">
         <header class="public-section__header">
           <h2 id="table3Title" class="public-section__title">Absensi Bulanan</h2>
-          <p class="public-section__desc" id="descAbsensi" data-base="Rekap kehadiran per bulan per jenjang">Rekap kehadiran per bulan per jenjang</p>
+          <p class="public-section__desc" id="descAbsensi" data-base="Rekap per jenjang">Rekap per jenjang</p>
         </header>
         <div class="public-table-wrap" id="tableAbsensiWrap">
           <table class="public-table" id="tableAbsensi">
@@ -347,11 +346,11 @@
   </main>
 
   <footer class="public-footer">
-    <p>PPG Solo Selatan &copy; 2027 — Laporan Publik Terbuka</p>
+    <p>PPG Solo Selatan &copy; 2027</p>
     <p class="public-footer__update" id="lastUpdated">Terakhir diperbarui: —</p>
   </footer>
 
   <!-- Laporan Publik JS -->
-  <script type="module" src="laporan-publik.js?v=15"></script>
+  <script type="module" src="laporan-publik.js?v=17"></script>
 </body>
 </html>

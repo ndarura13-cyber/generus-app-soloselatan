@@ -145,7 +145,7 @@ export function updateAngka() {
     // 1. Update Hero Badge
     const heroEl = document.getElementById("heroGenerusCount");
     if (heroEl) {
-      heroEl.textContent = total.toLocaleString("id-ID") + "+";
+      heroEl.textContent = total.toLocaleString("id-ID");
       heroEl.dataset.target = total;
     }
 
@@ -224,13 +224,13 @@ export function bukaModal(key) {
     elIconWrapper.style.backgroundColor = cfg.color + "20"; // 20% opacity of the color
   }
   if (elBadge) {
-    elBadge.innerHTML = (isWilayah && key === "desa") ? `5 Desa Binaan &bull; Solo Selatan` 
-                      : (isWilayah && key === "kelompok") ? `27 Kelompok Binaan &bull; Solo Selatan`
-                      : (key === "all") ? `Data Terpusat &bull; Solo Selatan`
-                      : `${cfg.usia} &bull; Solo Selatan`;
+    elBadge.innerHTML = (isWilayah && key === "desa") ? `5 Desa Binaan`
+                      : (isWilayah && key === "kelompok") ? `27 Kelompok Binaan`
+                      : (key === "all") ? `Data Terpusat`
+                      : `${cfg.usia}`;
   }
   if (elTitle) {
-    elTitle.textContent = isWilayah ? (key === "desa" ? "Struktur Wilayah Desa" : "Struktur Wilayah Kelompok") 
+    elTitle.textContent = isWilayah ? (key === "desa" ? "Desa binaan" : "Kelompok binaan")
                         : (key === "all") ? "Semua Kategori Generus" 
                         : cfg.name;
   }
@@ -245,14 +245,14 @@ export function bukaModal(key) {
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">
-            ${isWilayah ? (key === "desa" ? "Wilayah Binaan" : "Kelompok Binaan") : "Total Generus"}
+            ${isWilayah ? "Total" : "Total Generus"}
           </div>
           <div class="flex items-baseline gap-2 mt-1">
-            <span class="text-4xl sm:text-[42px] font-black tracking-tight text-slate-900 dark:text-white tabular-nums leading-none">
+            <span class="text-4xl sm:text-[42px] font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums leading-none">
               ${total.toLocaleString("id-ID")}
             </span>
             <span class="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
-              ${isWilayah ? (key === "desa" ? "Desa" : "Kelompok") : "Santri"}
+              ${isWilayah ? (key === "desa" ? "Desa" : "Kelompok") : "Aktif"}
             </span>
           </div>
         </div>
@@ -287,7 +287,6 @@ export function bukaModal(key) {
       <div class="px-5 sm:px-6 py-4 border-b border-slate-200/70 dark:border-slate-800">
         <div class="flex items-center justify-between mb-3">
           <h4 class="text-xs font-bold text-slate-700 dark:text-slate-200">Komposisi Gender</h4>
-          <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 tabular-nums">${total.toLocaleString("id-ID")} Santri</span>
         </div>
 
         <div class="grid grid-cols-2 divide-x divide-slate-200/80 dark:divide-slate-800 bg-slate-50/70 dark:bg-slate-800/40 rounded-xl border border-slate-200/80 dark:border-slate-800 mb-3">
@@ -299,7 +298,7 @@ export function bukaModal(key) {
               </span>
               <span class="text-xs font-bold text-brandBlue dark:text-blue-400 tabular-nums">${lPct}%</span>
             </div>
-            <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums mt-1">
+            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums mt-1">
               ${lCount.toLocaleString("id-ID")}
             </div>
           </div>
@@ -312,15 +311,15 @@ export function bukaModal(key) {
               </span>
               <span class="text-xs font-bold text-rose-600 dark:text-rose-400 tabular-nums">${pPct}%</span>
             </div>
-            <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight tabular-nums mt-1">
+            <div class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight tabular-nums mt-1">
               ${pCount.toLocaleString("id-ID")}
             </div>
           </div>
         </div>
 
         <div class="h-2 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden flex gap-0.5">
-          <div class="h-full bg-brandBlue transition-all duration-200 ease-out rounded-l-full" style="width: ${lPct}%" title="Putra: ${lPct}%"></div>
-          <div class="h-full bg-rose-500 transition-all duration-200 ease-out rounded-r-full" style="width: ${pPct}%" title="Putri: ${pPct}%"></div>
+          <div class="h-full bg-brandBlue transition-[width] duration-200 ease-out rounded-l-full" style="width: ${lPct}%" title="Putra: ${lPct}%"></div>
+          <div class="h-full bg-rose-500 transition-[width] duration-200 ease-out rounded-r-full" style="width: ${pPct}%" title="Putri: ${pPct}%"></div>
         </div>
       </div>
     `;
@@ -328,7 +327,7 @@ export function bukaModal(key) {
     html += `
       <div class="p-6 text-center text-sm text-slate-500 dark:text-slate-400 border-b border-slate-200/70 dark:border-slate-800">
         <span class="material-symbols-outlined text-3xl text-slate-300 dark:text-slate-600 mb-1">person_off</span>
-        <p class="text-xs">Belum ada santri terdaftar di jenjang ini.</p>
+        <p class="text-xs">Belum ada santri terdaftar.</p>
       </div>
     `;
   }
@@ -338,11 +337,8 @@ export function bukaModal(key) {
     <div class="p-5 sm:p-6">
       <div class="flex items-center justify-between mb-3">
         <h4 class="text-xs font-bold text-slate-700 dark:text-slate-200">
-          ${isWilayah ? "Daftar Wilayah Binaan" : "Sebaran per Desa"}
+          ${isWilayah ? (key === 'desa' ? "Daftar desa" : "Daftar kelompok") : "Sebaran per Desa"}
         </h4>
-        <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-          ${isWilayah ? (key === 'desa' ? '5 Desa' : '27 Kelompok') : `${desaSt.length} Desa`}
-        </span>
       </div>
 
       <div class="space-y-2.5">
@@ -401,14 +397,14 @@ export function bukaModal(key) {
 
             <div class="text-right shrink-0">
               <div class="text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">
-                ${desa.total} <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Santri</span>
+                ${desa.total}
               </div>
               <div class="text-[11px] text-slate-400 tabular-nums">${desaPct}%</div>
             </div>
           </div>
 
           <div class="h-1 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-3">
-            <div class="h-full bg-brandBlue dark:bg-blue-500 rounded-full transition-all duration-200 ease-out" style="width: ${desaPct}%"></div>
+            <div class="h-full bg-brandBlue dark:bg-blue-500 rounded-full transition-[width] duration-200 ease-out" style="width: ${desaPct}%"></div>
           </div>
 
           <div class="flex flex-wrap gap-1.5">
@@ -420,7 +416,7 @@ export function bukaModal(key) {
   } else {
     html += `
       <div class="p-6 text-center text-xs text-slate-400">
-        Belum ada persebaran wilayah untuk kategori ini.
+        Belum ada data per desa.
       </div>
     `;
   }
