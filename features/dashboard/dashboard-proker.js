@@ -1001,6 +1001,142 @@ function buildProkerDrawerContentHtml(prefix, filterTahun, filterStatus, filterB
   `;
 }
 
+let _rabOpenedFromInlineModal = false;
+
+function renderRabComparisonModal(tahun1, tahun2, fromInlineModal = false) {
+  _rabOpenedFromInlineModal = !!fromInlineModal;
+  const baseYear = prokerActiveYearFilter !== 'all' && /^\d{4}$/.test(prokerActiveYearFilter)
+    ? parseInt(prokerActiveYearFilter, 10)
+    : new Date().getFullYear();
+  const th2 = Number.isFinite(tahun2) ? tahun2 : baseYear;
+  const th1 = Number.isFinite(tahun1) ? tahun1 : baseYear - 1;
+  const isKmm = currentActiveKategori === 'KMM';
+
+  const active = getProkerList().filter(p => !p.is_archived);
+  const sumYear = (items, year) => items.filter(p => getProkerYear(p) === String(year)).reduce((a, p) => a + (Number(p.estBiaya) || 0), 0);
+  const ppgItems = active.filter(p => (p.kategori || 'PPG') === 'PPG');
+  const kmmItems = active.filter(p => p.kategori === 'KMM');
+
+  const sumPpgByOrder = (year) => {
+    const m = new Map();
+    ppgItems.filter(p => getProkerYear(p) === String(year)).forEach(p => {
+      const idx = getPpgBidangOrderIndex(p.penanggungJawab || '');
+      m.set(idx, (m.get(idx) || 0) + (Number(p.estBiaya) || 0));
+    });
+    return m;
+  };
+  const pp1 = sumPpgByOrder(th1);
+  const pp2 = sumPpgByOrder(th2);
+  const kmmGlobalOf = (year, ppMap) => sumYear(kmmItems, year) + (ppMap.get(7) || 0);
+
+  const rows = [];
+  if (isKmm) {
+    DAFTAR_SUB_BIDANG_KMM.forEach(sub => {
+      const sumSub = (year) => kmmItems.filter(p => getProkerYear(p) === String(year)).filter(p => {
+        const sb = (p.subBidang || '').toLowerCase();
+        const pj = (p.penanggungJawab || '').toLowerCase();
+        const k = sub.toLowerCase();
+        return sb === k || pj.includes(k);
+      }).reduce((a, p) => a + (Number(p.estBiaya) || 0), 0);
+      rows.push({ nama: `Divisi ${sub}`, r1: sumSub(th1), r2: sumSub(th2) });
+    });
+  } else {
+    DAFTAR_BIDANG_PPG.forEach(bidang => {
+      const idx = getPpgBidangOrderIndex(bidang);
+      if (idx === 6) rows.push({ nama: 'KMM (Global)', r1: kmmGlobalOf(th1, pp1), r2: kmmGlobalOf(th2, pp2) });
+      if (idx === 7) return;
+      rows.push({ nama: bidang, r1: pp1.get(idx) || 0, r2: pp2.get(idx) || 0 });
+    });
+  }
+
+  const pctInfo = (r1, r2) => {
+    if (r1 === 0 && r2 === 0) return ['—', 'Tetap', 'background:#e2e8f0;color:#475569;'];
+    if (r1 === 0) return ['—', 'Baru', 'background:#d1fae5;color:#047857;'];
+    const pct = ((r2 - r1) / r1) * 100;
+    if (pct === 0) return [fmtPct(pct), 'Tetap', 'background:#e2e8f0;color:#475569;'];
+    return pct > 0
+      ? [fmtPct(pct), 'Naik', 'background:#dbeafe;color:#1d4ed8;']
+      : [fmtPct(pct), 'Turun', 'background:#fef3c7;color:#92400e;'];
+  };
+  const fmtRab = (n) => n > 0 ? fmtRp(n) : 'Rp -';
+
+  const total1 = rows.reduce((a, r) => a + r.r1, 0);
+  const total2 = rows.reduce((a, r) => a + r.r2, 0);
+  const [totalPct, totalKet, totalStyle] = pctInfo(total1, total2);
+  const thCell = 'padding:8px 10px;text-align:left;font-size:11px;font-weight:800;color:#334155;border-bottom:1.5px solid #94a3b8;';
+  const tdCell = 'padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:13px;';
+  const tdNum = tdCell + 'text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;';
+  const rowsHtml = rows.map((r, i) => {
+    const [pct, ket, style] = pctInfo(r.r1, r.r2);
+    return `<tr>
+      <td style="${tdCell}text-align:center;font-weight:700;">${i + 1}</td>
+      <td style="${tdCell}font-weight:600;">${escHtml(r.nama)}</td>
+      <td style="${tdNum}color:#0e7039;font-weight:700;">${fmtRab(r.r1)}</td>
+      <td style="${tdNum}color:#1e40af;font-weight:700;">${fmtRab(r.r2)}</td>
+      <td style="${tdNum}font-weight:700;">${pct}</td>
+      <td style="${tdCell}text-align:center;"><span style="display:inline-block;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:800;${style}">${ket}</span></td>
+    </tr>`;
+  }).join('');
+
+  const yearOptions = [...new Set([...getProkerAvailableYears(active), String(th1), String(th2)])].sort((a, b) => b - a);
+  const optionsHtml = (sel) => yearOptions.map(y => `<option value="${y}" ${String(y) === String(sel) ? 'selected' : ''}>${y}</option>`).join('');
+  const selectStyle = 'padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:13px;font-weight:600;';
+
+  const html = `
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;">
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--text-muted);">Tahun 1
+          <select id="rabTahun1" style="${selectStyle}">${optionsHtml(th1)}</select>
+        </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--text-muted);">Tahun 2
+          <select id="rabTahun2" style="${selectStyle}">${optionsHtml(th2)}</select>
+        </label>
+      </div>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+          <thead><tr>
+            <th style="${thCell}text-align:center;width:38px;">NO</th>
+            <th style="${thCell}">NAMA BIDANG</th>
+            <th style="${thCell}text-align:right;">RAB ${th1}</th>
+            <th style="${thCell}text-align:right;">RAB ${th2}</th>
+            <th style="${thCell}text-align:right;">% KENAIKAN</th>
+            <th style="${thCell}text-align:center;">KETERANGAN</th>
+          </tr></thead>
+          <tbody>${rowsHtml}</tbody>
+          <tfoot><tr style="background:#f8fafc;font-weight:800;">
+            <td colspan="2" style="${tdCell}text-align:right;border-top:2px solid #64748b;">TOTAL</td>
+            <td style="${tdNum}color:#0e7039;border-top:2px solid #64748b;">${fmtRab(total1)}</td>
+            <td style="${tdNum}color:#1e40af;border-top:2px solid #64748b;">${fmtRab(total2)}</td>
+            <td style="${tdNum}border-top:2px solid #64748b;">${totalPct}</td>
+            <td style="${tdCell}text-align:center;border-top:2px solid #64748b;"><span style="display:inline-block;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:800;${totalStyle}">${totalKet}</span></td>
+          </tr></tfoot>
+        </table>
+      </div>
+      <p style="font-size:11px;color:var(--text-muted);margin:0;">Hanya proker aktif (belum terarsip) ${isKmm ? 'kategori KMM' : 'kategori PPG + KMM global'}.</p>
+    </div>`;
+
+  openModal('Perbandingan RAB antar Tahun', 'compare_arrows', html, 'wide');
+  // shortcut: pulihkan modal proker hanya via tombol X; klik backdrop tidak memulihkan.
+  const closeBtn = document.getElementById('btnCloseModal');
+  if (closeBtn && !closeBtn.dataset.rabRestoreBound) {
+    closeBtn.dataset.rabRestoreBound = '1';
+    closeBtn.addEventListener('click', () => {
+      if (_rabOpenedFromInlineModal) {
+        _rabOpenedFromInlineModal = false;
+        setTimeout(() => renderProkerModalPreserved(), 350);
+      }
+    });
+  }
+  ['rabTahun1', 'rabTahun2'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', () => {
+      const s1 = document.getElementById('rabTahun1');
+      const s2 = document.getElementById('rabTahun2');
+      if (!s1 || !s2) return;
+      renderRabComparisonModal(parseInt(s1.value, 10), parseInt(s2.value, 10), _rabOpenedFromInlineModal);
+    });
+  });
+}
+
 export async function renderProkerModal(filterBidang = 'all', filterStatus = 'all', searchQuery = '', activeTab = 'timeline', currentPage = 1, shouldSync = true, activeKategori = currentActiveKategori, filterTahun = String(new Date().getFullYear()), showArchived = prokerShowArchived, archiveOnly = prokerArchiveOnly) {
   // Update state kategori aktif
   currentActiveKategori = activeKategori === 'KMM' ? 'KMM' : 'PPG';
@@ -1039,6 +1175,12 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
 
   // Daftar tahun dari SELURUH data (sebelum filter arsip)
   const availableYears = getProkerAvailableYears(prokerList);
+  // Pills tahun di baris kontrol: hanya tahun yang benar-benar ada datanya (+ tahun terpilih bila sedang aktif).
+  const toolbarYears = [...new Set(prokerList.map(p => getProkerYear(p)))].filter(y => /^\d{4}$/.test(y)).sort((a, b) => b - a);
+  if (filterTahun !== 'all' && !toolbarYears.includes(String(filterTahun))) {
+    toolbarYears.push(String(filterTahun));
+    toolbarYears.sort((a, b) => b - a);
+  }
 
   // Filter arsip sesuai mode
   if (archiveOnly) {
@@ -1137,7 +1279,7 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
   const statsHtml = `
     <div class="proker-stats-container">
       <!-- DESKTOP / TABLET RESPONSIVE CONSOLIDATED SUMMARY BAR -->
-      <div class="hidden md:grid grid-cols-2 md:grid-cols-3 xl:flex xl:items-center xl:justify-between gap-3 p-3 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-xs">
+      <div class="hidden md:grid grid-cols-2 md:grid-cols-3 xl:flex xl:items-center xl:justify-between gap-3 p-3 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-xs rab-compare-trigger" style="cursor:pointer" tabindex="0" role="button" aria-label="Buka perbandingan RAB antar tahun" title="Klik untuk membandingkan RAB antar tahun">
         <!-- Metric 1: Total Program -->
         <div class="flex items-center gap-2">
           <div class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
@@ -1218,7 +1360,7 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
       </div>
 
       <!-- RINGKASAN ANGGARAN MOBILE (CHIP PILL RAMPING, TIDAK MEMAKAN RUANG) -->
-      <div class="md:hidden flex items-center justify-between gap-2 p-2 px-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-xs">
+      <div class="md:hidden flex items-center justify-between gap-2 p-2 px-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 text-xs rab-compare-trigger" style="cursor:pointer" tabindex="0" role="button" aria-label="Buka perbandingan RAB antar tahun" title="Klik untuk membandingkan RAB antar tahun">
         <div class="flex items-center gap-1.5 min-w-0 truncate text-slate-600 dark:text-slate-300">
           <span class="material-symbols-outlined text-[16px] text-blue-600 dark:text-blue-400 shrink-0">payments</span>
           <span class="truncate">RAB: <strong>Rp ${(stats.totalAnggaran / 1000000).toFixed(0)}Jt</strong></span>
@@ -1355,32 +1497,30 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
     </button>
 
     <div class="proker-filter-bar w-full space-y-2.5">
-      <!-- ROW 1: PENCARIAN + TOMBOL FILTER & RESET (Desktop: sejajar; Mobile: search penuh, tombol di bawah) -->
-      <div class="proker-filter-row-1 flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-3 w-full min-w-0">
-        <div class="proker-search-wrap flex-1 min-w-0">
+      <!-- BARIS KONTROL & PENCARIAN (sama seperti halaman Generus) -->
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 flex-1 w-full max-w-xl">
+          <div class="proker-search-wrap relative flex-1 w-full">
           <div class="relative w-full">
             <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
             <input type="text" id="inputProkerSearch" value="${searchQuery}" placeholder="Cari kegiatan, tempat, tujuan, PIC..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder-slate-400 text-xs font-medium focus:ring-2 focus:ring-blue-500 outline-none transition-all shadow-xs" />
           </div>
         </div>
 
-        <div class="proker-actions-wrap flex items-center gap-2 w-full lg:w-auto lg:shrink-0">
-          <div class="filter-btn-group shrink-0">
+          <div class="filter-btn-group shrink-0 hidden md:flex">
             <button type="button" id="btnOpenFilterProker" class="filter-btn-group-btn ${activeFilterCount > 0 ? 'has-active' : ''}" title="Buka Filter Program Kerja">
               <span class="material-symbols-outlined text-[17px]">tune</span>
               <span>Filter</span>
               <span id="filterProkerActiveBadge" class="filter-badge ${activeFilterCount > 0 ? '' : 'hidden'}">${activeFilterCount}</span>
             </button>
             <div class="filter-btn-group-divider"></div>
-            <button type="button" id="btnResetProkerFilters" class="filter-btn-group-reset hidden lg:inline-flex" title="Reset Semua Filter">
+            <button type="button" id="btnResetProkerFilters" class="filter-btn-group-reset" title="Reset Semua Filter">
               <span class="material-symbols-outlined text-[17px]">restart_alt</span>
             </button>
           </div>
         </div>
-      </div>
 
-      <!-- ROW 2: TAMPILAN (Timeline / Tabel / Download Dropdown) -->
-      <div class="proker-view-controls-bar w-full shrink-0 flex flex-col lg:flex-row lg:items-center gap-2">
+        <div class="proker-view-controls-bar w-full xl:w-auto shrink-0">
           <button type="button" id="tabViewTimeline" class="proker-control-tab ${activeTab === 'timeline' ? 'active' : ''}">
             <span class="material-symbols-outlined" style="font-size:16px;">view_timeline</span>
             <span>Timeline</span>
@@ -1429,14 +1569,15 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
         </div>
       </div>
 
-      <!-- ROW 3: TOGGLE ARSIP + BULK ACTIONS (Reset database: tersembunyi via console, lihat window.resetDatabasePPG) -->
-      <div class="proker-action-toggle-bar flex flex-col lg:flex-row lg:items-center gap-2 w-full min-w-0">
-        <div class="flex items-center gap-2 w-full lg:w-auto">
+      <!-- ROW 2: MODE ARSIP + TAHUN + FILTER AKTIF + BULK (satu baris) -->
+      <div class="flex flex-wrap items-center gap-2 w-full min-w-0">
           <button type="button" id="btnToggleProkerArchive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all ${archiveOnly ? 'bg-amber-500 dark:bg-amber-600 border-amber-400 dark:border-amber-500 text-white' : effectiveShowArchived ? 'bg-amber-100 dark:bg-amber-900/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}" title="Klik untuk ganti mode arsip: Aktif → Semua → Hanya Arsip">
             <span class="material-symbols-outlined" style="font-size:16px;color:${archiveOnly ? '#fff' : effectiveShowArchived ? '#ca8a04' : '#64748b'};">${archiveOnly ? 'filter_alt' : effectiveShowArchived ? 'unarchive' : 'archive'}</span>
             <span class="text-xs font-bold">${archiveOnly ? 'Hanya Terarsip' : effectiveShowArchived ? 'Sembunyikan Arsip' : 'Tampilkan Arsip'}</span>
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${archiveOnly ? 'bg-white/25 text-white' : effectiveShowArchived ? 'bg-amber-200 text-amber-800' : 'bg-slate-200 text-slate-600'}" id="prokerArchiveCountBadge">${archivedCount}</span>
           </button>
+        <div class="flex items-center gap-1.5 flex-wrap" id="prokerYearPills">
+          ${toolbarYears.map(y => `<button type="button" class="filter-radio-pill ${String(filterTahun) === String(y) ? 'selected' : ''}" data-proker-year-toolbar="${y}">${y}</button>`).join('')}
         </div>
         <div class="flex items-center gap-2 w-full lg:w-auto" id="prokerBulkActionBar" style="display:none;">
           <button type="button" id="btnProkerBulkArchive" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 font-bold text-xs hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-all">
@@ -1453,12 +1594,11 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-200 text-red-800" id="prokerBulkDeleteBadge">0</span>
           </button>
         </div>
-      </div>
 
-      <!-- ACTIVE FILTER TAGS / CHIPS -->
       <div id="filterProkerActiveChipsContainer" class="flex items-center gap-1.5 flex-wrap ${activeChips.length > 0 ? '' : 'hidden'}">
         <span class="text-[11px] font-bold text-slate-400 dark:text-slate-500 mr-1">Filter Aktif:</span>
         ${activeChips.join('')}
+      </div>
       </div>
     </div>
   `;
@@ -2025,6 +2165,24 @@ export async function renderProkerModal(filterBidang = 'all', filterStatus = 'al
       }
     });
   }
+
+  // Pills tahun di baris kontrol: klik untuk filter tahun itu, klik lagi untuk semua tahun.
+  document.querySelectorAll('[data-proker-year-toolbar]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const y = btn.dataset.prokerYearToolbar;
+      const nextTahun = String(filterTahun) === String(y) ? 'all' : y;
+      renderProkerModal(filterBidang, filterStatus, searchQuery, activeTab, 1, false, currentActiveKategori, nextTahun);
+    });
+  });
+
+  // Summary bar klik untuk perbandingan RAB antar tahun (desktop + chip mobile).
+  document.querySelectorAll('.rab-compare-trigger').forEach(el => {
+    const openRabModal = () => renderRabComparisonModal(undefined, undefined, !!el.closest('#modalBody'));
+    el.addEventListener('click', openRabModal);
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openRabModal(); }
+    });
+  });
 
   // 3. Multi-Level Filter Drawer & Popup Event Listeners
   document.getElementById('btnOpenFilterProker')?.addEventListener('click', () => {

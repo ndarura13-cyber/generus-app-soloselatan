@@ -10,6 +10,10 @@ import {
   getSiswaList,
   addSiswa,
   updateSiswa,
+  addSiswaBatch,
+  resetSiswaImportBatch,
+  getLastSiswaImportBatch,
+  deleteSiswaBatch,
   deleteSiswa,
   calculateUmur,
   isSiswaAktif,
@@ -34,6 +38,7 @@ import {
   refocusSearchInput
 } from './dashboard-common.js';
 import { enhanceSelects, refreshSelect } from '../../src/custom-select.js';
+import { evaluateGenerusRows, parseCsvText, GENERUS_IO_FIELDS, GENERUS_IO_HEADERS } from '../../src/generus-io.js';
 
 /* ═══════════════════════════════════════════════════════════════════════════
    DATABASE GENERUS MODULE (SISWA)
@@ -1097,10 +1102,10 @@ export function renderSiswaModal() {
 
           <!-- Sisi Kanan: Susunan Tombol Kontrol (Export, Naik Jenjang, Download) -->
           <div class="proker-view-controls-bar w-full xl:w-auto shrink-0">
-            <!-- Tombol 1: Export (Smart Import Wizard / Upload) -->
-            <button type="button" id="btnImportWizardGenerus" class="proker-control-tab border border-blue-500/40 bg-blue-50/50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 font-bold" title="Export / Import Data Santri (Upload CSV/Excel)">
+            <!-- Tombol 1: Import (Smart Import Wizard / Upload) -->
+            <button type="button" id="btnImportWizardGenerus" class="proker-control-tab border border-blue-500/40 bg-blue-50/50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400 font-bold" title="Import / Upload Data Generus (CSV/Excel)">
               <span class="material-symbols-outlined" style="font-size:16px;">upload_file</span>
-              <span>Export</span>
+              <span>Import</span>
             </button>
 
             <!-- Tombol 2: Naik Jenjang -->
@@ -1507,6 +1512,11 @@ export function renderSiswaModal() {
    ═══════════════════════════════════════════════════════════════════════════ */
 
 let _parsedImportData = [];
+let _pendingImportRaw = null;
+let _pendingImportFileName = '';
+let _lastGenerusImportResult = null;
+let _importPreviewFilter = 'all';
+const escImportText = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
  * Ekspor Data Generus ke Laporan PDF Resmi (A4 Landscape)
@@ -1569,6 +1579,7 @@ export function exportGenerusToExcel(filteredOnly = false) {
     const rows = [
       [
         'NO',
+        'ID_GENERUS',
         'NAMA LENGKAP',
         'JENIS KELAMIN (L/P)',
         'TEMPAT LAHIR',
@@ -1590,6 +1601,7 @@ export function exportGenerusToExcel(filteredOnly = false) {
       const usia = s.tanggal_lahir ? calculateUmur(s.tanggal_lahir) : '';
       rows.push([
         idx + 1,
+        s.id || '',
         s.nama_lengkap || '',
         s.jenis_kelamin || 'L',
         s.tempat_lahir || '',
@@ -1612,6 +1624,7 @@ export function exportGenerusToExcel(filteredOnly = false) {
 
     ws['!cols'] = [
       { wch: 5 },  // No
+      { wch: 24 }, // ID Generus
       { wch: 28 }, // Nama
       { wch: 10 }, // Gender
       { wch: 18 }, // Tempat
@@ -1635,11 +1648,11 @@ export function exportGenerusToExcel(filteredOnly = false) {
   } else {
     // Fallback CSV (UTF-8 BOM)
     let csvContent = "\uFEFF";
-    csvContent += "NO;NAMA_LENGKAP;JENIS_KELAMIN;TEMPAT_LAHIR;TANGGAL_LAHIR;USIA;KATEGORI_USIA;JENJANG_KELAS;DESA;KELOMPOK;NAMA_AYAH;NAMA_IBU;NO_HP;DOMISILI;STATUS_SAMBUNG\n";
+    csvContent += "NO;ID_GENERUS;NAMA_LENGKAP;JENIS_KELAMIN;TEMPAT_LAHIR;TANGGAL_LAHIR;USIA;KATEGORI_USIA;JENJANG_KELAS;DESA;KELOMPOK;NAMA_AYAH;NAMA_IBU;NO_HP;DOMISILI;STATUS_SAMBUNG\n";
     targetList.forEach((s, idx) => {
       const clean = (str) => '"' + (str || '').toString().replace(/"/g, '""') + '"';
       const usia = s.tanggal_lahir ? calculateUmur(s.tanggal_lahir) : '';
-      csvContent += `${idx + 1};${clean(s.nama_lengkap)};${clean(s.jenis_kelamin)};${clean(s.tempat_lahir)};${clean(s.tanggal_lahir)};${usia};${clean(s.kategori_usia)};${clean(s.jenjang_kelas)};${clean(s.desa_nama)};${clean(s.kelompok_nama)};${clean(s.nama_ayah)};${clean(s.nama_ibu)};${clean(s.no_hp)};${clean(s.domisili)};${clean(s.status_sambung)}\n`;
+      csvContent += `${idx + 1};${clean(s.id)};${clean(s.nama_lengkap)};${clean(s.jenis_kelamin)};${clean(s.tempat_lahir)};${clean(s.tanggal_lahir)};${usia};${clean(s.kategori_usia)};${clean(s.jenjang_kelas)};${clean(s.desa_nama)};${clean(s.kelompok_nama)};${clean(s.nama_ayah)};${clean(s.nama_ibu)};${clean(s.no_hp)};${clean(s.domisili)};${clean(s.status_sambung)}\n`;
     });
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -1660,7 +1673,7 @@ export function exportGenerusToExcel(filteredOnly = false) {
  */
 export function downloadTemplateImportGenerus() {
   if (typeof XLSX === 'undefined') {
-    alert('Pustaka Excel sedang dimuat, silakan coba sesaat lagi.');
+    showToast('Pustaka Excel sedang dimuat, silakan coba sesaat lagi.', 'warning');
     return;
   }
 
@@ -1668,6 +1681,7 @@ export function downloadTemplateImportGenerus() {
 
   // Sheet 1: DATA SANTRI (Template Utama)
   const header = [
+    'ID_GENERUS',
     'NAMA LENGKAP *',
     'JENIS KELAMIN (L/P) *',
     'TEMPAT LAHIR',
@@ -1685,6 +1699,7 @@ export function downloadTemplateImportGenerus() {
 
   const sampleRows = [
     [
+      '',
       'Muhammad Faiz Pratama',
       'L',
       'Surakarta',
@@ -1700,6 +1715,7 @@ export function downloadTemplateImportGenerus() {
       'Sambung'
     ],
     [
+      '',
       'Aisyah Nur Azizah',
       'P',
       'Sukoharjo',
@@ -1715,6 +1731,7 @@ export function downloadTemplateImportGenerus() {
       'Sambung'
     ],
     [
+      '',
       'Rizky Pratama Yudha',
       'L',
       'Surakarta',
@@ -1733,6 +1750,7 @@ export function downloadTemplateImportGenerus() {
 
   const wsData = XLSX.utils.aoa_to_sheet([header, ...sampleRows]);
   wsData['!cols'] = [
+    { wch: 16 }, // ID Generus
     { wch: 28 }, // Nama
     { wch: 14 }, // Gender
     { wch: 18 }, // Tempat
@@ -1759,6 +1777,7 @@ export function downloadTemplateImportGenerus() {
     ['3. Jenis Kelamin: L (Laki-laki) atau P (Perempuan).'],
     ['4. Kategori Usia: caberawit, gp_reguler, atau remaja.'],
     ['5. Status Sambung: Sambung, Pindah Sambung, atau Menikah (Default: Sambung).'],
+    ['6. ID_GENERUS: kosongkan untuk data baru; biarkan apa adanya bila mengedit hasil ekspor (kunci update pasti).'],
     [''],
     ['DAFTAR 5 DESA RESMI:', 'DAFTAR 27 KELOMPOK RESMI:']
   ];
@@ -1818,6 +1837,19 @@ export function openImportWizardModal() {
         </button>
       </div>
 
+      <!-- PANEL PETAKAN KOLOM (bila kolom wajib tidak terdeteksi) -->
+      <div id="generusColMapPanel" class="import-options-box" style="display:none;margin-top:14px;">
+        <div style="font-size:12px;font-weight:800;color:var(--text);">Petakan Kolom</div>
+        <p style="font-size:11px;color:var(--text-muted);margin:4px 0 10px;">
+          Kolom wajib (NAMA LENGKAP) belum terdeteksi otomatis. Pilih kolom yang sesuai untuk tiap field, lalu klik Terapkan.
+        </p>
+        <div id="generusColMapGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;"></div>
+        <button type="button" id="btnGenerusApplyMapping" class="btn-browse-file" style="margin-top:12px;">
+          <span class="material-symbols-outlined" style="font-size:16px;">check_circle</span>
+          <span>Terapkan Pemetaan</span>
+        </button>
+      </div>
+
       <!-- CONTAINER HASIL BACA & PRATINJAU -->
       <div id="importPreviewContainer" style="display:none;margin-top:16px;">
         <!-- STATS CARDS -->
@@ -1844,11 +1876,19 @@ export function openImportWizardModal() {
         <div class="import-options-box">
           <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;font-weight:700;color:var(--text);">
             <input type="checkbox" id="checkUpdateDuplicates" checked style="width:16px;height:16px;accent-color:#2563eb;" />
-            <span>Perbarui data jika ditemukan nama &amp; tgl lahir/kelompok yang sama (Update/Overwrite)</span>
+            <span>Perbarui data jika nama &amp; tanggal lahir sama — semua field ditimpa dari file</span>
           </label>
           <span style="font-size:11px;color:var(--text-muted);display:block;margin-left:24px;margin-top:2px;">
-            Jika dimatikan, data yang sudah ada di database akan dilewati (Skip) dan hanya data santri baru yang ditambahkan.
+            Jika dimatikan, data yang sudah ada di database akan dilewati (Skip) dan hanya data santri baru yang ditambahkan. Nama sama + kelompok sama hanya ditandai mungkin duplikat.
           </span>
+        </div>
+
+        <!-- FILTER PRATINJAU -->
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;" id="generusImportTabs">
+          <button type="button" class="filter-radio-pill selected" data-import-tab="all">Semua</button>
+          <button type="button" class="filter-radio-pill" data-import-tab="new">Baru</button>
+          <button type="button" class="filter-radio-pill" data-import-tab="duplicate">Duplikat</button>
+          <button type="button" class="filter-radio-pill" data-import-tab="invalid">Bermasalah</button>
         </div>
 
         <!-- PREVIEW TABLE WRAPPER -->
@@ -1865,6 +1905,7 @@ export function openImportWizardModal() {
                 <th style="width:90px;">Desa</th>
                 <th style="width:100px;">Kelompok</th>
                 <th style="width:100px;">No. HP</th>
+                <th style="min-width:170px;">Keterangan</th>
               </tr>
             </thead>
             <tbody id="importPreviewTbody">
@@ -1873,14 +1914,41 @@ export function openImportWizardModal() {
           </table>
         </div>
 
+        <div id="generusImportProgress" style="display:none;margin-top:12px;">
+          <div style="font-size:12px;font-weight:700;color:var(--text);" id="generusImportProgressText">Menyimpan...</div>
+        </div>
+
         <!-- ACTIONS FOOTER -->
-        <div class="import-modal-footer">
+        <div class="import-modal-footer" id="generusImportFooter">
+          <button type="button" id="btnDownloadProblemGenerus" class="btn-browse-file" style="display:none;margin-right:auto;">
+            <span class="material-symbols-outlined" style="font-size:16px;">download</span>
+            <span>Unduh Baris Bermasalah</span>
+          </button>
           <button type="button" id="btnCancelImport" class="btn-cancel-import">
             <span>Batal</span>
           </button>
           <button type="button" id="btnSubmitBatchImport" class="btn-submit-import">
             <span class="material-symbols-outlined" style="font-size:18px;">save</span>
             <span id="txtBtnSubmitImport">Simpan ke Database</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="generusImportResult" class="import-options-box" style="display:none;margin-top:16px;">
+        <div style="font-size:12px;font-weight:800;color:var(--text);">Hasil Import</div>
+        <p id="generusImportResultText" style="font-size:12px;color:var(--text-muted);margin:6px 0 12px;line-height:1.6;"></p>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" id="btnDownloadProblemGenerusResult" class="btn-browse-file" style="display:none;">
+            <span class="material-symbols-outlined" style="font-size:16px;">download</span>
+            <span>Unduh Baris Bermasalah</span>
+          </button>
+          <button type="button" id="btnUndoGenerusImport" class="btn-browse-file" style="display:none;">
+            <span class="material-symbols-outlined" style="font-size:16px;">undo</span>
+            <span>Urungkan Import Ini</span>
+          </button>
+          <button type="button" id="btnDoneGenerusImport" class="btn-submit-import">
+            <span class="material-symbols-outlined" style="font-size:18px;">check</span>
+            <span>Selesai</span>
           </button>
         </div>
       </div>
@@ -1931,6 +1999,22 @@ export function openImportWizardModal() {
   document.getElementById('btnSubmitBatchImport')?.addEventListener('click', () => {
     confirmAndExecuteBatchImport();
   });
+
+  document.getElementById('btnGenerusApplyMapping')?.addEventListener('click', applyGenerusMappingPanel);
+  document.getElementById('btnDownloadProblemGenerus')?.addEventListener('click', downloadProblemRowsGenerus);
+  document.getElementById('btnDownloadProblemGenerusResult')?.addEventListener('click', downloadProblemRowsGenerus);
+  document.getElementById('btnUndoGenerusImport')?.addEventListener('click', undoGenerusImport);
+  document.getElementById('btnDoneGenerusImport')?.addEventListener('click', finishGenerusImportWizard);
+
+  document.querySelectorAll('[data-import-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      _importPreviewFilter = btn.dataset.importTab || 'all';
+      renderImportPreviewResults(_parsedImportData, _pendingImportFileName, { scroll: false });
+    });
+  });
+  document.getElementById('checkUpdateDuplicates')?.addEventListener('change', () => {
+    renderImportPreviewResults(_parsedImportData, _pendingImportFileName, { scroll: false });
+  });
 }
 
 function handleWizardFileSelected(file) {
@@ -1944,7 +2028,7 @@ function handleWizardFileSelected(file) {
 
   if (isExcel) {
     if (typeof XLSX === 'undefined') {
-      alert('Pustaka pembaca Excel sedang dimuat. Silakan tunggu beberapa detik dan coba lagi.');
+      showToast('Pustaka pembaca Excel sedang dimuat. Silakan tunggu beberapa detik dan coba lagi.', 'warning');
       return;
     }
     reader.onload = (e) => {
@@ -1962,7 +2046,7 @@ function handleWizardFileSelected(file) {
         processRawSheetRows(rawJson, fileName);
       } catch (err) {
         console.error('Error parsing Excel:', err);
-        alert('Gagal membaca berkas Excel. Pastikan berkas tidak rusak atau terproteksi password.');
+        showToast('Gagal membaca berkas Excel. Pastikan berkas tidak rusak atau terproteksi password.', 'danger');
       }
     };
     reader.readAsArrayBuffer(file);
@@ -1971,304 +2055,98 @@ function handleWizardFileSelected(file) {
     reader.onload = (e) => {
       try {
         const text = e.target.result;
-        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
-        if (lines.length < 2) {
-          alert('Berkas CSV kosong atau tidak memiliki baris data.');
+        const rawJson = parseCsvText(text);
+        if (rawJson.length < 2) {
+          showToast('Berkas CSV kosong atau tidak memiliki baris data.', 'danger');
           return;
         }
-        const firstLine = lines[0];
-        const delimiter = (firstLine.split(';').length > firstLine.split(',').length) ? ';' : ',';
-        const rawJson = lines.map(line => {
-          const regex = new RegExp(`(?:^|${delimiter})(?:"([^"]*(?:""[^"]*)*)"|([^"${delimiter}]*))`, 'g');
-          const row = [];
-          let match;
-          while ((match = regex.exec(line)) !== null) {
-            let val = match[1] !== undefined ? match[1].replace(/""/g, '"') : match[2];
-            row.push((val || '').trim());
-          }
-          return row;
-        });
         processRawSheetRows(rawJson, fileName);
       } catch (err) {
         console.error('Error parsing CSV:', err);
-        alert('Gagal membaca berkas CSV.');
+        showToast('Gagal membaca berkas CSV.', 'danger');
       }
     };
     reader.readAsText(file);
   }
 }
 
-function processRawSheetRows(rawRows, fileName) {
+function processRawSheetRows(rawRows, fileName, colMapOverride = null) {
   if (!rawRows || rawRows.length < 2) {
-    alert('Berkas tidak memiliki cukup baris data (minimal 1 baris header dan 1 baris data).');
+    showToast('Berkas tidak memiliki cukup baris data (minimal 1 baris header dan 1 baris data).', 'danger');
     return;
   }
-
-  // Cari baris header dalam 5 baris pertama
-  let headerIndex = 0;
-  for (let r = 0; r < Math.min(5, rawRows.length); r++) {
-    const rowStr = (rawRows[r] || []).join(' ').toLowerCase();
-    if (rowStr.includes('nama') || rowStr.includes('name') || rowStr.includes('santri')) {
-      headerIndex = r;
-      break;
-    }
-  }
-
-  const rawHeaders = (rawRows[headerIndex] || []).map(h => (h || '').toString().trim());
-  const colMap = smartMapHeaders(rawHeaders);
-
-  if (colMap.nama_lengkap === undefined) {
-    alert('Kolom "Nama Lengkap" tidak terdeteksi pada berkas. Pastikan ada kolom yang memuat nama santri.');
+  const hasil = evaluateGenerusRows(rawRows, {
+    existingSiswa: getSiswaList(),
+    allKelompok: getAllKelompok(),
+    masterDesa: MASTER_WILAYAH.desa
+  }, colMapOverride);
+  _pendingImportRaw = rawRows;
+  _pendingImportFileName = fileName;
+  if (hasil.missingRequired.length) {
+    populateGenerusMappingPanel(hasil);
+    const labelWajib = hasil.missingRequired.map(k => GENERUS_IO_FIELDS.find(f => f.key === k)?.label || k).join(', ');
+    showToast(`Kolom wajib belum terdeteksi: ${labelWajib}. Petakan kolom di bawah lalu klik Terapkan.`, 'warning');
     return;
   }
-
-  const allExistingSiswa = getSiswaList();
-  const allKelompok = getAllKelompok();
-  const parsedItems = [];
-
-  for (let r = headerIndex + 1; r < rawRows.length; r++) {
-    const row = rawRows[r];
-    if (!row || row.length === 0) continue;
-
-    const getVal = (field) => {
-      const idx = colMap[field];
-      if (idx === undefined || idx >= row.length) return '';
-      return (row[idx] || '').toString().trim();
-    };
-
-    const namaLengkap = getVal('nama_lengkap');
-    if (!namaLengkap) continue; // Lewati baris kosong tanpa nama
-
-    const tempatLahir = getVal('tempat_lahir');
-    let tanggalLahir = getVal('tanggal_lahir');
-    tanggalLahir = normalizeDateString(tanggalLahir);
-
-    let jk = getVal('jenis_kelamin').toUpperCase();
-    if (jk.includes('P') || jk.includes('WANITA') || jk.includes('PEREMPUAN')) jk = 'P';
-    else jk = 'L';
-
-    // Normalisasi Desa & Kelompok
-    const rawDesa = getVal('desa');
-    const rawKelompok = getVal('kelompok');
-    const resolvedWilayah = resolveDesaKelompok(rawDesa, rawKelompok, allKelompok);
-
-    let usia = tanggalLahir ? calculateUmur(tanggalLahir) : null;
-
-    // Normalisasi Kategori & Jenjang
-    let rawKategori = getVal('kategori_usia').toLowerCase();
-    let rawKelas = getVal('jenjang_kelas');
-
-    let kategoriUsia = 'caberawit';
-    if (rawKategori.includes('gp') || rawKategori.includes('reguler') || rawKategori.includes('smp')) {
-      kategoriUsia = 'gp_reguler';
-    } else if (rawKategori.includes('remaja') || rawKategori.includes('mandiri') || rawKategori.includes('nikah')) {
-      kategoriUsia = 'remaja';
-    } else if (rawKategori.includes('caberawit') || rawKategori.includes('paud') || rawKategori.includes('sd')) {
-      kategoriUsia = 'caberawit';
-    } else if (usia !== null) {
-      kategoriUsia = determineJenjangByAge(usia);
-    }
-
-    let jenjangKelas = rawKelas;
-    if (!jenjangKelas && usia !== null) {
-      if (usia < 5) jenjangKelas = 'PAUD';
-      else if (usia === 5) jenjangKelas = 'TK A';
-      else if (usia === 6) jenjangKelas = 'TK B';
-      else if (usia >= 7 && usia <= 12) jenjangKelas = `${usia - 6} SD`;
-      else if (usia >= 13 && usia <= 15) jenjangKelas = `${usia - 12} SMP`;
-      else if (usia >= 16 && usia <= 18) jenjangKelas = `${usia - 15} SMA`;
-      else if (usia > 18 && usia <= 22) jenjangKelas = 'Pra-Nikah';
-      else jenjangKelas = 'Kelas Remaja';
-    }
-
-    const namaAyah = getVal('nama_ayah');
-    const namaIbu = getVal('nama_ibu');
-    const noHp = getVal('no_hp');
-    let domisili = getVal('domisili') || 'Pribumi';
-    let statusSambung = getVal('status_sambung') || 'Sambung';
-
-    // Cek Duplikasi
-    const existing = allExistingSiswa.find(s => {
-      const matchName = (s.nama_lengkap || '').trim().toLowerCase() === namaLengkap.toLowerCase();
-      if (!matchName) return false;
-      if (tanggalLahir && s.tanggal_lahir) {
-        return tanggalLahir === s.tanggal_lahir;
-      }
-      if (resolvedWilayah.kelompokId && s.kelompok_id) {
-        return resolvedWilayah.kelompokId === s.kelompok_id;
-      }
-      return true;
-    });
-
-    const isDuplicate = !!existing;
-    const existingId = existing ? existing.id : null;
-
-    parsedItems.push({
-      status: isDuplicate ? 'DUPLICATE' : 'NEW',
-      existingId: existingId,
-      data: {
-        nama_lengkap: namaLengkap,
-        tempat_lahir: tempatLahir || '-',
-        tanggal_lahir: tanggalLahir || '',
-        jenis_kelamin: jk,
-        kategori_usia: kategoriUsia,
-        jenjang_kelas: jenjangKelas || '-',
-        desa_id: resolvedWilayah.desaId,
-        desa_nama: resolvedWilayah.desaNama,
-        kelompok_id: resolvedWilayah.kelompokId,
-        kelompok_nama: resolvedWilayah.kelompokNama,
-        nama_ayah: namaAyah || '-',
-        nama_ibu: namaIbu || '-',
-        no_hp: noHp || '-',
-        domisili: domisili,
-        status_sambung: statusSambung
-      }
-    });
-  }
-
-  _parsedImportData = parsedItems;
-  renderImportPreviewResults(parsedItems, fileName);
+  const panel = document.getElementById('generusColMapPanel');
+  if (panel) panel.style.display = 'none';
+  _parsedImportData = hasil.items;
+  _importPreviewFilter = 'all';
+  renderImportPreviewResults(hasil.items, fileName);
 }
 
-function smartMapHeaders(headers) {
-  const map = {};
-  headers.forEach((h, idx) => {
-    const clean = h.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (!clean) return;
+function populateGenerusMappingPanel(hasil) {
+  const panel = document.getElementById('generusColMapPanel');
+  const grid = document.getElementById('generusColMapGrid');
+  if (!panel || !grid) return;
+  const headers = hasil.headers || [];
+  grid.innerHTML = GENERUS_IO_FIELDS.map(f => {
+    const selected = hasil.colMap ? hasil.colMap[f.key] : undefined;
+    const options = [`<option value="">— tidak ada —</option>`]
+      .concat(headers.map((h, i) => `<option value="${i}" ${selected === i ? 'selected' : ''}>${escImportText(h || `(kolom ${i + 1})`)}</option>`))
+      .join('');
+    return `
+      <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700;color:var(--text);">
+        ${escImportText(f.label)}${f.required ? ' <span style="color:#dc2626;">*</span>' : ''}
+        <select id="generusMap_${f.key}" style="padding:7px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-size:12px;">${options}</select>
+      </label>`;
+  }).join('');
+  panel.style.display = 'block';
+}
 
-    if (clean.includes('namalengkap') || clean.includes('namasiswa') || clean.includes('namasantri') || clean === 'nama' || clean === 'fullname') {
-      if (map.nama_lengkap === undefined) map.nama_lengkap = idx;
-    } else if (clean.includes('tempatlahir') || clean.includes('tmplahir') || clean.includes('kotalahir') || clean === 'tempat') {
-      if (map.tempat_lahir === undefined) map.tempat_lahir = idx;
-    } else if (clean.includes('tanggallahir') || clean.includes('tgllahir') || clean === 'tgl' || clean === 'ttl' || clean === 'dob' || clean.includes('birth')) {
-      if (map.tanggal_lahir === undefined) map.tanggal_lahir = idx;
-    } else if (clean.includes('jeniskelamin') || clean.includes('kelamin') || clean === 'gender' || clean === 'lp' || clean === 'jk' || clean === 'sex') {
-      if (map.jenis_kelamin === undefined) map.jenis_kelamin = idx;
-    } else if (clean.includes('kategori') || clean.includes('jenjangusia')) {
-      if (map.kategori_usia === undefined) map.kategori_usia = idx;
-    } else if (clean.includes('kelas') || clean.includes('tingkat') || clean.includes('jenjangkelas') || clean === 'jenjang') {
-      if (map.jenjang_kelas === undefined) map.jenjang_kelas = idx;
-    } else if (clean.includes('desa') || clean.includes('wilayahdesa')) {
-      if (map.desa === undefined) map.desa = idx;
-    } else if (clean.includes('kelompok') || clean.includes('daerahsambung')) {
-      if (map.kelompok === undefined) map.kelompok = idx;
-    } else if (clean.includes('ayah') || clean.includes('bapak') || clean.includes('namaayah')) {
-      if (map.nama_ayah === undefined) map.nama_ayah = idx;
-    } else if (clean.includes('ibu') || clean.includes('namaibu')) {
-      if (map.nama_ibu === undefined) map.nama_ibu = idx;
-    } else if (clean.includes('hp') || clean.includes('wa') || clean.includes('telepon') || clean.includes('kontak') || clean.includes('whatsapp')) {
-      if (map.no_hp === undefined) map.no_hp = idx;
-    } else if (clean.includes('domisili') || clean.includes('asal')) {
-      if (map.domisili === undefined) map.domisili = idx;
-    } else if (clean.includes('statussambung') || clean === 'status' || clean.includes('sambung')) {
-      if (map.status_sambung === undefined) map.status_sambung = idx;
-    }
+function applyGenerusMappingPanel() {
+  if (!_pendingImportRaw) return;
+  const override = {};
+  GENERUS_IO_FIELDS.forEach(f => {
+    const sel = document.getElementById(`generusMap_${f.key}`);
+    if (sel && sel.value !== '') override[f.key] = parseInt(sel.value, 10);
   });
-  return map;
+  processRawSheetRows(_pendingImportRaw, _pendingImportFileName, override);
 }
 
-function resolveDesaKelompok(rawDesa, rawKelompok, allKelompok) {
-  let matchedKel = null;
-  let cleanK = (rawKelompok || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-
-  if (cleanK) {
-    matchedKel = allKelompok.find(k => {
-      const kClean = k.nama.toLowerCase().replace(/[^a-z0-9]/g, '');
-      return kClean === cleanK || cleanK.includes(kClean) || kClean.includes(cleanK);
-    });
-  }
-
-  if (matchedKel) {
-    return {
-      desaId: matchedKel.desaId,
-      desaNama: matchedKel.desaNama,
-      kelompokId: matchedKel.id,
-      kelompokNama: matchedKel.nama
-    };
-  }
-
-  // Jika kelompok belum cocok, coba cocokkan nama desa
-  let cleanD = (rawDesa || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  let matchedDesa = null;
-  if (cleanD) {
-    matchedDesa = MASTER_WILAYAH.desa.find(d => {
-      const dClean = d.nama.toLowerCase().replace(/[^a-z0-9]/g, '');
-      return dClean === cleanD || cleanD.includes(dClean) || dClean.includes(cleanD);
-    });
-  }
-
-  if (matchedDesa) {
-    return {
-      desaId: matchedDesa.id,
-      desaNama: matchedDesa.nama,
-      kelompokId: null,
-      kelompokNama: '-'
-    };
-  }
-
-  // Fallback ke filter dashboard yang sedang aktif
-  let fbDesaId = currentSiswaFilter.desa !== 'all' ? currentSiswaFilter.desa : null;
-  let fbDesaNama = null;
-  let fbKelId = currentSiswaFilter.kelompok !== 'all' ? currentSiswaFilter.kelompok : null;
-  let fbKelNama = null;
-
-  if (fbDesaId) {
-    const d = MASTER_WILAYAH.desa.find(x => x.id === fbDesaId);
-    if (d) fbDesaNama = d.nama;
-  }
-  if (fbKelId) {
-    const k = allKelompok.find(x => x.id === fbKelId);
-    if (k) {
-      fbKelNama = k.nama;
-      fbDesaId = k.desaId;
-      fbDesaNama = k.desaNama;
-    }
-  }
-
-  return {
-    desaId: fbDesaId,
-    desaNama: fbDesaNama,
-    kelompokId: fbKelId,
-    kelompokNama: fbKelNama
-  };
-}
-
-function normalizeDateString(val) {
-  if (!val) return '';
-  if (val instanceof Date && !isNaN(val)) {
-    return val.toISOString().slice(0, 10);
-  }
-  const str = val.toString().trim();
-  if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(str)) {
-    const parts = str.split('-');
-    return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
-  }
-  if (/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}$/.test(str)) {
-    const parts = str.split(/[\/\-]/);
-    return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
-  }
-  if (/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(str)) {
-    const parts = str.split('/');
-    return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
-  }
-  const num = Number(str);
-  if (!isNaN(num) && num > 20000 && num < 60000) {
-    const dateObj = new Date(Math.round((num - 25569) * 86400 * 1000));
-    if (!isNaN(dateObj)) {
-      return dateObj.toISOString().slice(0, 10);
-    }
-  }
-  return str;
-}
-
-function renderImportPreviewResults(parsedItems, fileName) {
+function renderImportPreviewResults(parsedItems, fileName, opts = {}) {
   const container = document.getElementById('importPreviewContainer');
   if (!container) return;
+  const footerEl = document.getElementById('generusImportFooter');
+  if (footerEl) footerEl.style.display = '';
+  const resultEl = document.getElementById('generusImportResult');
+  if (resultEl) resultEl.style.display = 'none';
+  document.querySelectorAll('[data-import-tab]').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.importTab === _importPreviewFilter);
+  });
+  const visibleItems = _importPreviewFilter === 'new'
+    ? parsedItems.filter(i => i.status === 'NEW' || i.status === 'POSSIBLE_DUPLICATE')
+    : _importPreviewFilter === 'duplicate'
+      ? parsedItems.filter(i => i.status === 'DUPLICATE')
+      : _importPreviewFilter === 'invalid'
+        ? parsedItems.filter(i => i.status === 'INVALID' || i.status === 'SKIPPED')
+        : parsedItems;
+  const updateDuplicatesState = document.getElementById('checkUpdateDuplicates')?.checked ?? true;
 
   const total = parsedItems.length;
-  const newItems = parsedItems.filter(i => i.status === 'NEW').length;
+  const newItems = parsedItems.filter(i => i.status === 'NEW' || i.status === 'POSSIBLE_DUPLICATE').length;
   const dupItems = parsedItems.filter(i => i.status === 'DUPLICATE').length;
-  const invalidItems = parsedItems.filter(i => !i.data.nama_lengkap).length;
+  const invalidItems = parsedItems.filter(i => i.status === 'INVALID').length;
 
   document.getElementById('statTotalRead').textContent = total;
   document.getElementById('statTotalNew').textContent = newItems;
@@ -2278,18 +2156,24 @@ function renderImportPreviewResults(parsedItems, fileName) {
   const tbody = document.getElementById('importPreviewTbody');
   if (tbody) {
     let rowsHtml = '';
-    parsedItems.slice(0, 100).forEach((item, idx) => {
+    visibleItems.slice(0, 100).forEach((item, idx) => {
       const s = item.data;
       const statusBadge = item.status === 'DUPLICATE'
-        ? '<span class="import-badge badge-dup">Duplikat</span>'
-        : '<span class="import-badge badge-new">Baru</span>';
+        ? '<span class="import-badge badge-dup">Duplikat · ' + (updateDuplicatesState ? 'Diperbarui' : 'Dilewati') + '</span>'
+        : item.status === 'POSSIBLE_DUPLICATE'
+          ? '<span class="import-badge badge-dup">Mungkin Duplikat</span>'
+          : item.status === 'INVALID'
+            ? '<span class="import-badge" style="background:#fee2e2;color:#b91c1c;">Bermasalah</span>'
+            : item.status === 'SKIPPED'
+              ? '<span class="import-badge" style="background:#e2e8f0;color:#475569;">Dilewati</span>'
+              : '<span class="import-badge badge-new">Baru</span>';
 
       const ttl = [s.tempat_lahir !== '-' ? s.tempat_lahir : '', s.tanggal_lahir].filter(Boolean).join(', ') || '-';
       const usiaStr = s.tanggal_lahir ? ` (${calculateUmur(s.tanggal_lahir)} th)` : '';
 
       rowsHtml += `
         <tr>
-          <td style="text-align:center;font-weight:700;">${idx + 1}</td>
+          <td style="text-align:center;font-weight:700;">${item.rowNumber}</td>
           <td style="text-align:center;">${statusBadge}</td>
           <td style="font-weight:700;color:var(--text);">${s.nama_lengkap}</td>
           <td style="text-align:center;font-weight:700;color:${s.jenis_kelamin === 'P' ? '#ec4899' : '#3b82f6'};">${s.jenis_kelamin}</td>
@@ -2298,15 +2182,18 @@ function renderImportPreviewResults(parsedItems, fileName) {
           <td>${s.desa_nama || '-'}</td>
           <td style="font-weight:600;">${s.kelompok_nama || '-'}</td>
           <td>${s.no_hp || '-'}</td>
+          <td style="font-size:10.5px;color:${item.reasons.length ? '#dc2626' : 'var(--text-muted)'};">${escImportText([...item.reasons, ...item.warnings].join('; '))}</td>
         </tr>
       `;
     });
 
-    if (parsedItems.length > 100) {
+    if (!visibleItems.length) {
+      rowsHtml = '<tr><td colspan="10" style="text-align:center;padding:8px;font-weight:700;color:var(--text-muted);background:var(--bg);">Tidak ada data pada filter ini.</td></tr>';
+    } else if (visibleItems.length > 100) {
       rowsHtml += `
         <tr>
-          <td colspan="9" style="text-align:center;padding:8px;font-weight:700;color:var(--text-muted);background:var(--bg);">
-            ... Dan ${parsedItems.length - 100} data lainnya ...
+          <td colspan="10" style="text-align:center;padding:8px;font-weight:700;color:var(--text-muted);background:var(--bg);">
+            ... Dan ${visibleItems.length - 100} data lainnya ...
           </td>
         </tr>
       `;
@@ -2315,52 +2202,177 @@ function renderImportPreviewResults(parsedItems, fileName) {
     tbody.innerHTML = rowsHtml;
   }
 
+  const savable = parsedItems.filter(i => ['NEW', 'POSSIBLE_DUPLICATE', 'DUPLICATE'].includes(i.status)).length;
   const btnSubmit = document.getElementById('txtBtnSubmitImport');
   if (btnSubmit) {
-    btnSubmit.textContent = `Simpan (${total}) Data ke Database`;
+    btnSubmit.textContent = `Simpan (${savable}) Data ke Database`;
+    const btnSubmitEl = document.getElementById('btnSubmitBatchImport');
+    if (btnSubmitEl) btnSubmitEl.disabled = savable === 0;
   }
+  const btnProblem = document.getElementById('btnDownloadProblemGenerus');
+  if (btnProblem) btnProblem.style.display = parsedItems.some(i => ['INVALID', 'DUPLICATE', 'SKIPPED'].includes(i.status)) ? '' : 'none';
 
   container.style.display = 'block';
-  container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (opts.scroll !== false) container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function downloadProblemRowsGenerus() {
+  if (typeof XLSX === 'undefined') {
+    showToast('Pustaka Excel sedang dimuat, silakan coba sesaat lagi.', 'warning');
+    return;
+  }
+  const labelStatus = { DUPLICATE: 'Duplikat', POSSIBLE_DUPLICATE: 'Mungkin Duplikat', INVALID: 'Bermasalah', SKIPPED: 'Dilewati' };
+  const rows = [['NO BARIS DI FILE', ...GENERUS_IO_HEADERS, 'STATUS', 'ALASAN']];
+  (_parsedImportData || [])
+    .filter(i => ['INVALID', 'DUPLICATE', 'SKIPPED'].includes(i.status))
+    .forEach(item => {
+      rows.push([
+        item.rowNumber,
+        ...GENERUS_IO_FIELDS.map(f => item.raw?.[f.key] ?? ''),
+        labelStatus[item.status] || item.status,
+        [...(item.reasons || []), ...(item.warnings || [])].join('; ')
+      ]);
+    });
+  if (rows.length < 2) {
+    showToast('Tidak ada baris bermasalah/duplikat untuk diunduh.', 'info');
+    return;
+  }
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{ wch: 14 }, ...GENERUS_IO_HEADERS.map(() => ({ wch: 22 })), { wch: 14 }, { wch: 50 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'BARIS_BERMASALAH');
+  XLSX.writeFile(wb, `Laporan_Import_Generus_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
 function confirmAndExecuteBatchImport() {
   if (!_parsedImportData || _parsedImportData.length === 0) {
-    alert('Tidak ada data yang siap diimpor.');
+    showToast('Tidak ada data yang siap diimpor.', 'warning');
     return;
   }
 
   const checkUpdate = document.getElementById('checkUpdateDuplicates');
   const updateDuplicates = checkUpdate ? checkUpdate.checked : true;
+  const newCount = _parsedImportData.filter(i => i.status === 'NEW').length;
+  const possibleCount = _parsedImportData.filter(i => i.status === 'POSSIBLE_DUPLICATE').length;
+  const dupCount = _parsedImportData.filter(i => i.status === 'DUPLICATE').length;
+  const dupUpdateCount = updateDuplicates ? _parsedImportData.filter(i => i.status === 'DUPLICATE' && i.existingId).length : 0;
+  const dupSkipCount = dupCount - dupUpdateCount;
+  const fallbackCount = _parsedImportData.filter(i => i.wilayahFallback).length;
+  const invalidCount = _parsedImportData.filter(i => i.status === 'INVALID').length;
+  const fileDupCount = _parsedImportData.filter(i => i.status === 'SKIPPED').length;
+
+  showConfirmModal({
+    title: 'Konfirmasi Simpan Import Generus',
+    message: `Simpan ${newCount + possibleCount + dupUpdateCount} data? ${newCount} baru`
+      + (dupUpdateCount ? `, ${dupUpdateCount} diperbarui` : '')
+      + (dupSkipCount ? `, ${dupSkipCount} duplikat dilewati` : '') + '.'
+      + (possibleCount ? `\n\n${possibleCount} baris mungkin duplikat (nama + kelompok sama) akan ditambahkan sebagai data baru.` : '')
+      + (fallbackCount ? `\n\n${fallbackCount} baris wilayahnya tidak dikenali dan jatuh ke filter aktif — periksa desa/kelompok di pratinjau.` : '')
+      + (invalidCount ? `\n\n${invalidCount} baris bermasalah tidak disimpan. Unduh laporan baris bermasalah untuk memperbaikinya.` : '')
+      + (fileDupCount ? `\n\n${fileDupCount} duplikat dalam file dilewati.` : '')
+      + (dupUpdateCount ? `\n\nData yang diperbarui ditimpa sesuai isi file.` : ''),
+    icon: 'save',
+    iconBg: '#e2e8f0',
+    iconColor: '#2563eb',
+    confirmText: 'Ya, Simpan',
+    confirmBtnColor: '#2563eb',
+    onConfirm: () => executeBatchImport()
+  });
+}
+
+async function executeBatchImport() {
+  const checkUpdate = document.getElementById('checkUpdateDuplicates');
+  const updateDuplicates = checkUpdate ? checkUpdate.checked : true;
+
+  const dupItems = _parsedImportData.filter(i => i.status === 'DUPLICATE' && i.existingId);
+  const newItems = _parsedImportData.filter(i => i.status === 'NEW' || i.status === 'POSSIBLE_DUPLICATE');
+  const totalSave = (updateDuplicates ? dupItems.length : 0) + newItems.length;
+  if (!totalSave) { showToast('Tidak ada data yang siap disimpan.', 'warning'); return; }
+
+  const progress = document.getElementById('generusImportProgress');
+  const progressText = document.getElementById('generusImportProgressText');
+  const submitBtn = document.getElementById('btnSubmitBatchImport');
+  if (progress) progress.style.display = 'block';
+  if (submitBtn) submitBtn.disabled = true;
+  const setProgress = (done) => { if (progressText) progressText.textContent = `Menyimpan ${done}/${totalSave} data...`; };
+  setProgress(0);
 
   let addedCount = 0;
   let updatedCount = 0;
-  let skippedCount = 0;
+  let failed = 0;
+  const skippedCount = updateDuplicates ? 0 : dupItems.length;
+  const invalidCount = _parsedImportData.filter(i => i.status === 'INVALID' || i.status === 'SKIPPED').length;
+  let doneCount = 0;
 
-  _parsedImportData.forEach(item => {
-    if (!item.data.nama_lengkap) return;
+  if (updateDuplicates) {
+    dupItems.forEach(item => {
+      const res = updateSiswa(item.existingId, item.data);
+      if (res && res.success !== false) updatedCount++; else failed++;
+      doneCount++;
+      setProgress(doneCount);
+    });
+  }
 
-    if (item.status === 'DUPLICATE') {
-      if (updateDuplicates && item.existingId) {
-        updateSiswa(item.existingId, item.data);
-        updatedCount++;
-      } else {
-        skippedCount++;
-      }
-    } else {
-      addSiswa(item.data);
-      addedCount++;
+  if (newItems.length) resetSiswaImportBatch();
+  for (let i = 0; i < newItems.length; i += 25) {
+    const chunk = newItems.slice(i, i + 25).map(item => item.data);
+    const res = await addSiswaBatch(chunk);
+    addedCount += res.added || 0;
+    failed += res.failed || 0;
+    doneCount += chunk.length;
+    setProgress(doneCount);
+    await new Promise(resolve => setTimeout(resolve, 30));
+  }
+
+  _lastGenerusImportResult = { added: addedCount, updated: updatedCount, skipped: skippedCount, invalid: invalidCount, failed };
+  if (progress) progress.style.display = 'none';
+  if (submitBtn) submitBtn.disabled = false;
+  renderGenerusImportResult();
+}
+
+function renderGenerusImportResult() {
+  const panel = document.getElementById('generusImportResult');
+  const textEl = document.getElementById('generusImportResultText');
+  const r = _lastGenerusImportResult;
+  if (!panel || !textEl || !r) return;
+  textEl.innerHTML = `Import selesai: <strong>${r.added}</strong> data baru ditambahkan`
+    + (r.updated ? `, <strong>${r.updated}</strong> data lama diperbarui` : '')
+    + (r.skipped ? `, ${r.skipped} duplikat dilewati` : '')
+    + (r.invalid ? `, ${r.invalid} baris bermasalah/dilewati` : '')
+    + (r.failed ? `, ${r.failed} gagal sinkron` : '') + '.';
+  const problemBtn = document.getElementById('btnDownloadProblemGenerusResult');
+  if (problemBtn) problemBtn.style.display = (_parsedImportData || []).some(i => ['INVALID', 'DUPLICATE', 'SKIPPED'].includes(i.status)) ? '' : 'none';
+  const undoBtn = document.getElementById('btnUndoGenerusImport');
+  if (undoBtn) undoBtn.style.display = getLastSiswaImportBatch() ? '' : 'none';
+  const footer = document.getElementById('generusImportFooter');
+  if (footer) footer.style.display = 'none';
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function undoGenerusImport() {
+  const batch = getLastSiswaImportBatch();
+  const ids = batch ? batch.ids : [];
+  if (!ids.length) { showToast('Tidak ada batch import terakhir untuk diurungkan.', 'warning'); return; }
+  showConfirmModal({
+    title: 'Urungkan Import Terakhir',
+    message: `Hapus ${ids.length} data baru dari import terakhir? Data lama yang diperbarui tidak ikut terhapus.`,
+    icon: 'undo',
+    iconBg: '#fee2e2',
+    iconColor: '#dc2626',
+    confirmText: 'Ya, Urungkan',
+    confirmBtnColor: '#dc2626',
+    onConfirm: () => {
+      const res = deleteSiswaBatch(ids);
+      if (_lastGenerusImportResult) _lastGenerusImportResult.added = 0;
+      showToast(res.success ? `Import diurungkan: ${res.deleted} data dihapus.` : 'Tidak ada data yang terhapus.', res.success ? 'success' : 'warning');
+      renderGenerusImportResult();
     }
   });
+}
 
+function finishGenerusImportWizard() {
   closeModal();
-
-  let msg = `Berhasil mengimpor data generus: ${addedCount} data baru ditambahkan`;
-  if (updatedCount > 0) msg += `, ${updatedCount} data lama diperbarui`;
-  if (skippedCount > 0) msg += `, ${skippedCount} data duplikat dilewati`;
-  msg += '!';
-
-  showToast(msg, 'success');
   renderSiswaModal();
 }
 

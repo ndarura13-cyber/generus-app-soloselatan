@@ -4,7 +4,7 @@
              Cache-First for static assets (images, icons, styles, fonts)
    ═══════════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'ppg-generus-v10.63';
+const CACHE_NAME = 'ppg-generus-v10.71';
 
 const STATIC_ASSETS = [
   '/',
@@ -38,6 +38,7 @@ const STATIC_ASSETS = [
   '/src/db-master.js',
   '/src/proker-status.js',
   '/src/proker-io.js',
+  '/src/generus-io.js',
   '/src/manifest.json',
   '/src/image/appicon.png',
   '/src/image/hero.jpg',

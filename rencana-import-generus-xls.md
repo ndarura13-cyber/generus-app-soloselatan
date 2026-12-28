@@ -1,6 +1,6 @@
 # Rencana Peningkatan Import Generus dari XLS/CSV
 
-> Status: **Rencana saja — belum dieksekusi.** Eksekusi dilakukan pada sesi berikutnya.
+> Status: **Fase 1–4 selesai dieksekusi (2026-12-27/28).** Semua fase rencana import generus beres.
 > Tanggal penyusunan: 23 Desember 2026
 
 ## 1. Tujuan
@@ -118,6 +118,13 @@ Meningkatkan fungsi import data generus dari Excel (`.xlsx` / `.xls`) dan CSV ke
 3. **Undo untuk data yang "diperbarui":** undo mudah untuk baris baru (hapus by batch). Meng-undo update butuh snapshot sebelum-ubah — perlu atau cukup undo data baru saja seperti Proker?
 4. **Wilayah tak cocok:** tolak baris (INVALID) / izinkan dengan warning / fallback ke filter aktif? Usulan: tandai INVALID atau warning, jangan silent-fallback.
 5. **Skala data & Supabase:** apakah impor bisa ratusan–ribuan baris? (Menentukan strategi batch/upsert dan ukuran chunk.)
+
+### Keputusan terkonfirmasi (2026-12-28)
+1. Kunci duplikat: `ID_GENERUS` bila ada; else nama+tanggal lahir kuat; nama+kelompok = mungkin duplikat.
+2. Update duplikat: **semua field dari file** (pilihan pengguna, menimpa usulan aman di atas).
+3. Undo: baris baru saja (by batch), seperti Proker.
+4. Wilayah tak cocok: INVALID (Fase 2 ditegakkan; Fase 1 hanya peringatan).
+5. Skala: puluhan–ratusan baris (chunk 25–50 di Fase 3).
 
 ## 6. Urutan eksekusi yang disarankan
 

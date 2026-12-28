@@ -1662,6 +1662,7 @@ export const MOCK_NILAI_PEMBIASAAN = [
    SISWA (GENERUS) CRUD FUNCTIONS
    ═══════════════════════════════════════════════════════════════ */
 const SISWA_STORAGE_KEY = "ppg_siswa_v1";
+const SISWA_IMPORT_BATCH_KEY = "ppg_siswa_import_batch_v1";
 
 export function getSiswaList() {
   try {
@@ -1679,50 +1680,54 @@ export function saveSiswaList(list) {
   localStorage.setItem(SISWA_STORAGE_KEY, JSON.stringify(list));
 }
 
-export function addSiswa(data) {
-  const list = getSiswaList();
-  
+function buildSiswaRecord(data, id) {
+  const payload = { ...data };
+
   // ALGORITMA KATEGORI REMAJA
   // 1. Berdasarkan keadaan (Mahasiswa, Bekerja, Lainnya)
   // 2. Berdasarkan umur: 19-22 (Pra-Nikah), > 22 (Remaja)
-  if (data.kategori_usia === "remaja" && data.tanggal_lahir) {
-    const birthDate = new Date(data.tanggal_lahir);
+  if (payload.kategori_usia === "remaja" && payload.tanggal_lahir) {
+    const birthDate = new Date(payload.tanggal_lahir);
     const today = new Date();
     let age = today.getFullYear() - birthDate.getFullYear();
     const m = today.getMonth() - birthDate.getMonth();
     if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
       age--;
     }
-    
-    // Jika jenjang_kelas bukan salah satu status keadaan, maka tentukan berdasarkan umur
-    if (!["Mahasiswa", "Bekerja", "Lainnya"].includes(data.jenjang_kelas)) {
+
+    if (!["Mahasiswa", "Bekerja", "Lainnya"].includes(payload.jenjang_kelas)) {
       if (age > 22) {
-        data.jenjang_kelas = "Kelas Remaja";
+        payload.jenjang_kelas = "Kelas Remaja";
       } else {
-        data.jenjang_kelas = "Pra-Nikah";
+        payload.jenjang_kelas = "Pra-Nikah";
       }
     }
   }
 
-  const newSiswa = {
-    id: `siswa-${Date.now()}`,
-    nik: data.nik || "-",
-    nis: data.nis || "-",
-    nama_lengkap: data.nama_lengkap,
-    jenis_kelamin: data.jenis_kelamin || "L",
-    tempat_lahir: data.tempat_lahir || "-",
-    tanggal_lahir: data.tanggal_lahir,
-    kategori_usia: data.kategori_usia || "caberawit",
-    jenjang_kelas: data.jenjang_kelas,
-    desa_id: data.desa_id,
-    kelompok_id: data.kelompok_id,
-    desa_nama: data.desa_nama,
-    kelompok_nama: data.kelompok_nama,
-    no_hp: data.no_hp || "-",
-    domisili: data.domisili || "Pribumi",
-    status_sambung: data.status_sambung || "Sambung",
+  return {
+    id,
+    nik: payload.nik || "-",
+    nis: payload.nis || "-",
+    nama_lengkap: payload.nama_lengkap,
+    jenis_kelamin: payload.jenis_kelamin || "L",
+    tempat_lahir: payload.tempat_lahir || "-",
+    tanggal_lahir: payload.tanggal_lahir,
+    kategori_usia: payload.kategori_usia || "caberawit",
+    jenjang_kelas: payload.jenjang_kelas,
+    desa_id: payload.desa_id,
+    kelompok_id: payload.kelompok_id,
+    desa_nama: payload.desa_nama,
+    kelompok_nama: payload.kelompok_nama,
+    no_hp: payload.no_hp || "-",
+    domisili: payload.domisili || "Pribumi",
+    status_sambung: payload.status_sambung || "Sambung",
     created_at: new Date().toISOString()
   };
+}
+
+export function addSiswa(data) {
+  const list = getSiswaList();
+  const newSiswa = buildSiswaRecord(data, `siswa-${Date.now()}`);
   list.push(newSiswa);
   saveSiswaList(list);
 
@@ -1792,6 +1797,115 @@ export function deleteSiswa(id) {
   }
 
   return { success: true, message: `Data "${item.nama_lengkap}" berhasil dihapus.` };
+}
+
+/* ── Batch Import Siswa: satu tulis per chunk + undo baris baru ── */
+function makeSiswaImportId(idx) {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+  return `siswa-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function mergeSiswaImportBatch(ids) {
+  if (!ids.length) return;
+  try {
+    const prev = getLastSiswaImportBatch();
+    const merged = [...new Set([...(prev ? prev.ids : []), ...ids].map(String))];
+    localStorage.setItem(SISWA_IMPORT_BATCH_KEY, JSON.stringify({
+      ids: merged, at: new Date().toISOString(), count: merged.length
+    }));
+  } catch (e) { /* penyimpanan lokal penuh: undo tidak tersedia */ }
+}
+
+/** Mulai batch import baru. Dipanggil sebelum chunk pertama. */
+export function resetSiswaImportBatch() {
+  try { localStorage.removeItem(SISWA_IMPORT_BATCH_KEY); } catch (e) { /* abaikan */ }
+}
+
+export function getLastSiswaImportBatch() {
+  try {
+    const raw = localStorage.getItem(SISWA_IMPORT_BATCH_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return parsed && Array.isArray(parsed.ids) && parsed.ids.length ? parsed : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Tambah banyak siswa sekaligus (import wizard, per chunk).
+ * Satu kali tulis localStorage per chunk; upsert Supabase satu request per chunk.
+ * ID UUID dibuat di klien bila tersedia agar hasil upsert selalu tercocokkan.
+ */
+export async function addSiswaBatch(items) {
+  const list = Array.isArray(items) ? items : [];
+  if (!list.length) return { success: false, added: 0, failed: 0, ids: [], records: [] };
+
+  const records = list.map((item, i) => buildSiswaRecord(item, makeSiswaImportId(i)));
+  const current = getSiswaList();
+  current.push(...records);
+  saveSiswaList(current);
+  mergeSiswaImportBatch(records.map(r => r.id));
+
+  let failed = 0;
+  if (isSupabaseConfigured()) {
+    const res = await upsertSiswaToSupabase(records);
+    if (res.success && Array.isArray(res.data)) {
+      const oldIds = records.map(r => String(r.id));
+      const cur2 = getSiswaList();
+      let changed = false;
+      records.forEach((rec, idx) => {
+        const up = res.data[idx];
+        if (up && up.id && String(up.id) !== String(rec.id)) {
+          const li = cur2.findIndex(s => String(s.id) === String(rec.id));
+          if (li !== -1) { cur2[li].id = up.id; rec.id = up.id; changed = true; }
+        }
+      });
+      if (changed) {
+        saveSiswaList(cur2);
+        try {
+          const batch = getLastSiswaImportBatch();
+          if (batch) {
+            const ids = batch.ids.map(id => {
+              const i = oldIds.findIndex(o => o === String(id));
+              return i >= 0 ? records[i].id : id;
+            });
+            localStorage.setItem(SISWA_IMPORT_BATCH_KEY, JSON.stringify({ ...batch, ids, count: ids.length }));
+          }
+        } catch (e) { /* abaikan */ }
+      }
+    } else {
+      failed = records.length;
+    }
+  }
+
+  return { success: true, added: records.length, failed, ids: records.map(r => r.id), records };
+}
+
+/** Hapus banyak siswa sekaligus (undo import: hanya baris baru milik batch). */
+export function deleteSiswaBatch(ids) {
+  const idSet = new Set((ids || []).map(String));
+  if (!idSet.size) return { success: false, deleted: 0 };
+  const list = getSiswaList();
+  const before = list.length;
+  const remaining = list.filter(s => !idSet.has(String(s.id)));
+  saveSiswaList(remaining);
+  if (isSupabaseConfigured()) {
+    idSet.forEach(id => {
+      deleteSiswaFromSupabase(id).catch(err => console.warn("Supabase deleteSiswaBatch:", err));
+    });
+  }
+  const deleted = before - remaining.length;
+  if (deleted > 0) {
+    try {
+      const batch = getLastSiswaImportBatch();
+      if (batch) {
+        const left = batch.ids.filter(id => !idSet.has(String(id)));
+        if (left.length) localStorage.setItem(SISWA_IMPORT_BATCH_KEY, JSON.stringify({ ...batch, ids: left, count: left.length }));
+        else localStorage.removeItem(SISWA_IMPORT_BATCH_KEY);
+      }
+    } catch (e) { /* abaikan */ }
+  }
+  return { success: deleted > 0, deleted };
 }
 
 /* ── Status Sambung & Filter Generus Aktif ────────────────── */
@@ -2642,6 +2756,7 @@ export async function resetDatabase() {
     NILAI_PEMBIASAAN_STORAGE_KEY,
     ABSENSI_BULANAN_STORAGE_KEY,
     PROKER_IMPORT_BATCH_KEY,
+    SISWA_IMPORT_BATCH_KEY,
     'ppg_user_session',
     'ppg_siswa_list_v1',
     'ppg_export_filter',
